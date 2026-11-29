@@ -19,14 +19,10 @@ public static class JoinRandomizer {
             if (slot != null && !slot.Skip) slots.Add(slot);
         }
         if (slots.Count == 0) return;
-        var list = slots[0].abilityIcons;
-        var limit = SteamManager.instance.dlc.HasDLC() ? list.sprites.Count : __instance.abilityGrid.abilityIcons_demo.sprites.Count;
-        var pool = AbilityRoll.rollable(list, limit, null);
+        var index = slots[0].abilityIcons.sprites.FindIndex(sprite => sprite.associatedGameObject != null && sprite.associatedGameObject.GetComponent<RandomAbility>() != null);
+        if (index < 0) return;
         foreach (var slot in slots) {
-            if (pool.Count == 0) pool = AbilityRoll.rollable(list, limit, null);
-            var pick = UnityEngine.Random.Range(0, pool.Count);
-            slot.Select(pool[pick]);
-            pool.RemoveAt(pick);
+            slot.Select(index);
         }
         __instance.UpdatePlayerInit();
     }

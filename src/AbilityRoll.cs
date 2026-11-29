@@ -6,7 +6,7 @@ namespace SuperBoplBattle;
 public static class AbilityRoll {
     private const int firstRollable = 2;
 
-    public static List<int> rollable(NamedSpriteList list, int limit, Sprite excluded) {
+    private static List<int> rollable(NamedSpriteList list, int limit, Sprite excluded) {
         var all = new List<int>();
         var allowed = new List<int>();
         for (var i = firstRollable; i < limit; i++) {

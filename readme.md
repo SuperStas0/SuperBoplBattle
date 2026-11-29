@@ -1,6 +1,6 @@
 # SuperBoplBattle
 
-BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random rolls and random abilities for newly joined characters.
+BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random rolls and the random ability in every slot of newly joined characters.
 
 # Installation
 1. Extract `BepInEx_win_x64_5.4.23.5.zip` into the game folder so that `winhttp.dll` is next to `BoplBattle.exe`.
@@ -10,11 +10,11 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 # Usage
 | Action | Result |
 | --- | --- |
-| Right click an ability in the ability grid | Ban or unban it (red tint = banned) |
+| Right click an ability in the ability grid | Ban or unban it (red border and red tint = banned) |
 | Right click the first icon of the grid | Ban all abilities, or unban all if all are banned |
-| Join with a new character | Every ability slot gets a different random allowed ability |
+| Join with a new character | Every ability slot is set to the random ability |
 
-Banned abilities are skipped by the random ability, by ability bubbles and when joining. They can still be picked by hand. If every ability is banned, bans are ignored.
+Banned abilities are skipped by the random ability and by ability bubbles. They can still be picked by hand. If every ability is banned, bans are ignored.
 
 Bans are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches.
 
