@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
 
-namespace RandomizerBoplBattle;
+namespace SuperBoplBattle;
 
 public static class BannedAbilities {
     private static HashSet<string> names = new HashSet<string>();

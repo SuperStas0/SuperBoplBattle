@@ -1,7 +1,7 @@
 using HarmonyLib;
 using UnityEngine;
 
-namespace RandomizerBoplBattle;
+namespace SuperBoplBattle;
 
 [HarmonyPatch(typeof(AbilityGridEntry))]
 public static class AbilityGridEntryPatch {

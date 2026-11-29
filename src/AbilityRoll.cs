@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RandomizerBoplBattle;
+namespace SuperBoplBattle;
 
 public static class AbilityRoll {
     private const int firstRollable = 2;

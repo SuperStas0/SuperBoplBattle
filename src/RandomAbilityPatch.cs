@@ -2,7 +2,7 @@ using System;
 using HarmonyLib;
 using UnityEngine;
 
-namespace RandomizerBoplBattle;
+namespace SuperBoplBattle;
 
 [HarmonyPatch(typeof(RandomAbility), nameof(RandomAbility.GetRandomAbilityPrefab), new Type[] { typeof(NamedSpriteList), typeof(NamedSpriteList) })]
 public static class RandomAbilityPatch {

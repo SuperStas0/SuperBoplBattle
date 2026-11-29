@@ -1,10 +1,10 @@
-# Randomizer-BoplBattle
+# SuperBoplBattle
 
-BepInEx mod for Bopl Battle: ban abilities from random rolls and give newly joined characters random abilities.
+BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random rolls and random abilities for newly joined characters.
 
 # Installation
 1. Extract `BepInEx_win_x64_5.4.23.5.zip` into the game folder so that `winhttp.dll` is next to `BoplBattle.exe`.
-2. Copy `RandomizerBoplBattle.dll` into `BepInEx\plugins`. With r2modman, copy it into the profile's `BepInEx\plugins` instead.
+2. Copy `SuperBoplBattle.dll` into `BepInEx\plugins`. With r2modman, copy it into the profile's `BepInEx\plugins` instead.
 3. Start the game.
 
 # Usage
@@ -16,7 +16,7 @@ BepInEx mod for Bopl Battle: ban abilities from random rolls and give newly join
 
 Banned abilities are skipped by the random ability, by ability bubbles and when joining. They can still be picked by hand. If every ability is banned, bans are ignored.
 
-Bans are saved in `BepInEx\config\com.superstas0.randomizerboplbattle.cfg` and kept between launches.
+Bans are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches.
 
 # Building
 Requirements:
@@ -29,13 +29,13 @@ Run `build.bat [-c] [-i] [-r] [-n] [-h]`. Flags combine in any order, e.g. `buil
 | --- | --- |
 | `-c` | Clean: delete previous build output first |
 | `-i` | Install: copy the build to `BepInEx\plugins` of the game folder (run as administrator if needed) |
-| `-r` | Release: copy the build to `release\RandomizerBoplBattle.dll` |
+| `-r` | Release: copy the build to `release\SuperBoplBattle.dll` |
 | `-n` | Nobuild: skip the build and reuse the existing output (needs `-i` and/or `-r`, not with `-c`) |
 | `-h` | Show help, no build |
 
 The game folder defaults to `C:\Program Files (x86)\Steam\steamapps\common\Bopl Battle`. Set the `GAMEDIR` environment variable to use another one.
 
-Build output: `bin\Release\netstandard2.1\RandomizerBoplBattle.dll`
+Build output: `bin\Release\netstandard2.1\SuperBoplBattle.dll`
 
 # Credit
 - [MIT](LICENSE.md)

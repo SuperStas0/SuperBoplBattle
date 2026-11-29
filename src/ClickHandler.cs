@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace RandomizerBoplBattle;
+namespace SuperBoplBattle;
 
 public class ClickHandler : MonoBehaviour, IPointerClickHandler {
     public AbilityGrid grid;

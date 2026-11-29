@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using HarmonyLib;
 
-namespace RandomizerBoplBattle;
+namespace SuperBoplBattle;
 
 [HarmonyPatch(typeof(CharacterSelectBox), nameof(CharacterSelectBox.OnEnterSelect))]
 public static class JoinRandomizer {

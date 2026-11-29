@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 set "root=%~dp0"
 if not defined GAMEDIR set "GAMEDIR=C:\Program Files (x86)\Steam\steamapps\common\Bopl Battle"
-set "dllname=RandomizerBoplBattle.dll"
+set "dllname=SuperBoplBattle.dll"
 set "outdir=!root!bin\Release\netstandard2.1"
 set "plugins=!GAMEDIR!\BepInEx\plugins"
 set /a "fc=0, fi=0, fr=0, fn=0, fh=0"
@@ -81,7 +81,7 @@ if "!fn!"=="0" (
         echo BepInEx not found in !GAMEDIR!. Install it first.
         exit /b 1
     )
-    dotnet build "!root!RandomizerBoplBattle.csproj" -c Release -p:GameDir="!GAMEDIR!" --nologo -v q
+    dotnet build "!root!SuperBoplBattle.csproj" -c Release -p:GameDir="!GAMEDIR!" --nologo -v q
     if errorlevel 1 (
         echo Build failed.
         exit /b 1
