@@ -1,12 +1,15 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace SuperBoplBattle;
 
 public class ClickHandler : MonoBehaviour, IPointerClickHandler {
     public AbilityGrid grid;
     public int index;
+    public Image icon;
+    public Color iconDefault;
 
     public void OnPointerClick(PointerEventData eventData) {
         if (eventData.button == PointerEventData.InputButton.Left) {

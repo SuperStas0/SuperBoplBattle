@@ -10,7 +10,7 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 # Usage
 | Action | Result |
 | --- | --- |
-| Right click an ability in the ability grid | Ban or unban it (red border = banned) |
+| Right click an ability in the ability grid | Ban or unban it (red tint = banned) |
 | Right click the first icon of the grid | Ban all abilities, or unban all if all are banned |
 | Join with a new character | Every ability slot gets a different random allowed ability |
 

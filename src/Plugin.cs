@@ -7,7 +7,7 @@ namespace SuperBoplBattle;
 public class Plugin : BaseUnityPlugin {
     public const string guid = "com.superstas0.superboplbattle";
     public const string pluginName = "SuperBoplBattle";
-    public const string version = "1.0.1";
+    public const string version = "1.0.2";
 
     private void Awake() {
         BannedAbilities.init(Config);
