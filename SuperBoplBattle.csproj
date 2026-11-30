@@ -5,7 +5,7 @@
         <LangVersion>10.0</LangVersion>
         <AssemblyName>SuperBoplBattle</AssemblyName>
         <RootNamespace>SuperBoplBattle</RootNamespace>
-        <Version>1.0.4</Version>
+        <Version>1.0.5</Version>
         <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>disable</Nullable>
         <DebugType>none</DebugType>
@@ -43,6 +43,14 @@
             <HintPath>$(GameDir)/BoplBattle_Data/Managed/UnityEngine.CoreModule.dll</HintPath>
             <Private>false</Private>
         </Reference>
+        <Reference Include="UnityEngine.UIModule">
+            <HintPath>$(GameDir)/BoplBattle_Data/Managed/UnityEngine.UIModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.ImageConversionModule">
+            <HintPath>$(GameDir)/BoplBattle_Data/Managed/UnityEngine.ImageConversionModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
         <Reference Include="UnityEngine.UI">
             <HintPath>$(GameDir)/BoplBattle_Data/Managed/UnityEngine.UI.dll</HintPath>
             <Private>false</Private>
@@ -63,6 +71,10 @@
             <HintPath>$(GameDir)/BepInEx/core/0Harmony.dll</HintPath>
             <Private>false</Private>
         </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="assets\icon.png" LogicalName="icon.png" />
     </ItemGroup>
 
 </Project>
