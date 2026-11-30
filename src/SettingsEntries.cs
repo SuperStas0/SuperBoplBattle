@@ -54,7 +54,7 @@ public static class SettingsEntries {
                 settings.ResolutionHeight = resolutions[value].height;
             }),
             choice("Screen", true, new string[] { "WINDOWED", "BORDERLESS", "FULLSCREEN" }, () => settings.FullScreen, value => settings.FullScreen = value),
-            choice("Hide", true, new string[] { "NOTHING", "NAMES", "ALL" }, () => settings.Hide, value => settings.Hide = value)
+            choice("Hide in online", true, new string[] { "NOTHING", "NAMES", "ALL" }, () => settings.Hide, value => settings.Hide = value)
         };
     }
 

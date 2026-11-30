@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -17,12 +18,12 @@ public static class UiKit {
     public static readonly Color track = new Color(0.07f, 0.38f, 0.68f, 1f);
 
     public static TMP_FontAsset font;
-    private static Sprite roundedSprite;
+    private static readonly Dictionary<int, Sprite> sprites = new Dictionary<int, Sprite>();
 
-    private static Sprite rounded() {
-        if (roundedSprite != null) return roundedSprite;
-        const int size = 64;
-        const int radius = 24;
+    private static Sprite rounded(int radius) {
+        Sprite cached;
+        if (sprites.TryGetValue(radius, out cached) && cached != null) return cached;
+        var size = radius * 2 + 16;
         var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
         var pixels = new Color32[size * size];
         for (var y = 0; y < size; y++) {
@@ -37,8 +38,9 @@ public static class UiKit {
         texture.Apply();
         texture.filterMode = FilterMode.Bilinear;
         texture.wrapMode = TextureWrapMode.Clamp;
-        roundedSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0u, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
-        return roundedSprite;
+        var sprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0u, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        sprites[radius] = sprite;
+        return sprite;
     }
 
     public static RectTransform rect(string name, Transform parent) {
@@ -55,9 +57,13 @@ public static class UiKit {
     }
 
     public static RectTransform frame(Transform parent, string name, Color fill, float inset, out Image inner) {
+        return frame(parent, name, fill, inset, out inner, 24, 24);
+    }
+
+    public static RectTransform frame(Transform parent, string name, Color fill, float inset, out Image inner, int outerRadius, int innerRadius) {
         var outer = rect(name, parent);
         var outline = outer.gameObject.AddComponent<Image>();
-        outline.sprite = rounded();
+        outline.sprite = rounded(outerRadius);
         outline.type = Image.Type.Sliced;
         outline.color = border;
         var fillRect = rect("Fill", outer);
@@ -65,7 +71,7 @@ public static class UiKit {
         fillRect.offsetMin = new Vector2(inset, inset);
         fillRect.offsetMax = new Vector2(-inset, -inset);
         inner = fillRect.gameObject.AddComponent<Image>();
-        inner.sprite = rounded();
+        inner.sprite = rounded(innerRadius);
         inner.type = Image.Type.Sliced;
         inner.color = fill;
         inner.raycastTarget = false;
@@ -74,7 +80,7 @@ public static class UiKit {
 
     public static Image fill(RectTransform item, Color color) {
         var image = item.gameObject.AddComponent<Image>();
-        image.sprite = rounded();
+        image.sprite = rounded(24);
         image.type = Image.Type.Sliced;
         image.color = color;
         image.raycastTarget = false;

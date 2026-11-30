@@ -98,7 +98,9 @@ public static class Controls {
             chip.anchorMax = new Vector2((i + 1) / (float)count, 1f);
             chip.offsetMin = new Vector2(i == 0 ? 0f : 3f, 0f);
             chip.offsetMax = new Vector2(i == count - 1 ? 0f : -3f, 0f);
-            UiKit.fit(chip.GetComponentInChildren<TextMeshProUGUI>(), 12f, 20f);
+            var chipText = chip.GetComponentInChildren<TextMeshProUGUI>();
+            chipText.margin = new Vector4(4f, 0f, 4f, 0f);
+            UiKit.fit(chipText, 10f, 18f);
             buttons[i] = chip.GetComponent<Button>();
         }
         var shown = -1;
@@ -133,7 +135,8 @@ public static class Controls {
         pill.offsetMax = new Vector2(-50f, 0f);
         var text = UiKit.label(fill.transform, "", 22f, UiKit.dark, TextAlignmentOptions.Center);
         UiKit.stretch(text.rectTransform, Vector2.zero, Vector2.one);
-        UiKit.fit(text, 12f, 22f);
+        text.margin = new Vector4(6f, 0f, 6f, 0f);
+        UiKit.fit(text, 10f, 22f);
         return () => {
             text.text = entry.names[current()];
         };

@@ -125,21 +125,37 @@ public class SettingsMenu : MonoBehaviour {
         blocker = blockerRect.gameObject;
 
         Image panelFill;
-        var panelRect = UiKit.frame(root.transform, "Panel", UiKit.panelFill, 8f, out panelFill);
+        var panelRect = UiKit.frame(root.transform, "Panel", UiKit.panelFill, 8f, out panelFill, 40, 32);
         UiKit.stretch(panelRect, new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.9f));
         panel = panelRect.gameObject;
         var inner = panelFill.rectTransform;
         var title = UiKit.label(inner, "SuperBoplBattle", 44f, Color.white, TextAlignmentOptions.Center);
         anchorTop(title.rectTransform, new Vector2(0f, -28f), new Vector2(900f, 64f));
-        var hint = UiKit.label(inner, "Esc or B to close", 24f, UiKit.dark, TextAlignmentOptions.MidlineLeft);
-        hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = hint.rectTransform.pivot = Vector2.zero;
-        hint.rectTransform.anchoredPosition = new Vector2(48f, 28f);
-        hint.rectTransform.sizeDelta = new Vector2(600f, 40f);
+        var credit = UiKit.label(inner, "by SuperStas0", 22f, UiKit.dark, TextAlignmentOptions.MidlineLeft);
+        credit.rectTransform.anchorMin = credit.rectTransform.anchorMax = credit.rectTransform.pivot = Vector2.zero;
+        credit.rectTransform.anchoredPosition = new Vector2(48f, 22f);
+        credit.rectTransform.sizeDelta = new Vector2(400f, 36f);
+        var version = UiKit.label(inner, "v" + Plugin.version, 22f, UiKit.dark, TextAlignmentOptions.MidlineRight);
+        version.rectTransform.anchorMin = version.rectTransform.anchorMax = version.rectTransform.pivot = new Vector2(1f, 0f);
+        version.rectTransform.anchoredPosition = new Vector2(-48f, 22f);
+        version.rectTransform.sizeDelta = new Vector2(400f, 36f);
+        var close = UiKit.button(inner, "Close", "X", 30f, () => setOpen(false));
+        close.anchorMin = close.anchorMax = close.pivot = new Vector2(1f, 1f);
+        close.anchoredPosition = new Vector2(-28f, -24f);
+        close.sizeDelta = new Vector2(56f, 56f);
 
         var content = UiKit.rect("Content", inner);
         UiKit.stretch(content, Vector2.zero, Vector2.one);
-        content.offsetMin = new Vector2(48f, 80f);
+        content.offsetMin = new Vector2(48f, 72f);
         content.offsetMax = new Vector2(-48f, -120f);
+        for (var i = 1; i < 3; i++) {
+            var divider = UiKit.rect("Divider", content);
+            divider.anchorMin = new Vector2(i / 3f, 0f);
+            divider.anchorMax = new Vector2(i / 3f, 1f);
+            divider.offsetMin = new Vector2(-2f, 0f);
+            divider.offsetMax = new Vector2(2f, 0f);
+            UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.5f));
+        }
         column(content, 0, "General", SettingsEntries.general());
         column(content, 1, "Match", SettingsEntries.match());
         column(content, 2, "Super", SettingsEntries.super());
@@ -194,8 +210,9 @@ public class SettingsMenu : MonoBehaviour {
         row.pivot = new Vector2(0.5f, 1f);
         row.anchoredPosition = new Vector2(0f, -top);
         row.sizeDelta = new Vector2(0f, height);
-        var name = UiKit.label(row, entry.label, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
-        UiKit.fit(name, 14f, 24f);
+        var name = UiKit.label(row, entry.label, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
+        name.margin = new Vector4(0f, 0f, 10f, 0f);
+        UiKit.fit(name, 12f, 22f);
         var area = UiKit.rect("Control", row);
         if (entry.wide) {
             name.rectTransform.anchorMin = new Vector2(0f, 1f);
