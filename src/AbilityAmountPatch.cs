@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
@@ -54,27 +55,58 @@ public static class AbilityAmountPatch {
         return Traverse.Create(box).Field<float[]>("originalAbilitySelectPos").Value[index];
     }
 
+    private static bool corrupt(float value, AnimateInOutUI animator) {
+        return Mathf.Abs(value - animator.startHeight) < 1f;
+    }
+
     private static void repair(CharacterSelectBox box) {
         var count = Mathf.Clamp(Settings.Get() == null ? 3 : Settings.Get().NumberOfAbilities, 1, 3);
-        var joined = box.menuState != CharSelectMenu.join;
+        var state = box.menuState;
+        var found = new List<Link>();
         for (var i = 0; i < count; i++) {
             var slot = box.selectables[i + 2] as SelectAbility;
             if (slot == null) continue;
             var rect = slot.GetComponent<RectTransform>();
-            if (box.menuState == CharSelectMenu.select) {
-                foreach (var own in slot.GetComponentsInChildren<AnimateInOutUI>(true)) {
-                    own.AnimateIn();
-                }
-            }
             foreach (var animator in box.animateSelectables) {
-                if (animator == null || animator.horizontalInstead || animator.animatedTransforms == null) continue;
+                if (animator == null || animator.animatedTransforms == null) continue;
                 var index = System.Array.IndexOf(animator.animatedTransforms, rect);
                 if (index < 0) continue;
-                var heights = Traverse.Create(animator).Field<float[]>("originalHeights").Value;
-                if (heights != null && index < heights.Length) heights[index] = height(box, count, i);
-                if (joined) animator.AnimateIn();
-                else rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, animator.startHeight);
+                var link = new Link();
+                link.animator = animator;
+                link.rect = rect;
+                link.index = index;
+                link.slot = i;
+                link.heights = Traverse.Create(animator).Field<float[]>("originalHeights").Value;
+                if (link.heights != null && index < link.heights.Length) found.Add(link);
             }
         }
+        var hasReference = false;
+        var reference = 0f;
+        foreach (var link in found) {
+            if (!link.animator.horizontalInstead || corrupt(link.heights[link.index], link.animator)) continue;
+            hasReference = true;
+            reference = link.heights[link.index];
+            break;
+        }
+        foreach (var link in found) {
+            var animator = link.animator;
+            if (animator.horizontalInstead) {
+                if (hasReference && corrupt(link.heights[link.index], animator)) link.heights[link.index] = reference;
+            }
+            else link.heights[link.index] = height(box, count, link.slot);
+            if (state == CharSelectMenu.select) animator.AnimateIn();
+            else if (state == CharSelectMenu.join) {
+                var position = link.rect.anchoredPosition;
+                link.rect.anchoredPosition = animator.horizontalInstead ? new Vector2(animator.startHeight, position.y) : new Vector2(position.x, animator.startHeight);
+            }
+        }
+    }
+
+    private class Link {
+        public AnimateInOutUI animator;
+        public RectTransform rect;
+        public int index;
+        public int slot;
+        public float[] heights;
     }
 }

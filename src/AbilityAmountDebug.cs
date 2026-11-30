@@ -16,10 +16,10 @@ public static class AbilityAmountDebug {
             var animator = box.animateSelectables[k];
             if (animator == null) continue;
             var heights = HarmonyLib.Traverse.Create(animator).Field<float[]>("originalHeights").Value;
-            text.Append("\n  animator " + k + " " + path(animator.transform) + " start " + animator.startHeight + " original " + (heights == null ? "none" : string.Join(",", System.Array.ConvertAll(heights, value => value.ToString()))));
+            text.Append("\n  animator " + k + " " + path(animator.transform) + " horizontal " + animator.horizontalInstead + " start " + animator.startHeight + " original " + (heights == null ? "none" : string.Join(",", System.Array.ConvertAll(heights, value => value.ToString()))));
             if (animator.animatedTransforms == null) continue;
             foreach (var target in animator.animatedTransforms) {
-                text.Append("\n    target " + (target == null ? "none" : path(target) + " y " + target.anchoredPosition.y));
+                text.Append("\n    target " + (target == null ? "none" : path(target) + " x " + target.anchoredPosition.x + " y " + target.anchoredPosition.y));
             }
         }
         Plugin.log.LogInfo(text.ToString());
