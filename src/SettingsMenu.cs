@@ -20,8 +20,8 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject blocker;
     private GameObject panel;
     private GameObject ownEvents;
-    private readonly List<SettingsEntry> entries = new List<SettingsEntry>();
-    private readonly List<TextMeshProUGUI> values = new List<TextMeshProUGUI>();
+    private RectTransform buttonRect;
+    private readonly List<System.Action> refreshers = new List<System.Action>();
     private int checkedScene = -1;
     private bool inMenuScene;
     private bool failed;
@@ -70,6 +70,11 @@ public class SettingsMenu : MonoBehaviour {
         if (!open) return;
         if (closePressed()) setOpen(false);
         else refresh();
+    }
+
+    private void LateUpdate() {
+        if (failed || root == null || !root.activeSelf || buttonRect == null) return;
+        LabelShift.run(buttonRect);
     }
 
     private static bool closePressed() {
@@ -124,8 +129,8 @@ public class SettingsMenu : MonoBehaviour {
         UiKit.stretch(panelRect, new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.9f));
         panel = panelRect.gameObject;
         var inner = panelFill.rectTransform;
-        var title = UiKit.label(inner, "SuperBoplBattle", 44f, Color.white, TextAlignmentOptions.MidlineLeft);
-        anchorTop(title.rectTransform, new Vector2(48f, -28f), new Vector2(900f, 64f));
+        var title = UiKit.label(inner, "SuperBoplBattle", 44f, Color.white, TextAlignmentOptions.Center);
+        anchorTop(title.rectTransform, new Vector2(0f, -28f), new Vector2(900f, 64f));
         var hint = UiKit.label(inner, "Esc or B to close", 24f, UiKit.dark, TextAlignmentOptions.MidlineLeft);
         hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = hint.rectTransform.pivot = Vector2.zero;
         hint.rectTransform.anchoredPosition = new Vector2(48f, 28f);
@@ -141,7 +146,7 @@ public class SettingsMenu : MonoBehaviour {
         panel.SetActive(false);
         blocker.SetActive(false);
 
-        var buttonRect = UiKit.rect("Button", root.transform);
+        buttonRect = UiKit.rect("Button", root.transform);
         buttonRect.anchorMin = buttonRect.anchorMax = buttonRect.pivot = new Vector2(1f, 1f);
         buttonRect.anchoredPosition = new Vector2(-24f, -24f);
         buttonRect.sizeDelta = new Vector2(64f, 64f);
@@ -158,7 +163,7 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private static void anchorTop(RectTransform item, Vector2 position, Vector2 size) {
-        item.anchorMin = item.anchorMax = item.pivot = new Vector2(0f, 1f);
+        item.anchorMin = item.anchorMax = item.pivot = new Vector2(0.5f, 1f);
         item.anchoredPosition = position;
         item.sizeDelta = size;
     }
@@ -168,45 +173,46 @@ public class SettingsMenu : MonoBehaviour {
         UiKit.stretch(column, new Vector2(index / 3f, 0f), new Vector2((index + 1) / 3f, 1f));
         column.offsetMin = new Vector2(12f, 0f);
         column.offsetMax = new Vector2(-12f, 0f);
-        var header = UiKit.label(column, name, 34f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
+        var header = UiKit.label(column, name, 34f, UiKit.yellow, TextAlignmentOptions.Center);
         header.rectTransform.anchorMin = new Vector2(0f, 1f);
         header.rectTransform.anchorMax = new Vector2(1f, 1f);
         header.rectTransform.pivot = new Vector2(0.5f, 1f);
         header.rectTransform.anchoredPosition = Vector2.zero;
         header.rectTransform.sizeDelta = new Vector2(0f, 48f);
-        for (var i = 0; i < items.Length; i++) {
-            row(column, items[i], 64f + i * 68f);
+        var top = 64f;
+        foreach (var item in items) {
+            var height = item.wide ? 80f : 44f;
+            row(column, item, top, height);
+            top += height + 14f;
         }
     }
 
-    private void row(RectTransform column, SettingsEntry entry, float top) {
+    private void row(RectTransform column, SettingsEntry entry, float top, float height) {
         var row = UiKit.rect(entry.label, column);
         row.anchorMin = new Vector2(0f, 1f);
         row.anchorMax = new Vector2(1f, 1f);
         row.pivot = new Vector2(0.5f, 1f);
         row.anchoredPosition = new Vector2(0f, -top);
-        row.sizeDelta = new Vector2(0f, 56f);
-        var name = UiKit.label(row, entry.label, 26f, Color.white, TextAlignmentOptions.MidlineLeft);
-        UiKit.stretch(name.rectTransform, Vector2.zero, Vector2.one);
-        name.rectTransform.offsetMax = new Vector2(-274f, 0f);
-
-        var next = UiKit.button(row, "Next", ">", 28f, () => entry.step(1));
-        place(next, 0f, 44f);
-        Image valueFill;
-        var valueRect = UiKit.frame(row, "Value", UiKit.pillFill, 5f, out valueFill);
-        place(valueRect, 48f, 170f);
-        var value = UiKit.label(valueFill.transform, entry.value(), 22f, UiKit.dark, TextAlignmentOptions.Center);
-        UiKit.stretch(value.rectTransform, Vector2.zero, Vector2.one);
-        var previous = UiKit.button(row, "Previous", "<", 28f, () => entry.step(-1));
-        place(previous, 222f, 44f);
-        entries.Add(entry);
-        values.Add(value);
-    }
-
-    private static void place(RectTransform item, float fromRight, float width) {
-        item.anchorMin = item.anchorMax = item.pivot = new Vector2(1f, 0.5f);
-        item.anchoredPosition = new Vector2(-fromRight, 0f);
-        item.sizeDelta = new Vector2(width, 56f);
+        row.sizeDelta = new Vector2(0f, height);
+        var name = UiKit.label(row, entry.label, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
+        UiKit.fit(name, 14f, 24f);
+        var area = UiKit.rect("Control", row);
+        if (entry.wide) {
+            name.rectTransform.anchorMin = new Vector2(0f, 1f);
+            name.rectTransform.anchorMax = Vector2.one;
+            name.rectTransform.pivot = new Vector2(0.5f, 1f);
+            name.rectTransform.anchoredPosition = Vector2.zero;
+            name.rectTransform.sizeDelta = new Vector2(0f, 32f);
+            area.anchorMin = Vector2.zero;
+            area.anchorMax = new Vector2(1f, 0f);
+            area.offsetMin = Vector2.zero;
+            area.offsetMax = new Vector2(0f, 44f);
+        }
+        else {
+            UiKit.stretch(name.rectTransform, Vector2.zero, new Vector2(0.4f, 1f));
+            UiKit.stretch(area, new Vector2(0.42f, 0f), Vector2.one);
+        }
+        refreshers.Add(Controls.build(area, entry));
     }
 
     private void setOpen(bool value) {
@@ -229,8 +235,8 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void refresh() {
-        for (var i = 0; i < entries.Count; i++) {
-            values[i].text = entries[i].value();
+        foreach (var item in refreshers) {
+            item();
         }
     }
 

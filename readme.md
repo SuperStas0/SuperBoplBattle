@@ -18,8 +18,8 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Max abilities 1 | The ability uses circle 2. Ability bubbles replace it. `A1`, `A2` and `A3` all trigger it |
 | Clones without abilities | Same as max abilities 1 |
 | Button in the top right corner, or `Settings` in the main menu | Opens the SuperBoplBattle settings (replaces the vanilla settings screen). `Esc` or `B` closes them and saves |
-| Settings, General | The vanilla settings: volumes, screen shake, rumble, vsync, resolution, screen mode, hide |
-| Settings, Match | Abilities amount (1, 2 or 3). Slots added in character select are set to the random ability |
+| Settings, General | The vanilla settings: volumes (click or drag the bars), screen shake and vsync (switches), rumble, screen mode and hide (choice buttons), resolution (arrows) |
+| Settings, Match | Abilities amount (choice buttons 1, 2 or 3). Slots added in character select are set to the random ability |
 | Settings, Super | Empty for now |
 
 Banned abilities are skipped by the random ability and by ability bubbles. They can still be picked by hand. If every ability is banned, the game cannot be started from local character select.

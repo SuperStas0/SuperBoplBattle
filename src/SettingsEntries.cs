@@ -4,41 +4,64 @@ using UnityEngine;
 
 namespace SuperBoplBattle;
 
+public enum EntryKind {
+    Bars,
+    Toggle,
+    Choice,
+    Stepper
+}
+
 public class SettingsEntry {
     public string label;
-    public Func<string> value;
-    public Action<int> step;
+    public EntryKind kind;
+    public bool wide;
+    public string[] names;
+    public int max;
+    public Func<int> get;
+    public Action<int> set;
 }
 
 public static class SettingsEntries {
+    private static readonly string[] offOn = new string[] { "OFF", "ON" };
+
     public static SettingsEntry[] general() {
         var settings = Settings.Get();
         var resolutions = new List<Resolution>();
         foreach (var resolution in Screen.resolutions) {
             if (!resolutions.Exists(item => item.width == resolution.width && item.height == resolution.height)) resolutions.Add(resolution);
         }
+        if (resolutions.Count == 0) {
+            var current = new Resolution();
+            current.width = settings.ResolutionWidth;
+            current.height = settings.ResolutionHeight;
+            resolutions.Add(current);
+        }
+        var resolutionNames = new string[resolutions.Count];
+        for (var i = 0; i < resolutionNames.Length; i++) {
+            resolutionNames[i] = resolutions[i].width + "x" + resolutions[i].height;
+        }
         return new SettingsEntry[] {
-            cycle("SFX volume", 11, () => settings.SfxVolume, value => settings.SfxVolume = value, index => index.ToString(), () => {
+            bars("SFX volume", 10, () => settings.SfxVolume, value => settings.SfxVolume = value, () => {
                 AudioManager.Get().ReInitializeSfx();
                 AudioManager.Get().Play("arrowShoot");
             }),
-            cycle("Music volume", 11, () => settings.MusicVolume, value => settings.MusicVolume = value, index => index.ToString(), () => AudioManager.Get().UpdateMusicMasterVolume()),
-            cycle("Screen shake", 2, () => settings.AllowScreenShake ? 1 : 0, value => settings.AllowScreenShake = value == 1, index => index == 1 ? "ON" : "OFF", null),
-            cycle("Rumble", 3, () => settings.Rumble, value => settings.Rumble = value, index => new string[] { "OFF", "ON", "STRONG" }[index], null),
-            cycle("Vsync", 2, () => settings.Vsync ? 1 : 0, value => settings.Vsync = value == 1, index => index == 1 ? "ON" : "OFF", null),
-            cycle("Resolution", resolutions.Count, () => Mathf.Max(0, resolutions.FindIndex(item => item.width == settings.ResolutionWidth && item.height == settings.ResolutionHeight)), value => {
+            bars("Music volume", 10, () => settings.MusicVolume, value => settings.MusicVolume = value, () => AudioManager.Get().UpdateMusicMasterVolume()),
+            toggle("Screen shake", () => settings.AllowScreenShake, value => settings.AllowScreenShake = value),
+            choice("Rumble", false, new string[] { "OFF", "ON", "STRONG" }, () => settings.Rumble, value => settings.Rumble = value),
+            toggle("Vsync", () => settings.Vsync, value => settings.Vsync = value),
+            stepper("Resolution", resolutionNames, () => resolutions.FindIndex(item => item.width == settings.ResolutionWidth && item.height == settings.ResolutionHeight), value => {
                 settings.ResolutionWidth = resolutions[value].width;
                 settings.ResolutionHeight = resolutions[value].height;
-            }, index => resolutions[index].width + "x" + resolutions[index].height, null),
-            cycle("Screen", 3, () => settings.FullScreen, value => settings.FullScreen = value, index => new string[] { "WINDOWED", "BORDERLESS", "FULLSCREEN" }[index], null),
-            cycle("Hide", 3, () => settings.Hide, value => settings.Hide = value, index => new string[] { "NOTHING", "NAMES", "ALL" }[index], null)
+            }),
+            choice("Screen", true, new string[] { "WINDOWED", "BORDERLESS", "FULLSCREEN" }, () => settings.FullScreen, value => settings.FullScreen = value),
+            choice("Hide", true, new string[] { "NOTHING", "NAMES", "ALL" }, () => settings.Hide, value => settings.Hide = value)
         };
     }
 
     public static SettingsEntry[] match() {
         var settings = Settings.Get();
         return new SettingsEntry[] {
-            cycle("Abilities", 3, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1, index => (index + 1).ToString(), null)
+            choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1)
         };
     }
 
@@ -46,14 +69,34 @@ public static class SettingsEntries {
         return new SettingsEntry[0];
     }
 
-    private static SettingsEntry cycle(string label, int count, Func<int> get, Action<int> set, Func<int, string> name, Action apply) {
+    private static SettingsEntry make(string label, EntryKind kind, bool wide, string[] names, int max, Func<int> get, Action<int> set, Action apply) {
         var entry = new SettingsEntry();
         entry.label = label;
-        entry.value = () => name(Mathf.Clamp(get(), 0, count - 1));
-        entry.step = delta => {
-            set((Mathf.Clamp(get(), 0, count - 1) + delta + count) % count);
+        entry.kind = kind;
+        entry.wide = wide;
+        entry.names = names;
+        entry.max = max;
+        entry.get = get;
+        entry.set = value => {
+            set(Mathf.Clamp(value, 0, max));
             if (apply != null) apply();
         };
         return entry;
+    }
+
+    private static SettingsEntry bars(string label, int count, Func<int> get, Action<int> set, Action apply) {
+        return make(label, EntryKind.Bars, false, null, count, get, set, apply);
+    }
+
+    private static SettingsEntry toggle(string label, Func<bool> get, Action<bool> set) {
+        return make(label, EntryKind.Toggle, false, offOn, 1, () => get() ? 1 : 0, value => set(value == 1), null);
+    }
+
+    private static SettingsEntry choice(string label, bool wide, string[] names, Func<int> get, Action<int> set) {
+        return make(label, EntryKind.Choice, wide, names, names.Length - 1, get, set, null);
+    }
+
+    private static SettingsEntry stepper(string label, string[] names, Func<int> get, Action<int> set) {
+        return make(label, EntryKind.Stepper, false, names, names.Length - 1, get, set, null);
     }
 }

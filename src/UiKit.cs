@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace SuperBoplBattle;
@@ -12,6 +13,8 @@ public static class UiKit {
     public static readonly Color pressed = new Color(0.85f, 0.48f, 0.08f, 1f);
     public static readonly Color dark = new Color(0.05f, 0.28f, 0.5f, 1f);
     public static readonly Color yellow = new Color(1f, 0.86f, 0.25f, 1f);
+    public static readonly Color green = new Color(0.25f, 0.78f, 0.33f, 1f);
+    public static readonly Color track = new Color(0.07f, 0.38f, 0.68f, 1f);
 
     public static TMP_FontAsset font;
     private static Sprite roundedSprite;
@@ -69,6 +72,35 @@ public static class UiKit {
         return outer;
     }
 
+    public static Image fill(RectTransform item, Color color) {
+        var image = item.gameObject.AddComponent<Image>();
+        image.sprite = rounded();
+        image.type = Image.Type.Sliced;
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    public static void fit(TextMeshProUGUI text, float min, float max) {
+        text.enableAutoSizing = true;
+        text.fontSizeMin = min;
+        text.fontSizeMax = max;
+    }
+
+    public static void tint(Button button, Color normal) {
+        var colors = button.colors;
+        colors.normalColor = normal;
+        colors.highlightedColor = hover;
+        colors.selectedColor = normal;
+        colors.pressedColor = pressed;
+        colors.colorMultiplier = 1f;
+        button.colors = colors;
+    }
+
+    public static void deselect() {
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+    }
+
     public static TextMeshProUGUI label(Transform parent, string value, float size, Color color, TextAlignmentOptions alignment) {
         var item = rect("Text", parent);
         var text = item.gameObject.AddComponent<TextMeshProUGUI>();
@@ -89,14 +121,11 @@ public static class UiKit {
         var outer = frame(parent, name, Color.white, 5f, out inner);
         var button = outer.gameObject.AddComponent<Button>();
         button.targetGraphic = inner;
-        var colors = button.colors;
-        colors.normalColor = pillFill;
-        colors.highlightedColor = hover;
-        colors.selectedColor = hover;
-        colors.pressedColor = pressed;
-        colors.colorMultiplier = 1f;
-        button.colors = colors;
-        button.onClick.AddListener(action);
+        tint(button, pillFill);
+        button.onClick.AddListener(() => {
+            action();
+            deselect();
+        });
         var text = label(inner.transform, value, size, dark, TextAlignmentOptions.Center);
         stretch(text.rectTransform, Vector2.zero, Vector2.one);
         return outer;
