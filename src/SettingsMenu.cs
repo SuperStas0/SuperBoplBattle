@@ -10,7 +10,6 @@ using UnityEngine.UI;
 namespace SuperBoplBattle;
 
 public class SettingsMenu : MonoBehaviour {
-    private static readonly string[] menuScenes = { "MainMenu", "CharacterSelect" };
     private static readonly Color panelColor = new Color(0.09f, 0.09f, 0.11f, 0.96f);
     private static readonly Color choiceColor = new Color(0.2f, 0.2f, 0.24f, 1f);
     private static readonly Color chosenColor = new Color(0.45f, 0.45f, 0.62f, 1f);
@@ -21,6 +20,9 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject ownEvents;
     private Image[] choices;
     private TMP_FontAsset font;
+    private int checkedScene = -1;
+    private bool inMenuScene;
+    private bool failed;
 
     private void Awake() {
         SceneManager.sceneLoaded += (scene, mode) => {
@@ -29,7 +31,13 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void Update() {
-        var show = System.Array.IndexOf(menuScenes, SceneManager.GetActiveScene().name) >= 0 && Settings.Get() != null && LocalizedText.localizationTable != null;
+        if (failed) return;
+        var scene = SceneManager.GetActiveScene();
+        if (scene.handle != checkedScene) {
+            checkedScene = scene.handle;
+            inMenuScene = scene.name != "ChSelect_online" && FindObjectOfType<GameSessionHandler>(true) == null && (FindObjectOfType<MainMenu>(true) != null || FindObjectOfType<CharacterSelectHandler>(true) != null);
+        }
+        var show = inMenuScene && GameSession.inMenus && Settings.Get() != null && LocalizedText.localizationTable != null;
         if (show && root == null) build();
         if (root == null) return;
         if (root.activeSelf != show) root.SetActive(show);
@@ -44,6 +52,17 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void build() {
+        try {
+            create();
+        }
+        catch (System.Exception error) {
+            failed = true;
+            Plugin.log.LogError(error);
+            if (root != null) Destroy(root);
+        }
+    }
+
+    private void create() {
         font = LocalizedText.localizationTable.GetFont(Settings.Get().Language, false);
         root = new GameObject("SuperBoplBattleCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         root.transform.SetParent(transform, false);

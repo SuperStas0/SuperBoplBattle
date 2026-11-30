@@ -21,7 +21,12 @@ public class ClickHandler : MonoBehaviour, IPointerClickHandler {
     }
 
     private static Color fade(Color color) {
-        return new Color(color.r, color.g, color.b, color.a * 0.6f);
+        var gray = color.grayscale;
+        return new Color(dim(color.r, gray), dim(color.g, gray), dim(color.b, gray), color.a * 0.6f);
+    }
+
+    private static float dim(float channel, float gray) {
+        return Mathf.Lerp(channel, gray, 0.3f) * 0.8f;
     }
 
     public void OnPointerClick(PointerEventData eventData) {
