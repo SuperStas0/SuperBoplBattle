@@ -12,7 +12,7 @@ public static class AbilityRoll {
         for (var i = firstRollable; i < limit; i++) {
             if (excluded != null && list.sprites[i].sprite == excluded) continue;
             all.Add(i);
-            if (!BannedAbilities.contains(list.sprites[i].name)) allowed.Add(i);
+            if (!Features.bans.Value || !BannedAbilities.contains(list.sprites[i].name)) allowed.Add(i);
         }
         if (allowed.Count > 0) return allowed;
         if (all.Count > 0) return all;

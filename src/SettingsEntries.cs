@@ -46,9 +46,9 @@ public static class SettingsEntries {
                 AudioManager.Get().Play("arrowShoot");
             }),
             bars("Music volume", 10, () => settings.MusicVolume, value => settings.MusicVolume = value, () => AudioManager.Get().UpdateMusicMasterVolume()),
-            toggle("Screen shake", () => settings.AllowScreenShake, value => settings.AllowScreenShake = value),
+            toggle("Screen shake", false, () => settings.AllowScreenShake, value => settings.AllowScreenShake = value),
             choice("Rumble", false, new string[] { "OFF", "ON", "STRONG" }, () => settings.Rumble, value => settings.Rumble = value),
-            toggle("Vsync", () => settings.Vsync, value => settings.Vsync = value),
+            toggle("Vsync", false, () => settings.Vsync, value => settings.Vsync = value),
             stepper("Resolution", resolutionNames, () => resolutions.FindIndex(item => item.width == settings.ResolutionWidth && item.height == settings.ResolutionHeight), value => {
                 settings.ResolutionWidth = resolutions[value].width;
                 settings.ResolutionHeight = resolutions[value].height;
@@ -66,7 +66,11 @@ public static class SettingsEntries {
     }
 
     public static SettingsEntry[] super() {
-        return new SettingsEntry[0];
+        return new SettingsEntry[] {
+            toggle("Ability bans", false, () => Features.bans.Value, value => Features.bans.Value = value),
+            toggle("Auto random", false, () => Features.autoRandom.Value, value => Features.autoRandom.Value = value),
+            toggle("Overwrite vanilla settings", true, () => Features.overwriteSettings.Value, value => Features.overwriteSettings.Value = value)
+        };
     }
 
     private static SettingsEntry make(string label, EntryKind kind, bool wide, string[] names, int max, Func<int> get, Action<int> set, Action apply) {
@@ -88,8 +92,8 @@ public static class SettingsEntries {
         return make(label, EntryKind.Bars, false, null, count, get, set, apply);
     }
 
-    private static SettingsEntry toggle(string label, Func<bool> get, Action<bool> set) {
-        return make(label, EntryKind.Toggle, false, offOn, 1, () => get() ? 1 : 0, value => set(value == 1), null);
+    private static SettingsEntry toggle(string label, bool wide, Func<bool> get, Action<bool> set) {
+        return make(label, EntryKind.Toggle, wide, offOn, 1, () => get() ? 1 : 0, value => set(value == 1), null);
     }
 
     private static SettingsEntry choice(string label, bool wide, string[] names, Func<int> get, Action<int> set) {

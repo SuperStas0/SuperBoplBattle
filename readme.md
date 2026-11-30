@@ -17,14 +17,14 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Max abilities 2 | Abilities use circles 1 and 2. Ability bubbles replace circle 2. `A1` triggers circle 1, `A2` and `A3` trigger circle 2 |
 | Max abilities 1 | The ability uses circle 2. Ability bubbles replace it. `A1`, `A2` and `A3` all trigger it |
 | Clones without abilities | Same as max abilities 1 |
-| Button in the top right corner, or `Settings` in the main menu | Opens the SuperBoplBattle settings (replaces the vanilla settings screen). `Esc`, `B` or the X button closes them and saves |
+| Button in the top right corner, or `Settings` in the main menu | Opens the SuperBoplBattle settings (replaces the vanilla settings screen unless Overwrite vanilla settings is off). `Esc`, `B` or the X button closes them and saves |
 | Settings, General | The vanilla settings: volumes (click or drag the bars), screen shake and vsync (switches), rumble, screen mode and hide (choice buttons), resolution (arrows) |
 | Settings, Match | Abilities amount (choice buttons 1, 2 or 3). Slots added in character select are set to the random ability |
-| Settings, Super | Empty for now |
+| Settings, Super | Switches for the mod features: Ability bans (off hides the ban interface and ignores bans, the banned list is kept), Auto random (new players join with the random ability in every slot), Overwrite vanilla settings (off makes the main menu `Settings` open the vanilla screen, the top right button still opens ours) |
 
 Banned abilities are skipped by the random ability and by ability bubbles. They can still be picked by hand. If every ability is banned, the game cannot be started from local character select.
 
-Bans are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches.
+Bans and the Super switches are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches. The vanilla settings are saved by the game when the menu closes.
 
 # Building
 Requirements:

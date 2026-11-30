@@ -9,13 +9,14 @@ namespace SuperBoplBattle;
 public class Plugin : BaseUnityPlugin {
     public const string guid = "com.superstas0.superboplbattle";
     public const string pluginName = "SuperBoplBattle";
-    public const string version = "1.0.10";
+    public const string version = "1.0.11";
 
     public static ManualLogSource log;
 
     private void Awake() {
         log = Logger;
         BannedAbilities.init(Config);
+        Features.init(Config);
         new Harmony(guid).PatchAll();
         var menu = new GameObject("SuperBoplBattleMenu");
         menu.hideFlags = HideFlags.HideAndDontSave;

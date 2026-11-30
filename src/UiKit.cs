@@ -103,6 +103,30 @@ public static class UiKit {
         button.colors = colors;
     }
 
+    public static RectTransform colorButton(Transform parent, string name, string value, float size, Color color, UnityEngine.Events.UnityAction action) {
+        Image inner;
+        var outer = frame(parent, name, Color.white, 4f, out inner);
+        var button = outer.gameObject.AddComponent<Button>();
+        button.targetGraphic = inner;
+        var colors = button.colors;
+        colors.normalColor = color;
+        colors.highlightedColor = Color.Lerp(color, Color.white, 0.3f);
+        colors.selectedColor = color;
+        colors.pressedColor = Color.Lerp(color, Color.black, 0.25f);
+        colors.colorMultiplier = 1f;
+        button.colors = colors;
+        button.onClick.AddListener(() => {
+            action();
+            deselect();
+        });
+        outer.gameObject.AddComponent<PressEffect>();
+        var text = label(inner.transform, value, size, Color.white, TextAlignmentOptions.Center);
+        stretch(text.rectTransform, Vector2.zero, Vector2.one);
+        text.margin = new Vector4(8f, 0f, 8f, 0f);
+        fit(text, 8f, size);
+        return outer;
+    }
+
     public static void deselect() {
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }

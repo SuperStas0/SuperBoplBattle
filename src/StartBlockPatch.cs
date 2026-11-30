@@ -9,7 +9,7 @@ public static class StartBlockPatch {
 
     [HarmonyPrefix]
     private static bool prefix() {
-        if (!BannedAbilities.allBanned(SteamManager.instance.abilityIcons)) return true;
+        if (!Features.bans.Value || !BannedAbilities.allBanned(SteamManager.instance.abilityIcons)) return true;
         if (Time.unscaledTime - lastSound > 0.5f) {
             lastSound = Time.unscaledTime;
             AudioManager.Get()?.Play("decline");

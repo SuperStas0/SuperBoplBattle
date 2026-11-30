@@ -248,7 +248,17 @@ public class SettingsMenu : MonoBehaviour {
             closedFrame = Time.frameCount;
             restoreMap = true;
             Settings.Get().Save();
+            PlayerPrefs.Save();
         }
+    }
+
+    public static void later(float seconds, System.Action action) {
+        if (instance != null) instance.StartCoroutine(wait(seconds, action));
+    }
+
+    private static System.Collections.IEnumerator wait(float seconds, System.Action action) {
+        yield return new WaitForSecondsRealtime(seconds);
+        action();
     }
 
     private void refresh() {

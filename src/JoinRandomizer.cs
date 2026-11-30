@@ -16,7 +16,7 @@ public static class JoinRandomizer {
 
     [HarmonyPostfix]
     private static void postfix(CharacterSelectBox __instance, bool __state) {
-        if (!__state) return;
+        if (!__state || !Features.autoRandom.Value) return;
         var slots = new List<SelectAbility>();
         for (var i = 2; i <= 4; i++) {
             var slot = __instance.selectables[i] as SelectAbility;

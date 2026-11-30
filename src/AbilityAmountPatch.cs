@@ -30,12 +30,21 @@ public static class AbilityAmountPatch {
             var slot = __instance.selectables[i + 2] as SelectAbility;
             if (slot == null || slot.Skip) continue;
             slot.enabled = true;
-            if (!__state.skipped[i]) continue;
+            if (!__state.skipped[i] || !Features.autoRandom.Value) continue;
             var index = JoinRandomizer.randomIndex(slot);
             if (index >= 0) slot.Select(index);
             added = true;
         }
-        if (__state.animate) repair(__instance);
+        if (__state.animate) {
+            try {
+                repair(__instance);
+                AbilityAmountDebug.dump(__instance, "after change");
+                SettingsMenu.later(1.5f, () => AbilityAmountDebug.dump(__instance, "1.5 s later"));
+            }
+            catch (System.Exception error) {
+                Plugin.log.LogError(error);
+            }
+        }
         if (added) __instance.UpdatePlayerInit();
     }
 
@@ -52,6 +61,11 @@ public static class AbilityAmountPatch {
             var slot = box.selectables[i + 2] as SelectAbility;
             if (slot == null) continue;
             var rect = slot.GetComponent<RectTransform>();
+            if (box.menuState == CharSelectMenu.select) {
+                foreach (var own in slot.GetComponentsInChildren<AnimateInOutUI>(true)) {
+                    own.AnimateIn();
+                }
+            }
             foreach (var animator in box.animateSelectables) {
                 if (animator == null || animator.horizontalInstead || animator.animatedTransforms == null) continue;
                 var index = System.Array.IndexOf(animator.animatedTransforms, rect);
