@@ -26,8 +26,8 @@ public static class AbilityGridEntryPatch {
         foreach (var image in __instance.GetComponentsInChildren<Image>(true)) {
             if (image != border && image != lockIcon) images.Add(image);
         }
-        handler.tintImages = images.ToArray();
-        handler.tintDefaults = images.ConvertAll(image => image.color).ToArray();
+        handler.fadeImages = images.ToArray();
+        handler.fadeDefaults = images.ConvertAll(image => image.color).ToArray();
     }
 }
 
@@ -39,7 +39,7 @@ public static class AbilityGridUpdatePatch {
         for (var i = 1; i < ___grid.Length; i++) {
             var banned = BannedAbilities.contains(__instance.abilityIcons.sprites[i + 1].name);
             ___grid[i].SetColor(banned ? Color.red : border);
-            ___grid[i].GetComponent<ClickHandler>().setTinted(banned);
+            ___grid[i].GetComponent<ClickHandler>().setFaded(banned);
         }
     }
 }

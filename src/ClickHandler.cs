@@ -8,22 +8,20 @@ namespace SuperBoplBattle;
 public class ClickHandler : MonoBehaviour, IPointerClickHandler {
     public AbilityGrid grid;
     public int index;
-    public Image[] tintImages;
-    public Color[] tintDefaults;
-    private bool tinted;
+    public Image[] fadeImages;
+    public Color[] fadeDefaults;
+    private bool faded;
 
-    public void setTinted(bool value) {
-        if (value == tinted) return;
-        tinted = value;
-        for (var i = 0; i < tintImages.Length; i++) {
-            tintImages[i].color = value ? tint(tintDefaults[i]) : tintDefaults[i];
+    public void setFaded(bool value) {
+        if (value == faded) return;
+        faded = value;
+        for (var i = 0; i < fadeImages.Length; i++) {
+            fadeImages[i].color = value ? fade(fadeDefaults[i]) : fadeDefaults[i];
         }
     }
 
-    private static Color tint(Color color) {
-        var red = Color.Lerp(color, Color.red, 0.5f);
-        red.a = color.a * 0.8f;
-        return red;
+    private static Color fade(Color color) {
+        return new Color(color.r, color.g, color.b, color.a * 0.8f);
     }
 
     public void OnPointerClick(PointerEventData eventData) {
