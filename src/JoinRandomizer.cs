@@ -5,6 +5,10 @@ namespace SuperBoplBattle;
 
 [HarmonyPatch(typeof(CharacterSelectBox), nameof(CharacterSelectBox.OnEnterSelect))]
 public static class JoinRandomizer {
+    public static int randomIndex(SelectAbility slot) {
+        return slot.abilityIcons.sprites.FindIndex(sprite => sprite.associatedGameObject != null && sprite.associatedGameObject.GetComponent<RandomAbility>() != null);
+    }
+
     [HarmonyPrefix]
     private static void prefix(CharacterSelectBox __instance, out bool __state) {
         __state = __instance.menuState == CharSelectMenu.join;
@@ -19,7 +23,7 @@ public static class JoinRandomizer {
             if (slot != null && !slot.Skip) slots.Add(slot);
         }
         if (slots.Count == 0) return;
-        var index = slots[0].abilityIcons.sprites.FindIndex(sprite => sprite.associatedGameObject != null && sprite.associatedGameObject.GetComponent<RandomAbility>() != null);
+        var index = randomIndex(slots[0]);
         if (index < 0) return;
         foreach (var slot in slots) {
             slot.Select(index);

@@ -12,14 +12,15 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | --- | --- |
 | Right click an ability in the ability grid | Ban or unban it (red border and faded icon = banned) |
 | Right click the first icon of the grid | Ban all abilities, or unban all if all are banned |
+| Ban all and Unban all buttons below the ability grid | Ban or unban every ability |
 | Join with a new character | Every ability slot is set to the random ability |
 | Max abilities 2 | Abilities use circles 1 and 2. Ability bubbles replace circle 2. `A1` triggers circle 1, `A2` and `A3` trigger circle 2 |
 | Max abilities 1 | The ability uses circle 2. Ability bubbles replace it. `A1`, `A2` and `A3` all trigger it |
 | Clones without abilities | Same as max abilities 1 |
-| Button in the top right corner (main menu and local character select) | Opens the SuperBoplBattle settings |
-| Abilities amount in the settings | Sets 1, 2 or 3 abilities. Removed from the vanilla options |
+| Button in the top right corner (main menu and local character select) | Opens the SuperBoplBattle settings. `Esc` or `B` closes them |
+| Abilities amount in the settings | Sets 1, 2 or 3 abilities. Removed from the vanilla options. Slots added in character select are set to the random ability |
 
-Banned abilities are skipped by the random ability and by ability bubbles. They can still be picked by hand. If every ability is banned, bans are ignored.
+Banned abilities are skipped by the random ability and by ability bubbles. They can still be picked by hand. If every ability is banned, the game cannot be started from local character select.
 
 Bans are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches.
 

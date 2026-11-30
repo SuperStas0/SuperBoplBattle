@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -38,11 +37,7 @@ public class ClickHandler : MonoBehaviour, IPointerClickHandler {
         else if (eventData.button == PointerEventData.InputButton.Right) {
             var sprites = grid.abilityIcons.sprites;
             if (index == 0) {
-                var names = new List<string>();
-                for (var i = 2; i < sprites.Count; i++) {
-                    names.Add(sprites[i].name);
-                }
-                BannedAbilities.setAll(names, !names.TrueForAll(BannedAbilities.contains));
+                BannedAbilities.setAllIn(grid.abilityIcons, !BannedAbilities.allBanned(grid.abilityIcons));
                 return;
             }
             BannedAbilities.toggle(sprites[index + 1].name);

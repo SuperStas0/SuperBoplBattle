@@ -4,6 +4,8 @@ using BepInEx.Configuration;
 namespace SuperBoplBattle;
 
 public static class BannedAbilities {
+    private const int firstBannable = 2;
+
     private static HashSet<string> names = new HashSet<string>();
     private static ConfigEntry<string> entry;
 
@@ -31,6 +33,22 @@ public static class BannedAbilities {
             else names.Remove(name);
         }
         save();
+    }
+
+    public static void setAllIn(NamedSpriteList list, bool banned) {
+        var listed = new List<string>();
+        for (var i = firstBannable; i < list.sprites.Count; i++) {
+            listed.Add(list.sprites[i].name);
+        }
+        setAll(listed, banned);
+    }
+
+    public static bool allBanned(NamedSpriteList list) {
+        if (list.sprites.Count <= firstBannable) return false;
+        for (var i = firstBannable; i < list.sprites.Count; i++) {
+            if (!names.Contains(list.sprites[i].name)) return false;
+        }
+        return true;
     }
 
     private static void save() {
