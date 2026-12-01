@@ -79,8 +79,12 @@ public static class UiKit {
     }
 
     public static Image fill(RectTransform item, Color color) {
+        return fill(item, color, 24);
+    }
+
+    public static Image fill(RectTransform item, Color color, int radius) {
         var image = item.gameObject.AddComponent<Image>();
-        image.sprite = rounded(24);
+        image.sprite = rounded(radius);
         image.type = Image.Type.Sliced;
         image.color = color;
         image.raycastTarget = false;

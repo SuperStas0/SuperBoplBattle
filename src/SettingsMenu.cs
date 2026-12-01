@@ -21,6 +21,11 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject panel;
     private GameObject ownEvents;
     private RectTransform buttonRect;
+    private GameObject mainPage;
+    private GameObject randomizerPage;
+    private GameObject back;
+    private TextMeshProUGUI titleText;
+    private int page;
     private readonly List<System.Action> refreshers = new List<System.Action>();
     private int checkedScene = -1;
     private bool inMenuScene;
@@ -68,7 +73,10 @@ public class SettingsMenu : MonoBehaviour {
             ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
         if (!open) return;
-        if (closePressed()) setOpen(false);
+        if (closePressed()) {
+            if (page != 0) showPage(0);
+            else setOpen(false);
+        }
         else refresh();
     }
 
@@ -129,8 +137,8 @@ public class SettingsMenu : MonoBehaviour {
         UiKit.stretch(panelRect, new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.9f));
         panel = panelRect.gameObject;
         var inner = panelFill.rectTransform;
-        var title = UiKit.label(inner, "SuperBoplBattle", 44f, Color.white, TextAlignmentOptions.Center);
-        anchorTop(title.rectTransform, new Vector2(0f, -28f), new Vector2(900f, 64f));
+        titleText = UiKit.label(inner, "SuperBoplBattle", 44f, Color.white, TextAlignmentOptions.Center);
+        anchorTop(titleText.rectTransform, new Vector2(0f, -28f), new Vector2(900f, 64f));
         var credit = UiKit.label(inner, "by SuperStas0", 22f, UiKit.dark, TextAlignmentOptions.MidlineLeft);
         credit.rectTransform.anchorMin = credit.rectTransform.anchorMax = credit.rectTransform.pivot = Vector2.zero;
         credit.rectTransform.anchoredPosition = new Vector2(48f, 22f);
@@ -143,22 +151,44 @@ public class SettingsMenu : MonoBehaviour {
         close.anchorMin = close.anchorMax = close.pivot = new Vector2(1f, 1f);
         close.anchoredPosition = new Vector2(-28f, -24f);
         close.sizeDelta = new Vector2(56f, 56f);
+        var backRect = UiKit.button(inner, "Back", "<", 30f, () => showPage(0));
+        backRect.anchorMin = backRect.anchorMax = backRect.pivot = new Vector2(0f, 1f);
+        backRect.anchoredPosition = new Vector2(28f, -24f);
+        backRect.sizeDelta = new Vector2(56f, 56f);
+        back = backRect.gameObject;
 
         var content = UiKit.rect("Content", inner);
         UiKit.stretch(content, Vector2.zero, Vector2.one);
-        content.offsetMin = new Vector2(48f, 72f);
-        content.offsetMax = new Vector2(-48f, -120f);
+        content.offsetMin = new Vector2(40f, 72f);
+        content.offsetMax = new Vector2(-40f, -120f);
+        mainPage = content.gameObject;
         for (var i = 1; i < 3; i++) {
             var divider = UiKit.rect("Divider", content);
             divider.anchorMin = new Vector2(i / 3f, 0f);
             divider.anchorMax = new Vector2(i / 3f, 1f);
-            divider.offsetMin = new Vector2(-2f, 0f);
-            divider.offsetMax = new Vector2(2f, 0f);
-            UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.5f));
+            divider.offsetMin = new Vector2(-2f, 8f);
+            divider.offsetMax = new Vector2(2f, -8f);
+            UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.45f));
         }
         column(content, 0, "General", SettingsEntries.general());
         column(content, 1, "Match", SettingsEntries.match());
-        column(content, 2, "Super", SettingsEntries.super());
+        var super = column(content, 2, "Super", SettingsEntries.super());
+        var randomizer = UiKit.button(super, "Randomizer", "Randomizer", 28f, () => showPage(1));
+        randomizer.anchorMin = new Vector2(0f, 0f);
+        randomizer.anchorMax = new Vector2(1f, 0f);
+        randomizer.pivot = new Vector2(0.5f, 0f);
+        randomizer.offsetMin = new Vector2(0f, 10f);
+        randomizer.offsetMax = new Vector2(0f, 66f);
+        UiKit.fit(randomizer.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
+
+        var other = UiKit.rect("Randomizer", inner);
+        UiKit.stretch(other, Vector2.zero, Vector2.one);
+        other.offsetMin = new Vector2(40f, 72f);
+        other.offsetMax = new Vector2(-40f, -120f);
+        var note = UiKit.label(other, "Nothing here yet", 28f, UiKit.dark, TextAlignmentOptions.Center);
+        UiKit.stretch(note.rectTransform, Vector2.zero, Vector2.one);
+        randomizerPage = other.gameObject;
+        showPage(0);
         panel.SetActive(false);
         blocker.SetActive(false);
 
@@ -184,23 +214,24 @@ public class SettingsMenu : MonoBehaviour {
         item.sizeDelta = size;
     }
 
-    private void column(RectTransform content, int index, string name, SettingsEntry[] items) {
+    private RectTransform column(RectTransform content, int index, string name, SettingsEntry[] items) {
         var column = UiKit.rect(name, content);
         UiKit.stretch(column, new Vector2(index / 3f, 0f), new Vector2((index + 1) / 3f, 1f));
-        column.offsetMin = new Vector2(12f, 0f);
-        column.offsetMax = new Vector2(-12f, 0f);
+        column.offsetMin = new Vector2(30f, 0f);
+        column.offsetMax = new Vector2(-30f, 0f);
         var header = UiKit.label(column, name, 34f, UiKit.yellow, TextAlignmentOptions.Center);
         header.rectTransform.anchorMin = new Vector2(0f, 1f);
         header.rectTransform.anchorMax = new Vector2(1f, 1f);
         header.rectTransform.pivot = new Vector2(0.5f, 1f);
         header.rectTransform.anchoredPosition = Vector2.zero;
         header.rectTransform.sizeDelta = new Vector2(0f, 48f);
-        var top = 64f;
+        var top = 72f;
         foreach (var item in items) {
             var height = item.wide ? 80f : 44f;
             row(column, item, top, height);
             top += height + 14f;
         }
+        return column;
     }
 
     private void row(RectTransform column, SettingsEntry entry, float top, float height) {
@@ -226,8 +257,8 @@ public class SettingsMenu : MonoBehaviour {
             area.offsetMax = new Vector2(0f, 44f);
         }
         else {
-            UiKit.stretch(name.rectTransform, Vector2.zero, new Vector2(0.4f, 1f));
-            UiKit.stretch(area, new Vector2(0.42f, 0f), Vector2.one);
+            UiKit.stretch(name.rectTransform, Vector2.zero, new Vector2(entry.share, 1f));
+            UiKit.stretch(area, new Vector2(entry.share + 0.02f, 0f), Vector2.one);
         }
         refreshers.Add(Controls.build(area, entry));
     }
@@ -238,7 +269,7 @@ public class SettingsMenu : MonoBehaviour {
         panel.SetActive(value);
         blocker.SetActive(value);
         if (value) {
-            refresh();
+            showPage(0);
             var map = MenuInputHandler.Instance;
             mapWasEnabled = map != null && map.MenuMap.enabled;
             if (mapWasEnabled) map.MenuMap.Disable();
@@ -252,13 +283,13 @@ public class SettingsMenu : MonoBehaviour {
         }
     }
 
-    public static void later(float seconds, System.Action action) {
-        if (instance != null) instance.StartCoroutine(wait(seconds, action));
-    }
-
-    private static System.Collections.IEnumerator wait(float seconds, System.Action action) {
-        yield return new WaitForSecondsRealtime(seconds);
-        action();
+    private void showPage(int index) {
+        page = index;
+        mainPage.SetActive(index == 0);
+        randomizerPage.SetActive(index == 1);
+        back.SetActive(index != 0);
+        titleText.text = index == 0 ? "SuperBoplBattle" : "Randomizer";
+        refresh();
     }
 
     private void refresh() {

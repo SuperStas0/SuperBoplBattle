@@ -36,16 +36,7 @@ public static class AbilityAmountPatch {
             if (index >= 0) slot.Select(index);
             added = true;
         }
-        if (__state.animate) {
-            try {
-                repair(__instance);
-                AbilityAmountDebug.dump(__instance, "after change");
-                SettingsMenu.later(1.5f, () => AbilityAmountDebug.dump(__instance, "1.5 s later"));
-            }
-            catch (System.Exception error) {
-                Plugin.log.LogError(error);
-            }
-        }
+        if (__state.animate) repair(__instance);
         if (added) __instance.UpdatePlayerInit();
     }
 
