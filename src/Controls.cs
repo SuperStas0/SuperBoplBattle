@@ -70,23 +70,26 @@ public static class Controls {
             entry.set(entry.get() == 0 ? 1 : 0);
             UiKit.deselect();
         });
+        outer.gameObject.AddComponent<PressEffect>();
         var text = UiKit.label(fill.transform, "", 20f, Color.white, TextAlignmentOptions.MidlineLeft);
         UiKit.stretch(text.rectTransform, Vector2.zero, Vector2.one);
         text.margin = new Vector4(14f, 0f, 14f, 0f);
-        var knob = UiKit.rect("Knob", outer);
-        knob.sizeDelta = new Vector2(28f, 28f);
-        UiKit.fill(knob, Color.white);
-        var shown = -1;
+        Image knobFill;
+        var knob = UiKit.frame(outer, "Knob", Color.white, 3f, out knobFill, 24, 24);
+        knob.GetComponent<Image>().raycastTarget = false;
+        knob.sizeDelta = new Vector2(32f, 32f);
+        var position = -1f;
         return () => {
-            var value = entry.get() != 0 ? 1 : 0;
-            if (value == shown) return;
-            shown = value;
-            var on = value == 1;
-            fill.color = on ? UiKit.green : UiKit.track;
+            var target = entry.get() != 0 ? 1f : 0f;
+            if (position < 0f) position = target;
+            else if (position == target) return;
+            else position = Mathf.MoveTowards(position, target, Time.unscaledDeltaTime / 0.12f);
+            fill.color = Color.Lerp(UiKit.track, UiKit.green, position);
+            var on = position >= 0.5f;
             text.text = on ? "ON" : "OFF";
             text.alignment = on ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight;
-            knob.anchorMin = knob.anchorMax = knob.pivot = new Vector2(on ? 1f : 0f, 0.5f);
-            knob.anchoredPosition = new Vector2(on ? -8f : 8f, 0f);
+            knob.anchorMin = knob.anchorMax = knob.pivot = new Vector2(position, 0.5f);
+            knob.anchoredPosition = new Vector2(Mathf.Lerp(20f, -20f, position), 0f);
         };
     }
 
@@ -158,8 +161,8 @@ public static class Controls {
         rail.GetComponent<Image>().raycastTarget = false;
         rail.anchorMin = new Vector2(0f, 0.5f);
         rail.anchorMax = new Vector2(1f, 0.5f);
-        rail.offsetMin = new Vector2(0f, -10f);
-        rail.offsetMax = new Vector2(0f, 10f);
+        rail.offsetMin = new Vector2(travelInset - knobSize * 0.5f + 4f, -10f);
+        rail.offsetMax = new Vector2(-(travelInset - knobSize * 0.5f + 4f), 10f);
         travel = UiKit.rect("Travel", lane);
         UiKit.stretch(travel, Vector2.zero, Vector2.one);
         travel.offsetMin = new Vector2(travelInset, 0f);
@@ -175,17 +178,21 @@ public static class Controls {
 
     private static void ticks(RectTransform travel, int[] marks, int count) {
         if (marks == null) return;
-        foreach (var mark in marks) {
-            var tick = UiKit.rect("Default", travel);
-            tick.anchorMin = tick.anchorMax = tick.pivot = new Vector2(mark / (float)(count - 1), 0.5f);
+        for (var i = 0; i < marks.Length; i++) {
+            Image inner;
+            var tick = UiKit.frame(travel, "Default", Color.white, 2f, out inner, 8, 6);
+            tick.GetComponent<Image>().raycastTarget = false;
+            tick.anchorMin = tick.anchorMax = tick.pivot = new Vector2(marks[i] / (float)(count - 1), 0.5f);
             tick.anchoredPosition = Vector2.zero;
-            tick.sizeDelta = new Vector2(5f, 28f);
-            UiKit.fill(tick, Color.white, 2);
+            tick.sizeDelta = new Vector2(10f, 32f);
         }
     }
 
-    private static RectTransform knob(RectTransform travel) {
-        Image inner;
+    private static bool marked(int[] marks, int index) {
+        return marks != null && Array.IndexOf(marks, index) >= 0;
+    }
+
+    private static RectTransform knob(RectTransform travel, out Image inner) {
         var knob = UiKit.frame(travel, "Knob", Color.white, 4f, out inner, 24, 24);
         knob.GetComponent<Image>().raycastTarget = false;
         knob.sizeDelta = new Vector2(knobSize, knobSize);
@@ -226,8 +233,10 @@ public static class Controls {
         input.get = entry.get;
         input.set = entry.set;
         var fill = bar(travel);
-        ticks(travel, entry.mark >= 0 ? new int[] { entry.mark } : null, count);
-        var knob = Controls.knob(travel);
+        var marks = entry.mark >= 0 ? new int[] { entry.mark } : null;
+        ticks(travel, marks, count);
+        Image knobFill;
+        var knob = Controls.knob(travel, out knobFill);
         var value = valueLabel(area, entry);
         var shown = -1;
         return () => {
@@ -240,7 +249,8 @@ public static class Controls {
             fill.offsetMin = new Vector2(-travelInset + 3f, -7f);
             fill.offsetMax = new Vector2(0f, 7f);
             place(knob, fraction);
-            value.text = entry.prefix + entry.names[index] + (index == entry.mark ? " (default)" : "");
+            knobFill.color = marked(marks, index) ? UiKit.yellow : Color.white;
+            value.text = entry.prefix + entry.names[index];
         };
     }
 
@@ -257,8 +267,10 @@ public static class Controls {
         input.setHigh = entry.setHigh;
         var fill = bar(travel);
         ticks(travel, entry.marks, count);
-        var low = Controls.knob(travel);
-        var high = Controls.knob(travel);
+        Image lowFill;
+        Image highFill;
+        var low = Controls.knob(travel, out lowFill);
+        var high = Controls.knob(travel, out highFill);
         var value = valueLabel(area, entry);
         var shownLow = -1;
         var shownHigh = -1;
@@ -276,6 +288,8 @@ public static class Controls {
             fill.offsetMax = new Vector2(0f, 7f);
             place(low, fractionLow);
             place(high, fractionHigh);
+            lowFill.color = marked(entry.marks, first) ? UiKit.yellow : Color.white;
+            highFill.color = marked(entry.marks, second) ? UiKit.yellow : Color.white;
             value.text = entry.names[first] + " - " + entry.names[second];
         };
     }

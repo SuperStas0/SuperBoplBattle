@@ -16,6 +16,7 @@ public static class UiKit {
     public static readonly Color yellow = new Color(1f, 0.86f, 0.25f, 1f);
     public static readonly Color green = new Color(0.25f, 0.78f, 0.33f, 1f);
     public static readonly Color track = new Color(0.07f, 0.38f, 0.68f, 1f);
+    public static readonly Color cardFill = new Color(0.1f, 0.49f, 0.86f, 1f);
 
     public static TMP_FontAsset font;
     private static readonly Dictionary<int, Sprite> sprites = new Dictionary<int, Sprite>();
@@ -164,6 +165,7 @@ public static class UiKit {
             action();
             deselect();
         });
+        outer.gameObject.AddComponent<PressEffect>();
         var text = label(inner.transform, value, size, dark, TextAlignmentOptions.Center);
         stretch(text.rectTransform, Vector2.zero, Vector2.one);
         return outer;

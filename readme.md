@@ -18,7 +18,7 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Max abilities 1 | The ability uses circle 2. Ability bubbles replace it. `A1`, `A2` and `A3` all trigger it |
 | Clones without abilities | Same as max abilities 1 |
 | Button in the top right corner, or `Settings` in the main menu | Opens the SuperBoplBattle settings (replaces the vanilla settings screen unless Overwrite settings menu is off). `Esc`, `B` or the X button closes them and saves |
-| `Tab` | Opens the SuperBoplBattle settings where the top right button is shown. The settings reopen on the page they were closed on |
+| `Tab` | Opens the SuperBoplBattle settings where the top right button is shown, and closes them while open. The settings reopen on the page they were closed on |
 | Settings, General | The vanilla settings: volumes (click or drag the bars), screen shake and vsync (switches), rumble, screen mode and hide (choice buttons), resolution (arrows) |
 | Settings, Match | Abilities amount (choice buttons 1, 2 or 3). Slots added in character select are set to the random ability |
 | Settings, Match, Sudden death | Time before sudden death in local games: off, 0s, then every 5s up to twice the default time. The default time is marked on the slider. Not used in online games |
@@ -40,6 +40,8 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Randomizer, Black hole uses | Rolls the uses between the two handles, 1 to unlimited. One roll per round for all players |
 | Randomizer, Black hole initial scale | Rolls the initial scale between the two handles (-5 to +5). Unique blackholes off: one value per round for all black holes. On: one roll per black hole |
 | Randomizer, Hide abilities | Chance in percent that abilities are hidden (default 50%). Unique hide off: all slots hidden or none. On: one roll per ability slot, shared by all players |
+
+On sliders, a white notch marks a default value and the handle turns yellow while it sits on one.
 
 Banned abilities are skipped by the random ability and by ability bubbles. They can still be picked by hand. If every ability is banned, the game cannot be started from local character select.
 

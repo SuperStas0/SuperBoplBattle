@@ -21,6 +21,8 @@ public static class SuddenTimer {
     private static float total;
     private static float startTime;
     private static bool countUp;
+    private static int shownSeconds;
+    private static bool fading;
     private static RectTransform box;
     private static RectTransform rail;
 
@@ -49,6 +51,8 @@ public static class SuddenTimer {
         UiKit.font = LocalizedText.localizationTable.GetFont(Settings.Get().Language, false);
         total = Mathf.Max(remaining, 1f);
         startTime = passed;
+        shownSeconds = -1;
+        fading = false;
         countUp = !Round.exposeTime;
         root = new GameObject("SuperBoplBattleTimer", typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
         var canvas = root.GetComponent<Canvas>();
@@ -101,14 +105,21 @@ public static class SuddenTimer {
 
     private static void showUp(float elapsed) {
         group.alpha = 1f;
-        text.text = format(Mathf.FloorToInt(Mathf.Max(elapsed, 0f)));
+        var seconds = Mathf.FloorToInt(Mathf.Max(elapsed, 0f));
+        if (seconds == shownSeconds) return;
+        shownSeconds = seconds;
+        text.text = format(seconds);
         text.color = Color.white;
         text.rectTransform.localScale = Vector3.one;
     }
 
     private static void show(float remaining) {
         group.alpha = 1f;
-        text.text = format(Mathf.CeilToInt(remaining));
+        var seconds = Mathf.CeilToInt(remaining);
+        if (seconds != shownSeconds) {
+            shownSeconds = seconds;
+            text.text = format(seconds);
+        }
         var low = remaining <= warning;
         text.color = low ? urgent : Color.white;
         barImage.color = low ? urgent : calm;
@@ -118,11 +129,14 @@ public static class SuddenTimer {
     }
 
     private static void fade(float elapsed) {
-        text.text = "SUDDEN DEATH";
-        text.color = urgent;
-        text.rectTransform.localScale = Vector3.one;
-        barImage.color = urgent;
-        bar.anchorMax = new Vector2(0f, 1f);
+        if (!fading) {
+            fading = true;
+            text.text = "SUDDEN DEATH";
+            text.color = urgent;
+            text.rectTransform.localScale = Vector3.one;
+            barImage.color = urgent;
+            bar.anchorMax = new Vector2(0f, 1f);
+        }
         var alpha = Mathf.Clamp01(1f - (elapsed - holdSeconds) / fadeSeconds);
         group.alpha = alpha;
         if (alpha <= 0f) group.gameObject.SetActive(false);

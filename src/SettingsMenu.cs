@@ -74,9 +74,13 @@ public class SettingsMenu : MonoBehaviour {
         if (EventSystem.current == null && ownEvents == null) {
             ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
+        var tab = Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame;
         if (!open) {
-            var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.tabKey.wasPressedThisFrame && closedFrame != Time.frameCount) setOpen(true);
+            if (tab && closedFrame != Time.frameCount) setOpen(true);
+            return;
+        }
+        if (tab) {
+            setOpen(false);
             return;
         }
         if (Persist.dirty && !pointerHeld()) Persist.write();
@@ -155,7 +159,7 @@ public class SettingsMenu : MonoBehaviour {
         credit.rectTransform.anchorMin = credit.rectTransform.anchorMax = credit.rectTransform.pivot = Vector2.zero;
         credit.rectTransform.anchoredPosition = new Vector2(48f, 22f);
         credit.rectTransform.sizeDelta = new Vector2(400f, 36f);
-        var version = UiKit.label(inner, "v" + Plugin.version, 22f, UiKit.dark, TextAlignmentOptions.MidlineRight);
+        var version = UiKit.label(inner, Plugin.version, 22f, UiKit.dark, TextAlignmentOptions.MidlineRight);
         version.rectTransform.anchorMin = version.rectTransform.anchorMax = version.rectTransform.pivot = new Vector2(1f, 0f);
         version.rectTransform.anchoredPosition = new Vector2(-48f, 22f);
         version.rectTransform.sizeDelta = new Vector2(400f, 36f);
@@ -210,17 +214,17 @@ public class SettingsMenu : MonoBehaviour {
         UiKit.fit(resetRect.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
         reset = resetRect.gameObject;
         var holder = UiKit.rect("Display", inner);
-        holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(1f, 1f);
-        holder.anchoredPosition = new Vector2(-272f, -30f);
-        holder.sizeDelta = new Vector2(396f, 44f);
+        holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0f, 1f);
+        holder.anchoredPosition = new Vector2(104f, -30f);
+        holder.sizeDelta = new Vector2(430f, 44f);
         var displaySwitch = UiKit.rect("Switch", holder);
-        displaySwitch.anchorMin = displaySwitch.anchorMax = displaySwitch.pivot = new Vector2(1f, 0.5f);
+        displaySwitch.anchorMin = displaySwitch.anchorMax = displaySwitch.pivot = new Vector2(0f, 0.5f);
         displaySwitch.anchoredPosition = Vector2.zero;
         displaySwitch.sizeDelta = new Vector2(96f, 44f);
         refreshers.Add(Controls.build(displaySwitch, SettingsEntries.display()));
-        var displayLabel = UiKit.label(holder, "Display randomizations", 22f, Color.white, TextAlignmentOptions.MidlineRight);
+        var displayLabel = UiKit.label(holder, "Display randomizations", 22f, Color.white, TextAlignmentOptions.MidlineLeft);
         UiKit.stretch(displayLabel.rectTransform, Vector2.zero, Vector2.one);
-        displayLabel.rectTransform.offsetMax = new Vector2(-108f, 0f);
+        displayLabel.rectTransform.offsetMin = new Vector2(112f, 0f);
         UiKit.fit(displayLabel, 12f, 22f);
         displayHolder = holder.gameObject;
         showPage(0);
@@ -260,6 +264,11 @@ public class SettingsMenu : MonoBehaviour {
         header.rectTransform.pivot = new Vector2(0.5f, 1f);
         header.rectTransform.anchoredPosition = Vector2.zero;
         header.rectTransform.sizeDelta = new Vector2(0f, 48f);
+        var accent = UiKit.rect("Accent", column);
+        accent.anchorMin = accent.anchorMax = accent.pivot = new Vector2(0.5f, 1f);
+        accent.anchoredPosition = new Vector2(0f, -54f);
+        accent.sizeDelta = new Vector2(64f, 4f);
+        UiKit.fill(accent, new Color(UiKit.yellow.r, UiKit.yellow.g, UiKit.yellow.b, 0.8f), 2);
         var top = 72f;
         foreach (var item in items) {
             var height = item.wide ? 80f : 44f;
@@ -332,13 +341,13 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void randomRow(RectTransform page, RandomRow item, float top, float height) {
-        var row = UiKit.rect(item.title, page);
+        Image cardFill;
+        var row = UiKit.frame(page, item.title, UiKit.cardFill, 3f, out cardFill, 22, 19);
         row.anchorMin = new Vector2(0f, 1f);
         row.anchorMax = new Vector2(1f, 1f);
         row.pivot = new Vector2(0.5f, 1f);
         row.anchoredPosition = new Vector2(0f, -top);
         row.sizeDelta = new Vector2(0f, height);
-        UiKit.fill(row, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.35f), 20);
 
         var switchArea = UiKit.rect("Switch", row);
         switchArea.anchorMin = switchArea.anchorMax = switchArea.pivot = new Vector2(0f, 0.5f);
