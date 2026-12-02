@@ -6,6 +6,7 @@ namespace SuperBoplBattle;
 
 public class RangeInput : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler {
     public int count;
+    public float inset;
     public Func<int> getLow;
     public Func<int> getHigh;
     public Action<int> setLow;
@@ -30,7 +31,7 @@ public class RangeInput : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoi
         var rect = (RectTransform)transform;
         Vector2 local;
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, data.position, data.pressEventCamera, out local)) return;
-        var fraction = Mathf.Clamp01((local.x - rect.rect.xMin) / rect.rect.width);
+        var fraction = Mathf.Clamp01((local.x - rect.rect.xMin - inset) / Mathf.Max(rect.rect.width - 2f * inset, 1f));
         var index = Mathf.RoundToInt(fraction * (count - 1));
         var low = getLow();
         var high = getHigh();

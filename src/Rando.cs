@@ -25,6 +25,7 @@ public static class Rando {
     public static ConfigEntry<bool> hideOn;
     public static ConfigEntry<int> hideChance;
     public static ConfigEntry<bool> hideUnique;
+    public static ConfigEntry<bool> display;
 
     private static readonly List<ConfigEntryBase> entries = new List<ConfigEntryBase>();
 
@@ -62,6 +63,7 @@ public static class Rando {
         hideOn = bind(config, "HideAbilitiesOn", false, "Local games: rolls whether abilities are hidden every round.");
         hideChance = bind(config, "HideAbilitiesChance", 50, 0, 100, "Percent chance of hiding abilities.");
         hideUnique = bind(config, "HideAbilitiesUnique", false, "Off hides all ability slots or none. On rolls every ability slot, shared by all players.");
+        display = bind(config, "DisplayRandomizations", false, "Shows the rolled ability cooldown multiplier in the bottom left corner at the start of every round.");
     }
 
     public static void reset() {

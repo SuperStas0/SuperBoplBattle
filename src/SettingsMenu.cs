@@ -25,6 +25,7 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject randomizerPage;
     private GameObject back;
     private GameObject reset;
+    private GameObject displayHolder;
     private TextMeshProUGUI titleText;
     private int page;
     private readonly List<System.Action> refreshers = new List<System.Action>();
@@ -73,7 +74,11 @@ public class SettingsMenu : MonoBehaviour {
         if (EventSystem.current == null && ownEvents == null) {
             ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
-        if (!open) return;
+        if (!open) {
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.tabKey.wasPressedThisFrame && closedFrame != Time.frameCount) setOpen(true);
+            return;
+        }
         if (Persist.dirty && !pointerHeld()) Persist.write();
         if (closePressed()) {
             if (page != 0) showPage(0);
@@ -204,6 +209,20 @@ public class SettingsMenu : MonoBehaviour {
         resetRect.sizeDelta = new Vector2(160f, 56f);
         UiKit.fit(resetRect.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
         reset = resetRect.gameObject;
+        var holder = UiKit.rect("Display", inner);
+        holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(1f, 1f);
+        holder.anchoredPosition = new Vector2(-272f, -30f);
+        holder.sizeDelta = new Vector2(396f, 44f);
+        var displaySwitch = UiKit.rect("Switch", holder);
+        displaySwitch.anchorMin = displaySwitch.anchorMax = displaySwitch.pivot = new Vector2(1f, 0.5f);
+        displaySwitch.anchoredPosition = Vector2.zero;
+        displaySwitch.sizeDelta = new Vector2(96f, 44f);
+        refreshers.Add(Controls.build(displaySwitch, SettingsEntries.display()));
+        var displayLabel = UiKit.label(holder, "Display randomizations", 22f, Color.white, TextAlignmentOptions.MidlineRight);
+        UiKit.stretch(displayLabel.rectTransform, Vector2.zero, Vector2.one);
+        displayLabel.rectTransform.offsetMax = new Vector2(-108f, 0f);
+        UiKit.fit(displayLabel, 12f, 22f);
+        displayHolder = holder.gameObject;
         showPage(0);
         panel.SetActive(false);
         blocker.SetActive(false);
@@ -376,7 +395,7 @@ public class SettingsMenu : MonoBehaviour {
         panel.SetActive(value);
         blocker.SetActive(value);
         if (value) {
-            showPage(0);
+            showPage(page);
             var map = MenuInputHandler.Instance;
             mapWasEnabled = map != null && map.MenuMap.enabled;
             if (mapWasEnabled) map.MenuMap.Disable();
@@ -396,6 +415,7 @@ public class SettingsMenu : MonoBehaviour {
         randomizerPage.SetActive(index == 1);
         back.SetActive(index != 0);
         reset.SetActive(index == 1);
+        displayHolder.SetActive(index == 1);
         titleText.text = index == 0 ? "SuperBoplBattle" : "Randomizer";
         refresh();
     }

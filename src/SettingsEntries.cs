@@ -92,6 +92,10 @@ public static class SettingsEntries {
         };
     }
 
+    public static SettingsEntry display() {
+        return toggle("Display randomizations", 0f, () => Rando.display.Value, value => Rando.display.Value = value);
+    }
+
     public static RandomRow[] randomizer() {
         var percents = new string[101];
         for (var i = 0; i < percents.Length; i++) {

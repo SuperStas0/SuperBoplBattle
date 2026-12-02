@@ -95,6 +95,18 @@ public static class Round {
         }
     }
 
+    public static bool cooldownRolled {
+        get {
+            return live && cooldownOn;
+        }
+    }
+
+    public static GameSessionHandler current {
+        get {
+            return owner;
+        }
+    }
+
     public static double cooldownMultiplier(int slot) {
         if (!live || !cooldownOn) return 0.0;
         return cooldowns[Mathf.Clamp(slot, 0, 2)];
