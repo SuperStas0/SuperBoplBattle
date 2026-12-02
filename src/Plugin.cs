@@ -10,7 +10,7 @@ namespace SuperBoplBattle;
 public class Plugin : BaseUnityPlugin {
     public const string guid = "com.superstas0.superboplbattle";
     public const string pluginName = "SuperBoplBattle";
-    public const string version = "1.5.0";
+    public const string version = "1.5.1";
 
     public static ManualLogSource log;
     public static ConfigFile config;
@@ -20,6 +20,7 @@ public class Plugin : BaseUnityPlugin {
         config = Config;
         BannedAbilities.init(Config);
         Features.init(Config);
+        Rando.init(Config);
         SuddenDeath.init(Config);
         new Harmony(guid).PatchAll();
         var menu = new GameObject("SuperBoplBattleMenu");
