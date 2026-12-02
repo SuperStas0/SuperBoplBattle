@@ -1,6 +1,6 @@
 # SuperBoplBattle
 
-BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random rolls, the random ability in every slot of newly joined characters, ability slots for 1 and 2 abilities, and a settings menu.
+BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random rolls, the random ability in every slot of newly joined characters, ability slots for 1 and 2 abilities, a settings menu, a confirmation based pause menu, an ability cooldown multiplier and a switch for midround ability swaps.
 
 # Installation
 1. Extract `BepInEx_win_x64_5.4.23.5.zip` into the game folder so that `winhttp.dll` is next to `BoplBattle.exe`.
@@ -17,16 +17,21 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Max abilities 2 | Abilities use circles 1 and 2. Ability bubbles replace circle 2. `A1` triggers circle 1, `A2` and `A3` trigger circle 2 |
 | Max abilities 1 | The ability uses circle 2. Ability bubbles replace it. `A1`, `A2` and `A3` all trigger it |
 | Clones without abilities | Same as max abilities 1 |
-| Button in the top right corner, or `Settings` in the main menu | Opens the SuperBoplBattle settings (replaces the vanilla settings screen unless Overwrite vanilla settings is off). `Esc`, `B` or the X button closes them and saves |
+| Button in the top right corner, or `Settings` in the main menu | Opens the SuperBoplBattle settings (replaces the vanilla settings screen unless Overwrite settings menu is off). `Esc`, `B` or the X button closes them and saves |
 | Settings, General | The vanilla settings: volumes (click or drag the bars), screen shake and vsync (switches), rumble, screen mode and hide (choice buttons), resolution (arrows) |
 | Settings, Match | Abilities amount (choice buttons 1, 2 or 3). Slots added in character select are set to the random ability |
 | Settings, Match, Sudden death | Time before sudden death in local games: off, 0s, then every 5s up to twice the default time. The default time is marked on the slider. Not used in online games |
-| Settings, Super | Switches for the mod features: Ability bans (off hides the ban interface and ignores bans, the banned list is kept), Auto random (new players join with the random ability in every slot), Overwrite vanilla settings (off makes the main menu `Settings` open the vanilla screen, the top right button still opens ours) |
+| Settings, Match, Allow ability swap midrounds | Off removes the ability list option for dead players and on the score screen. Local games only |
+| Settings, Match, Ability cooldown multiplier | Scales every ability cooldown from 0.1x to 2x in 0.1x steps, 1x is the default. Local games only |
+| Settings, Super | Switches for the mod features: Ability bans (off hides the ban interface and ignores bans, the banned list is kept), Auto random (new players join with the random ability in every slot), Overwrite settings menu (off makes the main menu `Settings` open the vanilla screen, the top right button still opens ours), Overwrite pause menu, Fix held leave button |
+| Pause menu (`Esc` or `Start` during a match) | Local games with Overwrite pause menu on. Pauses the game and shows one card per player. `A` or `Space` confirms leaving, `B` or `Esc` cancels the confirmation, `Start` or `Esc` unpauses. `Esc` or `B` from an unconfirmed player also unpauses. The game resumes to full speed over 1 second. When every player confirmed, the game returns to character select |
+| Pause menu on the score screen (`Esc`, `B` or `Select`) | Local games with Overwrite pause menu on. Opens the same menu. When every player confirmed, the game returns to the main menu. `Start` and `A` do not start the next level while the menu is open |
+| Fix held leave button | Score screen: `Esc`, `B` or `Select` held before the screen accepts input does nothing until it is released |
 | Settings, Super, Randomizer | Opens the randomizer page, `Esc`, `B` or the back button return. Empty for now |
 
 Banned abilities are skipped by the random ability and by ability bubbles. They can still be picked by hand. If every ability is banned, the game cannot be started from local character select.
 
-Bans, the Super switches and the sudden death time are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches. The vanilla settings are saved by the game when the menu closes.
+Bans, the Super switches, the midround swap switch, the cooldown multiplier and the sudden death time are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches. The vanilla settings are saved by the game when the menu closes.
 
 # Building
 Requirements:

@@ -65,7 +65,9 @@ public static class SettingsEntries {
         var settings = Settings.Get();
         return new SettingsEntry[] {
             choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1),
-            suddenDeath()
+            suddenDeath(),
+            toggle("Allow ability swap midrounds", 0.7f, () => Features.midroundSwap.Value, value => Features.midroundSwap.Value = value),
+            cooldown()
         };
     }
 
@@ -73,7 +75,9 @@ public static class SettingsEntries {
         return new SettingsEntry[] {
             toggle("Ability bans", 0.68f, () => Features.bans.Value, value => Features.bans.Value = value),
             toggle("Auto random", 0.68f, () => Features.autoRandom.Value, value => Features.autoRandom.Value = value),
-            toggle("Overwrite vanilla settings", 0.68f, () => Features.overwriteSettings.Value, value => Features.overwriteSettings.Value = value)
+            toggle("Overwrite settings menu", 0.68f, () => Features.overwriteSettings.Value, value => Features.overwriteSettings.Value = value),
+            toggle("Overwrite pause menu", 0.68f, () => Features.overwritePause.Value, value => Features.overwritePause.Value = value),
+            toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value)
         };
     }
 
@@ -126,6 +130,14 @@ public static class SettingsEntries {
             }
             return best + 1;
         }, index => SuddenDeath.selected = index == 0 ? SuddenDeath.off : index == mark ? SuddenDeath.normal : stops[index - 1]);
+    }
+
+    private static SettingsEntry cooldown() {
+        var names = new string[20];
+        for (var i = 0; i < names.Length; i++) {
+            names[i] = (i + 1) / 10 + "." + (i + 1) % 10 + "x";
+        }
+        return track("Ability cooldown multiplier", names, 9, () => Features.cooldownTenths.Value - 1, index => Features.cooldownTenths.Value = index + 1);
     }
 
     private static SettingsEntry choice(string label, bool wide, string[] names, Func<int> get, Action<int> set) {

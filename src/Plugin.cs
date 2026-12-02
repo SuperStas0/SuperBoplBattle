@@ -9,7 +9,7 @@ namespace SuperBoplBattle;
 public class Plugin : BaseUnityPlugin {
     public const string guid = "com.superstas0.superboplbattle";
     public const string pluginName = "SuperBoplBattle";
-    public const string version = "1.2.0";
+    public const string version = "1.3.0";
 
     public static ManualLogSource log;
 
@@ -23,5 +23,6 @@ public class Plugin : BaseUnityPlugin {
         menu.hideFlags = HideFlags.HideAndDontSave;
         DontDestroyOnLoad(menu);
         menu.AddComponent<SettingsMenu>();
+        menu.AddComponent<PauseMenu>();
     }
 }
