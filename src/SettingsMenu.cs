@@ -129,7 +129,7 @@ public class SettingsMenu : MonoBehaviour {
         canvas.sortingOrder = 1000;
         var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.referenceResolution = new Vector2(1760f, 990f);
         scaler.matchWidthOrHeight = 0.5f;
 
         var blockerRect = UiKit.rect("Blocker", root.transform);
@@ -140,7 +140,7 @@ public class SettingsMenu : MonoBehaviour {
 
         Image panelFill;
         var panelRect = UiKit.frame(root.transform, "Panel", UiKit.panelFill, 8f, out panelFill, 40, 32);
-        UiKit.stretch(panelRect, new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.9f));
+        UiKit.stretch(panelRect, new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f));
         panel = panelRect.gameObject;
         var inner = panelFill.rectTransform;
         titleText = UiKit.label(inner, "SuperBoplBattle", 44f, Color.white, TextAlignmentOptions.Center);

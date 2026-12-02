@@ -21,7 +21,7 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Settings, General | The vanilla settings: volumes (click or drag the bars), screen shake and vsync (switches), rumble, screen mode and hide (choice buttons), resolution (arrows) |
 | Settings, Match | Abilities amount (choice buttons 1, 2 or 3). Slots added in character select are set to the random ability |
 | Settings, Match, Sudden death | Time before sudden death in local games: off, 0s, then every 5s up to twice the default time. The default time is marked on the slider. Not used in online games |
-| Settings, Match, Allow ability swap midrounds | Off removes the ability list option for dead players and on the score screen. Local games only |
+| Settings, Match, Prevent ability swap | On removes the ability list option for dead players and on the score screen. Local games only |
 | Settings, Match, Unlimited black holes | The Black Hole ability can be cast again after its cooldown instead of once per round. Local games only |
 | Settings, Match, Black holes as white holes | Black holes spawn as white holes: they push objects away, eat nothing and do not grow. Works with Unlimited black holes. Local games only |
 | Settings, Match, Ability cooldown multiplier | Scales every ability cooldown from 0.1x to 2x in 0.1x steps, 1x is the default. Local games only |

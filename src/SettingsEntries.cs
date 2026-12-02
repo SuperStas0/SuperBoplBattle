@@ -64,7 +64,7 @@ public static class SettingsEntries {
     public static SettingsEntry[] match() {
         var settings = Settings.Get();
         return new SettingsEntry[] {
-            toggle("Allow ability swap midrounds", 0.7f, () => Features.midroundSwap.Value, value => Features.midroundSwap.Value = value),
+            toggle("Prevent ability swap", 0.7f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value),
             toggle("Unlimited black holes", 0.7f, () => Features.unlimitedHoles.Value, value => Features.unlimitedHoles.Value = value),
             toggle("Black holes as white holes", 0.7f, () => Features.whiteHoles.Value, value => Features.whiteHoles.Value = value),
             choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1),
