@@ -43,6 +43,10 @@ public static class UiKit {
         return sprite;
     }
 
+    public static string infinity() {
+        return font != null && font.HasCharacter('\u221E', true) ? "\u221E" : "INF";
+    }
+
     public static RectTransform rect(string name, Transform parent) {
         var item = new GameObject(name, typeof(RectTransform));
         item.transform.SetParent(parent, false);

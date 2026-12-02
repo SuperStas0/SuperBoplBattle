@@ -10,8 +10,9 @@ public static class Features {
     public static ConfigEntry<bool> fixHeldLeave;
     public static ConfigEntry<bool> suddenTimer;
     public static ConfigEntry<bool> preventSwap;
-    public static ConfigEntry<bool> unlimitedHoles;
-    public static ConfigEntry<bool> whiteHoles;
+    public static ConfigEntry<bool> hideAbilities;
+    public static ConfigEntry<int> holeUses;
+    public static ConfigEntry<int> holeScale;
     public static ConfigEntry<int> cooldownTenths;
 
     public static void init(ConfigFile config) {
@@ -22,8 +23,9 @@ public static class Features {
         fixHeldLeave = config.Bind("Features", "FixHeldLeaveButton", true, "Score screen: a leave button (Esc, B, Select) that was already held before the screen accepted input does not trigger until it is released.");
         suddenTimer = config.Bind("Features", "SuddenDeathTimer", true, "Shows the time left before sudden death at the top of the screen during a match. It turns red for the last 10 seconds and fades out after sudden death starts.");
         preventSwap = config.Bind("Match", "PreventAbilitySwap", false, "Local games: removes the option to edit the ability loadout when dead and on the score screen.");
-        unlimitedHoles = config.Bind("Match", "UnlimitedBlackHoles", false, "Local games: the Black Hole ability can be cast again after its cooldown instead of once per round.");
-        whiteHoles = config.Bind("Match", "WhiteHoles", false, "Local games: black holes spawn as white holes. They push objects away, never eat anything and never grow.");
+        hideAbilities = config.Bind("Match", "HideAbilities", false, "Shows the random ability icon above players instead of their abilities. Cooldown display and fading still work.");
+        holeUses = config.Bind("Match", "BlackHoleUses", 1, new ConfigDescription("Local games: black hole casts per round. 6 is unlimited.", new AcceptableValueRange<int>(1, 6)));
+        holeScale = config.Bind("Match", "BlackHoleScale", 0, new ConfigDescription("Local games: initial black hole size in growth ray steps. 0 is the smallest black hole, -1 the smallest white hole.", new AcceptableValueRange<int>(-5, 5)));
         cooldownTenths = config.Bind("Match", "AbilityCooldownTenths", 10, new ConfigDescription("Ability cooldown multiplier in tenths in local games. 10 is 1x.", new AcceptableValueRange<int>(1, 20)));
     }
 }

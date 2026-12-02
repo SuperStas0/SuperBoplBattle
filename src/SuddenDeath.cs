@@ -54,7 +54,12 @@ public static class SuddenDeathPatch {
     private static void postfix(GameSessionHandler __instance) {
         var game = (int)(long)__instance.TimeBeforeSuddenDeath;
         if (game > 0 && game != SuddenDeath.normalSeconds) SuddenDeath.normalSeconds = game;
+        Round.roll(__instance);
         if (GameLobby.isOnlineGame) return;
+        if (Round.local && Rando.suddenOn.Value) {
+            __instance.TimeBeforeSuddenDeath = (Fix)(long)Round.next(Rando.suddenMin.Value, Rando.suddenMax.Value);
+            return;
+        }
         var selected = SuddenDeath.selected;
         if (selected == SuddenDeath.off) __instance.TimeBeforeSuddenDeath = (Fix)100000L;
         else if (selected >= 0) __instance.TimeBeforeSuddenDeath = (Fix)(long)selected;

@@ -24,6 +24,7 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject mainPage;
     private GameObject randomizerPage;
     private GameObject back;
+    private GameObject reset;
     private TextMeshProUGUI titleText;
     private int page;
     private readonly List<System.Action> refreshers = new List<System.Action>();
@@ -191,9 +192,18 @@ public class SettingsMenu : MonoBehaviour {
         UiKit.stretch(other, Vector2.zero, Vector2.one);
         other.offsetMin = new Vector2(40f, 72f);
         other.offsetMax = new Vector2(-40f, -120f);
-        var note = UiKit.label(other, "Nothing here yet", 28f, UiKit.dark, TextAlignmentOptions.Center);
-        UiKit.stretch(note.rectTransform, Vector2.zero, Vector2.one);
         randomizerPage = other.gameObject;
+        var top = 0f;
+        foreach (var item in SettingsEntries.randomizer()) {
+            randomRow(other, item, top, 100f);
+            top += 110f;
+        }
+        var resetRect = UiKit.button(inner, "Reset", "Reset", 28f, () => Rando.reset());
+        resetRect.anchorMin = resetRect.anchorMax = resetRect.pivot = new Vector2(1f, 1f);
+        resetRect.anchoredPosition = new Vector2(-96f, -24f);
+        resetRect.sizeDelta = new Vector2(160f, 56f);
+        UiKit.fit(resetRect.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
+        reset = resetRect.gameObject;
         showPage(0);
         panel.SetActive(false);
         blocker.SetActive(false);
@@ -267,6 +277,97 @@ public class SettingsMenu : MonoBehaviour {
             UiKit.stretch(area, new Vector2(entry.share + 0.02f, 0f), Vector2.one);
         }
         refreshers.Add(Controls.build(area, entry));
+        if (entry.enabled != null) gate(row, entry.enabled);
+    }
+
+    private void gate(RectTransform target, System.Func<bool> enabled) {
+        var group = target.gameObject.AddComponent<CanvasGroup>();
+        var shown = -1;
+        refreshers.Add(() => {
+            var on = enabled();
+            var value = on ? 1 : 0;
+            if (value == shown) return;
+            shown = value;
+            group.alpha = on ? 1f : 0.35f;
+            group.interactable = on;
+            group.blocksRaycasts = on;
+        });
+    }
+
+    private RectTransform holder(RectTransform parent, string name, float from, float to) {
+        var item = UiKit.rect(name, parent);
+        UiKit.stretch(item, new Vector2(from, 0f), new Vector2(to, 1f));
+        return item;
+    }
+
+    private RectTransform slot(RectTransform parent, float from, float to) {
+        var item = holder(parent, "Slider", from, to);
+        item.offsetMin = new Vector2(8f, 12f);
+        item.offsetMax = new Vector2(-8f, -12f);
+        var area = UiKit.rect("Control", item);
+        area.anchorMin = Vector2.zero;
+        area.anchorMax = new Vector2(1f, 0f);
+        area.offsetMin = Vector2.zero;
+        area.offsetMax = new Vector2(0f, 44f);
+        return area;
+    }
+
+    private void randomRow(RectTransform page, RandomRow item, float top, float height) {
+        var row = UiKit.rect(item.title, page);
+        row.anchorMin = new Vector2(0f, 1f);
+        row.anchorMax = new Vector2(1f, 1f);
+        row.pivot = new Vector2(0.5f, 1f);
+        row.anchoredPosition = new Vector2(0f, -top);
+        row.sizeDelta = new Vector2(0f, height);
+        UiKit.fill(row, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.35f), 20);
+
+        var switchArea = UiKit.rect("Switch", row);
+        switchArea.anchorMin = switchArea.anchorMax = switchArea.pivot = new Vector2(0f, 0.5f);
+        switchArea.anchoredPosition = new Vector2(20f, 0f);
+        switchArea.sizeDelta = new Vector2(96f, 44f);
+        refreshers.Add(Controls.build(switchArea, item.master));
+        var title = UiKit.label(row, item.title, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
+        UiKit.stretch(title.rectTransform, new Vector2(0f, 0f), new Vector2(0.28f, 1f));
+        title.rectTransform.offsetMin = new Vector2(132f, 0f);
+        title.rectTransform.offsetMax = new Vector2(-8f, 0f);
+        UiKit.fit(title, 12f, 24f);
+
+        var on = new System.Func<bool>(() => item.master.get() == 1);
+        var middle = holder(row, "Sliders", 0.3f, 0.74f);
+        var count = item.sliders.Length;
+        for (var i = 0; i < count; i++) {
+            var area = slot(middle, i / (float)count, (i + 1) / (float)count);
+            refreshers.Add(Controls.build(area, item.sliders[i]));
+        }
+        gate(middle, on);
+
+        var right = holder(row, "Option", 0.76f, 1f);
+        if (item.sub != null) {
+            var switchRect = UiKit.rect("Switch", right);
+            switchRect.anchorMin = switchRect.anchorMax = switchRect.pivot = new Vector2(1f, 0.5f);
+            switchRect.anchoredPosition = new Vector2(-20f, 0f);
+            switchRect.sizeDelta = new Vector2(96f, 44f);
+            refreshers.Add(Controls.build(switchRect, item.sub));
+            var label = UiKit.label(right, item.sub.label, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
+            UiKit.stretch(label.rectTransform, Vector2.zero, Vector2.one);
+            label.rectTransform.offsetMin = new Vector2(8f, 0f);
+            label.rectTransform.offsetMax = new Vector2(-124f, 0f);
+            UiKit.fit(label, 12f, 22f);
+            gate(right, on);
+        }
+        else if (item.info != null) {
+            var info = UiKit.label(right, "", 24f, UiKit.yellow, TextAlignmentOptions.Center);
+            UiKit.stretch(info.rectTransform, Vector2.zero, Vector2.one);
+            UiKit.fit(info, 12f, 24f);
+            var shown = "";
+            refreshers.Add(() => {
+                var text = item.info();
+                if (text == shown) return;
+                shown = text;
+                info.text = text;
+            });
+            gate(right, on);
+        }
     }
 
     private void setOpen(bool value) {
@@ -294,6 +395,7 @@ public class SettingsMenu : MonoBehaviour {
         mainPage.SetActive(index == 0);
         randomizerPage.SetActive(index == 1);
         back.SetActive(index != 0);
+        reset.SetActive(index == 1);
         titleText.text = index == 0 ? "SuperBoplBattle" : "Randomizer";
         refresh();
     }

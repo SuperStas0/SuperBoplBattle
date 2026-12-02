@@ -1,6 +1,6 @@
 # SuperBoplBattle
 
-BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random rolls, the random ability in every slot of newly joined characters, ability slots for 1 and 2 abilities, a settings menu, a confirmation based pause menu, an ability cooldown multiplier and a switch for midround ability swaps.
+BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random rolls, the random ability in every slot of newly joined characters, ability slots for 1 and 2 abilities, a settings menu, a confirmation based pause menu, extra match options and a randomizer for match rules.
 
 # Installation
 1. Extract `BepInEx_win_x64_5.4.23.5.zip` into the game folder so that `winhttp.dll` is next to `BoplBattle.exe`.
@@ -22,19 +22,26 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Settings, Match | Abilities amount (choice buttons 1, 2 or 3). Slots added in character select are set to the random ability |
 | Settings, Match, Sudden death | Time before sudden death in local games: off, 0s, then every 5s up to twice the default time. The default time is marked on the slider. Not used in online games |
 | Settings, Match, Prevent ability swap | On removes the ability list option for dead players and on the score screen. Local games only |
-| Settings, Match, Unlimited black holes | The Black Hole ability can be cast again after its cooldown instead of once per round. Local games only |
-| Settings, Match, Black holes as white holes | Black holes spawn as white holes: they push objects away, eat nothing and do not grow. Works with Unlimited black holes. Local games only |
+| Settings, Match, Hide abilities | Shows the random ability icon above players instead of their abilities. Cooldown display and fading work as usual |
+| Settings, Match, Black hole uses | Black hole casts per round, 1 to 5 or unlimited (infinity sign). 1 is the default. Local games only |
+| Settings, Match, Black hole initial scale | Size of spawned black holes from -5 to +5, 0 is the default. 0 is the smallest black hole, -1 the smallest white hole. Each step is one growth ray hit. White holes push objects away, eat nothing and do not grow. Local games only |
 | Settings, Match, Ability cooldown multiplier | Scales every ability cooldown from 0.1x to 2x in 0.1x steps, 1x is the default. Local games only |
 | Settings, Super | Switches for the mod features: Ability bans (off hides the ban interface and ignores bans, the banned list is kept), Auto random (new players join with the random ability in every slot), Overwrite settings menu (off makes the main menu `Settings` open the vanilla screen, the top right button still opens ours), Overwrite pause menu, Fix held leave button, Sudden death timer |
 | Pause menu (`Esc` or `Start` during a match) | Local games with Overwrite pause menu on. Pauses the game and shows one card per player. `A` or `Space` confirms leaving, `B` or `Esc` cancels the confirmation, `Start` or `Esc` unpauses. `Esc` or `B` from an unconfirmed player also unpauses. When every player confirmed, the game returns to character select |
 | Pause menu on the score screen (`Esc`, `B` or `Select`) | Local games with Overwrite pause menu on. Opens the same menu. When every player confirmed, the game returns to the main menu. `Start` and `A` do not start the next level while the menu is open |
-| Sudden death timer (Settings, Super) | Shows the time left before sudden death at the top of the screen during a match: number and a shrinking bar, red for the last 10 seconds. After sudden death starts it shows `SUDDEN DEATH` and fades out |
+| Sudden death timer (Settings, Super) | Shows the time left before sudden death at the top of the screen during a match: number and a shrinking bar, red for the last 10 seconds. After sudden death starts it shows `SUDDEN DEATH` and fades out. With the sudden death randomizer on and Expose time off it counts up from 0 without a bar |
 | Fix held leave button | Score screen: `Esc`, `B` or `Select` held before the screen accepts input does nothing until it is released |
-| Settings, Super, Randomizer | Opens the randomizer page, `Esc`, `B` or the back button return. Empty for now |
+| Settings, Super, Randomizer | Opens the randomizer page, `Esc`, `B` or the back button return. Every row has a switch, its options are grayed while it is off. Rolls happen every round, in local games only. Randomizer options override the matching Match options, which are grayed while a randomizer is on. The Reset button turns every randomizer off and restores the default values |
+| Randomizer, Sudden death timer | Rolls a whole number of seconds between the two handles (0s to 120s, defaults 30s and 90s). Expose time on shows the usual countdown, off shows the time passed |
+| Randomizer, Ability cooldown | Rolls a multiplier between the two handles (0.1x to 2x, defaults 0.5x and 1.5x). Unique cooldowns off: one value per round. On: one value per ability slot, shared by all players |
+| Randomizer, Abilities amount | Chance of 2 abilities and of 1 ability (defaults 20% and 10%). Their sum cannot pass 100%, the remainder is the chance of 3 abilities. One roll per round for all players. Slots added by the roll are the random ability |
+| Randomizer, Black hole uses | Rolls the uses between the two handles, 1 to unlimited. One roll per round for all players |
+| Randomizer, Black hole initial scale | Rolls the initial scale between the two handles (-5 to +5). Unique blackholes off: one value per round for all black holes. On: one roll per black hole |
+| Randomizer, Hide abilities | Chance in percent that abilities are hidden (default 50%). Unique hide off: all slots hidden or none. On: one roll per ability slot, shared by all players |
 
 Banned abilities are skipped by the random ability and by ability bubbles. They can still be picked by hand. If every ability is banned, the game cannot be started from local character select.
 
-Bans, the Super switches, the Match switches, the cooldown multiplier and the sudden death time are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches. The vanilla settings are saved whenever a value changes and when the menu closes.
+Bans, the Super switches, the Match options and the Randomizer options are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches. The vanilla settings are saved whenever a value changes and when the menu closes.
 
 # Building
 Requirements:

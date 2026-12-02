@@ -19,6 +19,10 @@ public static class SuddenTimer {
     private static RectTransform bar;
     private static Image barImage;
     private static float total;
+    private static float startTime;
+    private static bool countUp;
+    private static RectTransform box;
+    private static RectTransform rail;
 
     [HarmonyPostfix]
     private static void postfix(GameSessionHandler __instance, bool ___gameInProgress) {
@@ -28,18 +32,24 @@ public static class SuddenTimer {
             root = null;
             return;
         }
-        var remaining = limit - (float)Updater.SimTimeSinceLevelLoaded;
+        var passed = (float)Updater.SimTimeSinceLevelLoaded;
+        var remaining = limit - passed;
         if (root == null) {
-            if (remaining <= -holdSeconds - fadeSeconds || !build(remaining)) return;
+            if (remaining <= -holdSeconds - fadeSeconds || !build(remaining, passed)) return;
         }
-        if (remaining > 0f) show(remaining);
+        if (remaining > 0f) {
+            if (countUp) showUp(passed - startTime);
+            else show(remaining);
+        }
         else fade(-remaining);
     }
 
-    private static bool build(float remaining) {
+    private static bool build(float remaining, float passed) {
         if (Settings.Get() == null || LocalizedText.localizationTable == null) return false;
         UiKit.font = LocalizedText.localizationTable.GetFont(Settings.Get().Language, false);
         total = Mathf.Max(remaining, 1f);
+        startTime = passed;
+        countUp = !Round.exposeTime;
         root = new GameObject("SuperBoplBattleTimer", typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
         var canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -52,7 +62,7 @@ public static class SuddenTimer {
         group.interactable = false;
         group.blocksRaycasts = false;
 
-        var box = UiKit.rect("Box", root.transform);
+        box = UiKit.rect("Box", root.transform);
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 1f);
         box.anchoredPosition = new Vector2(0f, -20f);
         box.sizeDelta = new Vector2(420f, 84f);
@@ -66,7 +76,7 @@ public static class SuddenTimer {
         text.rectTransform.sizeDelta = new Vector2(-24f, 48f);
         UiKit.fit(text, 18f, 40f);
 
-        var rail = UiKit.rect("Rail", box);
+        rail = UiKit.rect("Rail", box);
         rail.anchorMin = new Vector2(0f, 0f);
         rail.anchorMax = new Vector2(1f, 0f);
         rail.offsetMin = new Vector2(24f, 14f);
@@ -78,13 +88,27 @@ public static class SuddenTimer {
         bar.anchorMax = Vector2.one;
         bar.offsetMin = Vector2.zero;
         bar.offsetMax = Vector2.zero;
+        if (countUp) {
+            rail.gameObject.SetActive(false);
+            box.sizeDelta = new Vector2(420f, 64f);
+        }
         return true;
+    }
+
+    private static string format(int seconds) {
+        return seconds >= 60 ? seconds / 60 + ":" + (seconds % 60).ToString("00") : seconds.ToString();
+    }
+
+    private static void showUp(float elapsed) {
+        group.alpha = 1f;
+        text.text = format(Mathf.FloorToInt(Mathf.Max(elapsed, 0f)));
+        text.color = Color.white;
+        text.rectTransform.localScale = Vector3.one;
     }
 
     private static void show(float remaining) {
         group.alpha = 1f;
-        var seconds = Mathf.CeilToInt(remaining);
-        text.text = seconds >= 60 ? seconds / 60 + ":" + (seconds % 60).ToString("00") : seconds.ToString();
+        text.text = format(Mathf.CeilToInt(remaining));
         var low = remaining <= warning;
         text.color = low ? urgent : Color.white;
         barImage.color = low ? urgent : calm;

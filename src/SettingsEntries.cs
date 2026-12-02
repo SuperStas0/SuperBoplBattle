@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using BepInEx.Configuration;
+using TMPro;
 using UnityEngine;
 
 namespace SuperBoplBattle;
@@ -9,7 +11,16 @@ public enum EntryKind {
     Toggle,
     Choice,
     Stepper,
-    Track
+    Track,
+    Range
+}
+
+public class RandomRow {
+    public string title;
+    public SettingsEntry master;
+    public SettingsEntry[] sliders;
+    public SettingsEntry sub;
+    public System.Func<string> info;
 }
 
 public class SettingsEntry {
@@ -22,6 +33,13 @@ public class SettingsEntry {
     public int max;
     public Func<int> get;
     public Action<int> set;
+    public Func<int> getHigh;
+    public Action<int> setHigh;
+    public int[] marks;
+    public Func<bool> enabled;
+    public float valueMin = 0.56f;
+    public TextAlignmentOptions valueAlign = TextAlignmentOptions.MidlineRight;
+    public string prefix = "";
 }
 
 public static class SettingsEntries {
@@ -65,12 +83,114 @@ public static class SettingsEntries {
         var settings = Settings.Get();
         return new SettingsEntry[] {
             toggle("Prevent ability swap", 0.7f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value),
-            toggle("Unlimited black holes", 0.7f, () => Features.unlimitedHoles.Value, value => Features.unlimitedHoles.Value = value),
-            toggle("Black holes as white holes", 0.7f, () => Features.whiteHoles.Value, value => Features.whiteHoles.Value = value),
-            choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1),
-            suddenDeath(),
-            cooldown()
+            gated(toggle("Hide abilities", 0.7f, () => Features.hideAbilities.Value, value => Features.hideAbilities.Value = value), () => !Rando.hideOn.Value),
+            gated(choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1), () => !Rando.amountOn.Value),
+            gated(suddenDeath(), () => !Rando.suddenOn.Value),
+            gated(cooldown(), () => !Rando.cooldownOn.Value),
+            gated(holeUses(), () => !Rando.usesOn.Value),
+            gated(holeScale(), () => !Rando.scaleOn.Value)
         };
+    }
+
+    public static RandomRow[] randomizer() {
+        var percents = new string[101];
+        for (var i = 0; i < percents.Length; i++) {
+            percents[i] = i + "%";
+        }
+        var seconds = new string[121];
+        for (var i = 0; i < seconds.Length; i++) {
+            seconds[i] = i + "s";
+        }
+        var amountTwo = slider("", percents, 20, () => Rando.amountTwo.Value, value => {
+            Rando.amountTwo.Value = value;
+            if (value + Rando.amountOne.Value > 100) Rando.amountOne.Value = 100 - value;
+        });
+        amountTwo.prefix = "2 abilities: ";
+        var amountOne = slider("", percents, 10, () => Rando.amountOne.Value, value => {
+            Rando.amountOne.Value = value;
+            if (value + Rando.amountTwo.Value > 100) Rando.amountTwo.Value = 100 - value;
+        });
+        amountOne.prefix = "1 ability: ";
+        var hideChance = slider("", percents, -1, () => Rando.hideChance.Value, value => Rando.hideChance.Value = value);
+        hideChance.prefix = "Chance: ";
+        return new RandomRow[] {
+            row("Sudden death timer", Rando.suddenOn, new SettingsEntry[] {
+                rangeOf(seconds, new int[] { 30, 90 }, Rando.suddenMin, Rando.suddenMax, 0)
+            }, toggle("Expose time", 0f, () => Rando.suddenExpose.Value, value => Rando.suddenExpose.Value = value), null),
+            row("Ability cooldown", Rando.cooldownOn, new SettingsEntry[] {
+                rangeOf(cooldownNames(), new int[] { 4, 14 }, Rando.cooldownMin, Rando.cooldownMax, 1)
+            }, toggle("Unique cooldowns", 0f, () => Rando.cooldownUnique.Value, value => Rando.cooldownUnique.Value = value), null),
+            row("Abilities amount", Rando.amountOn, new SettingsEntry[] { amountTwo, amountOne }, null,
+                () => "3 abilities: " + Mathf.Max(0, 100 - Rando.amountTwo.Value - Rando.amountOne.Value) + "%"),
+            row("Black hole uses", Rando.usesOn, new SettingsEntry[] {
+                rangeOf(new string[] { "1", "2", "3", "4", "5", UiKit.infinity() }, null, Rando.usesMin, Rando.usesMax, 1)
+            }, null, null),
+            row("Black hole initial scale", Rando.scaleOn, new SettingsEntry[] {
+                rangeOf(scaleNames(), null, Rando.scaleMin, Rando.scaleMax, -5)
+            }, toggle("Unique blackholes", 0f, () => Rando.scaleUnique.Value, value => Rando.scaleUnique.Value = value), null),
+            row("Hide abilities", Rando.hideOn, new SettingsEntry[] { hideChance },
+                toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null)
+        };
+    }
+
+    private static RandomRow row(string title, ConfigEntry<bool> master, SettingsEntry[] sliders, SettingsEntry sub, Func<string> info) {
+        var item = new RandomRow();
+        item.title = title;
+        item.master = toggle(title, 0f, () => master.Value, value => master.Value = value);
+        item.sliders = sliders;
+        item.sub = sub;
+        item.info = info;
+        return item;
+    }
+
+    private static string[] cooldownNames() {
+        var names = new string[20];
+        for (var i = 0; i < names.Length; i++) {
+            names[i] = (i + 1) / 10 + "." + (i + 1) % 10 + "x";
+        }
+        return names;
+    }
+
+    private static string[] scaleNames() {
+        var names = new string[11];
+        for (var i = 0; i < names.Length; i++) {
+            names[i] = i == 5 ? "0" : i > 5 ? "+" + (i - 5) : (i - 5).ToString();
+        }
+        return names;
+    }
+
+    private static SettingsEntry gated(SettingsEntry entry, Func<bool> enabled) {
+        entry.enabled = enabled;
+        return entry;
+    }
+
+    private static SettingsEntry slider(string label, string[] names, int mark, Func<int> get, Action<int> set) {
+        var entry = track(label, names, mark, get, set);
+        entry.wide = false;
+        entry.valueMin = 0f;
+        entry.valueAlign = TextAlignmentOptions.Center;
+        return entry;
+    }
+
+    private static SettingsEntry rangeOf(string[] names, int[] marks, ConfigEntry<int> low, ConfigEntry<int> high, int offset) {
+        var entry = make("", EntryKind.Range, false, names, names.Length - 1, () => Mathf.Min(low.Value, high.Value) - offset, value => low.Value = Mathf.Min(value + offset, high.Value), null);
+        entry.getHigh = () => Mathf.Max(low.Value, high.Value) - offset;
+        entry.setHigh = value => {
+            high.Value = Mathf.Max(Mathf.Clamp(value, 0, entry.max) + offset, low.Value);
+            Persist.dirty = true;
+        };
+        entry.marks = marks;
+        entry.valueMin = 0f;
+        entry.valueAlign = TextAlignmentOptions.Center;
+        return entry;
+    }
+
+    private static SettingsEntry holeUses() {
+        return track("Black hole uses", new string[] { "1", "2", "3", "4", "5", UiKit.infinity() }, 0, () => Features.holeUses.Value - 1, index => Features.holeUses.Value = index + 1);
+    }
+
+    private static SettingsEntry holeScale() {
+        return track("Black hole initial scale", scaleNames(), 5, () => Features.holeScale.Value + 5, index => Features.holeScale.Value = index - 5);
     }
 
     public static SettingsEntry[] super() {
@@ -137,11 +257,7 @@ public static class SettingsEntries {
     }
 
     private static SettingsEntry cooldown() {
-        var names = new string[20];
-        for (var i = 0; i < names.Length; i++) {
-            names[i] = (i + 1) / 10 + "." + (i + 1) % 10 + "x";
-        }
-        return track("Ability cooldown multiplier", names, 9, () => Features.cooldownTenths.Value - 1, index => Features.cooldownTenths.Value = index + 1);
+        return track("Ability cooldown multiplier", cooldownNames(), 9, () => Features.cooldownTenths.Value - 1, index => Features.cooldownTenths.Value = index + 1);
     }
 
     private static SettingsEntry choice(string label, bool wide, string[] names, Func<int> get, Action<int> set) {

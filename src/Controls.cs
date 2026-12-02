@@ -11,6 +11,7 @@ public static class Controls {
         if (entry.kind == EntryKind.Toggle) return toggle(area, entry);
         if (entry.kind == EntryKind.Choice) return choice(area, entry);
         if (entry.kind == EntryKind.Track) return track(area, entry);
+        if (entry.kind == EntryKind.Range) return range(area, entry);
         return stepper(area, entry);
     }
 
@@ -180,8 +181,8 @@ public static class Controls {
         }
         var knob = UiKit.rect("Knob", lane);
         UiKit.fill(knob, Color.white);
-        var value = UiKit.label(area.parent, "", 22f, UiKit.yellow, TextAlignmentOptions.MidlineRight);
-        value.rectTransform.anchorMin = new Vector2(0.56f, 1f);
+        var value = UiKit.label(area.parent, "", 22f, UiKit.yellow, entry.valueAlign);
+        value.rectTransform.anchorMin = new Vector2(entry.valueMin, 1f);
         value.rectTransform.anchorMax = new Vector2(1f, 1f);
         value.rectTransform.pivot = new Vector2(0.5f, 1f);
         value.rectTransform.anchoredPosition = Vector2.zero;
@@ -201,7 +202,73 @@ public static class Controls {
             knob.anchorMin = knob.anchorMax = knob.pivot = new Vector2(fraction, 0.5f);
             knob.anchoredPosition = Vector2.zero;
             knob.sizeDelta = new Vector2(30f, 30f);
-            value.text = entry.names[index] + (index == entry.mark ? " (default)" : "");
+            value.text = entry.prefix + entry.names[index] + (index == entry.mark ? " (default)" : "");
+        };
+    }
+
+    private static Action range(RectTransform area, SettingsEntry entry) {
+        var count = entry.max + 1;
+        var lane = UiKit.rect("Lane", area);
+        UiKit.stretch(lane, Vector2.zero, Vector2.one);
+        lane.offsetMin = new Vector2(16f, 0f);
+        lane.offsetMax = new Vector2(-16f, 0f);
+        lane.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+        var input = lane.gameObject.AddComponent<RangeInput>();
+        input.count = count;
+        input.getLow = entry.get;
+        input.getHigh = entry.getHigh;
+        input.setLow = entry.set;
+        input.setHigh = entry.setHigh;
+        var rail = UiKit.rect("Rail", lane);
+        rail.anchorMin = new Vector2(0f, 0.5f);
+        rail.anchorMax = new Vector2(1f, 0.5f);
+        rail.offsetMin = new Vector2(-14f, -7f);
+        rail.offsetMax = new Vector2(14f, 7f);
+        UiKit.fill(rail, UiKit.track, 7);
+        var fill = UiKit.rect("Fill", lane);
+        UiKit.fill(fill, UiKit.yellow, 0);
+        if (entry.marks != null) {
+            foreach (var mark in entry.marks) {
+                var tick = UiKit.rect("Default", lane);
+                var position = mark / (float)(count - 1);
+                tick.anchorMin = tick.anchorMax = tick.pivot = new Vector2(position, 0.5f);
+                tick.anchoredPosition = Vector2.zero;
+                tick.sizeDelta = new Vector2(6f, 30f);
+                UiKit.fill(tick, Color.white, 3);
+            }
+        }
+        var low = UiKit.rect("Low", lane);
+        UiKit.fill(low, Color.white);
+        var high = UiKit.rect("High", lane);
+        UiKit.fill(high, Color.white);
+        var value = UiKit.label(area.parent, "", 22f, UiKit.yellow, entry.valueAlign);
+        value.rectTransform.anchorMin = new Vector2(entry.valueMin, 1f);
+        value.rectTransform.anchorMax = new Vector2(1f, 1f);
+        value.rectTransform.pivot = new Vector2(0.5f, 1f);
+        value.rectTransform.anchoredPosition = Vector2.zero;
+        value.rectTransform.sizeDelta = new Vector2(0f, 32f);
+        UiKit.fit(value, 12f, 22f);
+        var shownLow = -1;
+        var shownHigh = -1;
+        return () => {
+            var first = Mathf.Clamp(entry.get(), 0, count - 1);
+            var second = Mathf.Clamp(entry.getHigh(), first, count - 1);
+            if (first == shownLow && second == shownHigh) return;
+            shownLow = first;
+            shownHigh = second;
+            var fractionLow = first / (float)(count - 1);
+            var fractionHigh = second / (float)(count - 1);
+            fill.anchorMin = new Vector2(fractionLow, 0.5f);
+            fill.anchorMax = new Vector2(fractionHigh, 0.5f);
+            fill.offsetMin = new Vector2(0f, -7f);
+            fill.offsetMax = new Vector2(0f, 7f);
+            low.anchorMin = low.anchorMax = low.pivot = new Vector2(fractionLow, 0.5f);
+            low.anchoredPosition = Vector2.zero;
+            low.sizeDelta = new Vector2(30f, 30f);
+            high.anchorMin = high.anchorMax = high.pivot = new Vector2(fractionHigh, 0.5f);
+            high.anchoredPosition = Vector2.zero;
+            high.sizeDelta = new Vector2(30f, 30f);
+            value.text = entry.names[first] + " - " + entry.names[second];
         };
     }
 }
