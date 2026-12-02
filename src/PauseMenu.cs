@@ -15,7 +15,6 @@ public enum PauseMode {
 }
 
 public class PauseMenu : MonoBehaviour {
-    private const float resumeSeconds = 1f;
     private const float holdLimit = 3f;
     private static readonly Color lime = new Color(0.6f, 1f, 0.1f, 1f);
     private static readonly Color neutral = new Color(0.82f, 0.88f, 0.94f, 1f);
@@ -30,8 +29,6 @@ public class PauseMenu : MonoBehaviour {
     private bool[] confirmed = new bool[0];
     private PauseMode mode;
     private int openedFrame;
-    private bool resuming;
-    private float resumeClock;
     private bool holding;
     private float holdClock;
 
@@ -74,7 +71,6 @@ public class PauseMenu : MonoBehaviour {
             return false;
         }
         openedFrame = Time.frameCount;
-        resuming = false;
         ScoreInput.disarm();
         if (mode == PauseMode.match) {
             if (!holding) {
@@ -179,11 +175,6 @@ public class PauseMenu : MonoBehaviour {
     }
 
     private void Update() {
-        if (resuming) {
-            resumeClock += Time.unscaledDeltaTime;
-            Time.timeScale = Mathf.Clamp01(resumeClock / resumeSeconds);
-            if (resumeClock >= resumeSeconds) resuming = false;
-        }
         if (holding && !open) {
             holdClock += Time.unscaledDeltaTime;
             if (!buttonsHeld() || holdClock > holdLimit) releaseInputs();
@@ -256,14 +247,11 @@ public class PauseMenu : MonoBehaviour {
     private void unpause() {
         hide();
         AudioManager.Get().Play("return");
-        if (mode != PauseMode.match) return;
-        resumeClock = 0f;
-        resuming = true;
+        if (mode == PauseMode.match) Time.timeScale = 1f;
     }
 
     private void leave() {
         hide();
-        resuming = false;
         Time.timeScale = 1f;
         if (mode == PauseMode.match) {
             releaseInputs();
@@ -286,7 +274,6 @@ public class PauseMenu : MonoBehaviour {
     private void clear() {
         if (root != null) Destroy(root);
         root = null;
-        resuming = false;
         Time.timeScale = 1f;
         releaseInputs();
     }

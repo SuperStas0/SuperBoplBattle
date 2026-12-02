@@ -1,0 +1,106 @@
+using HarmonyLib;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SuperBoplBattle;
+
+[HarmonyPatch(typeof(GameSessionHandler), nameof(GameSessionHandler.UpdateSim))]
+public static class SuddenTimer {
+    private const float warning = 10f;
+    private const float holdSeconds = 2.5f;
+    private const float fadeSeconds = 1.5f;
+    private static readonly Color calm = new Color(1f, 0.86f, 0.25f, 1f);
+    private static readonly Color urgent = new Color(1f, 0.3f, 0.25f, 1f);
+
+    private static GameObject root;
+    private static CanvasGroup group;
+    private static TextMeshProUGUI text;
+    private static RectTransform bar;
+    private static Image barImage;
+    private static float total;
+
+    [HarmonyPostfix]
+    private static void postfix(GameSessionHandler __instance, bool ___gameInProgress) {
+        var limit = (float)__instance.TimeBeforeSuddenDeath;
+        if (!Features.suddenTimer.Value || !___gameInProgress || limit > 3600f) {
+            if (root != null) Object.Destroy(root);
+            root = null;
+            return;
+        }
+        var remaining = limit - (float)Updater.SimTimeSinceLevelLoaded;
+        if (root == null) {
+            if (remaining <= -holdSeconds - fadeSeconds || !build(remaining)) return;
+        }
+        if (remaining > 0f) show(remaining);
+        else fade(-remaining);
+    }
+
+    private static bool build(float remaining) {
+        if (Settings.Get() == null || LocalizedText.localizationTable == null) return false;
+        UiKit.font = LocalizedText.localizationTable.GetFont(Settings.Get().Language, false);
+        total = Mathf.Max(remaining, 1f);
+        root = new GameObject("SuperBoplBattleTimer", typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
+        var canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 500;
+        var scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+        group = root.GetComponent<CanvasGroup>();
+        group.interactable = false;
+        group.blocksRaycasts = false;
+
+        var box = UiKit.rect("Box", root.transform);
+        box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 1f);
+        box.anchoredPosition = new Vector2(0f, -20f);
+        box.sizeDelta = new Vector2(420f, 84f);
+        UiKit.fill(box, new Color(0.03f, 0.1f, 0.2f, 0.55f), 28);
+
+        text = UiKit.label(box, "", 40f, Color.white, TextAlignmentOptions.Center);
+        text.rectTransform.anchorMin = new Vector2(0f, 1f);
+        text.rectTransform.anchorMax = new Vector2(1f, 1f);
+        text.rectTransform.pivot = new Vector2(0.5f, 1f);
+        text.rectTransform.anchoredPosition = new Vector2(0f, -6f);
+        text.rectTransform.sizeDelta = new Vector2(-24f, 48f);
+        UiKit.fit(text, 18f, 40f);
+
+        var rail = UiKit.rect("Rail", box);
+        rail.anchorMin = new Vector2(0f, 0f);
+        rail.anchorMax = new Vector2(1f, 0f);
+        rail.offsetMin = new Vector2(24f, 14f);
+        rail.offsetMax = new Vector2(-24f, 28f);
+        UiKit.fill(rail, new Color(0f, 0f, 0f, 0.4f), 7);
+        bar = UiKit.rect("Fill", rail);
+        barImage = UiKit.fill(bar, calm, 7);
+        bar.anchorMin = Vector2.zero;
+        bar.anchorMax = Vector2.one;
+        bar.offsetMin = Vector2.zero;
+        bar.offsetMax = Vector2.zero;
+        return true;
+    }
+
+    private static void show(float remaining) {
+        group.alpha = 1f;
+        var seconds = Mathf.CeilToInt(remaining);
+        text.text = seconds >= 60 ? seconds / 60 + ":" + (seconds % 60).ToString("00") : seconds.ToString();
+        var low = remaining <= warning;
+        text.color = low ? urgent : Color.white;
+        barImage.color = low ? urgent : calm;
+        bar.anchorMax = new Vector2(Mathf.Clamp01(remaining / total), 1f);
+        var pulse = low ? 1f + 0.08f * Mathf.Abs(Mathf.Sin(remaining * Mathf.PI)) : 1f;
+        text.rectTransform.localScale = new Vector3(pulse, pulse, 1f);
+    }
+
+    private static void fade(float elapsed) {
+        text.text = "SUDDEN DEATH";
+        text.color = urgent;
+        text.rectTransform.localScale = Vector3.one;
+        barImage.color = urgent;
+        bar.anchorMax = new Vector2(0f, 1f);
+        var alpha = Mathf.Clamp01(1f - (elapsed - holdSeconds) / fadeSeconds);
+        group.alpha = alpha;
+        if (alpha <= 0f) group.gameObject.SetActive(false);
+    }
+}

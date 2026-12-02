@@ -73,6 +73,7 @@ public class SettingsMenu : MonoBehaviour {
             ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
         if (!open) return;
+        if (Persist.dirty && !pointerHeld()) Persist.write();
         if (closePressed()) {
             if (page != 0) showPage(0);
             else setOpen(false);
@@ -92,6 +93,11 @@ public class SettingsMenu : MonoBehaviour {
             if (pad.bButton.wasPressedThisFrame) return true;
         }
         return false;
+    }
+
+    private static bool pointerHeld() {
+        var mouse = Mouse.current;
+        return mouse != null && mouse.leftButton.isPressed;
     }
 
     private static bool backHeld() {
@@ -247,7 +253,7 @@ public class SettingsMenu : MonoBehaviour {
         var area = UiKit.rect("Control", row);
         if (entry.wide) {
             name.rectTransform.anchorMin = new Vector2(0f, 1f);
-            name.rectTransform.anchorMax = Vector2.one;
+            name.rectTransform.anchorMax = new Vector2(entry.kind == EntryKind.Track ? 0.56f : 1f, 1f);
             name.rectTransform.pivot = new Vector2(0.5f, 1f);
             name.rectTransform.anchoredPosition = Vector2.zero;
             name.rectTransform.sizeDelta = new Vector2(0f, 32f);
@@ -279,7 +285,7 @@ public class SettingsMenu : MonoBehaviour {
             closedFrame = Time.frameCount;
             restoreMap = true;
             Settings.Get().Save();
-            PlayerPrefs.Save();
+            Persist.write();
         }
     }
 

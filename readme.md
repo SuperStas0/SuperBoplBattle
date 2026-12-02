@@ -22,16 +22,19 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Settings, Match | Abilities amount (choice buttons 1, 2 or 3). Slots added in character select are set to the random ability |
 | Settings, Match, Sudden death | Time before sudden death in local games: off, 0s, then every 5s up to twice the default time. The default time is marked on the slider. Not used in online games |
 | Settings, Match, Allow ability swap midrounds | Off removes the ability list option for dead players and on the score screen. Local games only |
+| Settings, Match, Unlimited black holes | The Black Hole ability can be cast again after its cooldown instead of once per round. Local games only |
+| Settings, Match, Black holes as white holes | Black holes spawn as white holes: they push objects away, eat nothing and do not grow. Works with Unlimited black holes. Local games only |
 | Settings, Match, Ability cooldown multiplier | Scales every ability cooldown from 0.1x to 2x in 0.1x steps, 1x is the default. Local games only |
-| Settings, Super | Switches for the mod features: Ability bans (off hides the ban interface and ignores bans, the banned list is kept), Auto random (new players join with the random ability in every slot), Overwrite settings menu (off makes the main menu `Settings` open the vanilla screen, the top right button still opens ours), Overwrite pause menu, Fix held leave button |
-| Pause menu (`Esc` or `Start` during a match) | Local games with Overwrite pause menu on. Pauses the game and shows one card per player. `A` or `Space` confirms leaving, `B` or `Esc` cancels the confirmation, `Start` or `Esc` unpauses. `Esc` or `B` from an unconfirmed player also unpauses. The game resumes to full speed over 1 second. When every player confirmed, the game returns to character select |
+| Settings, Super | Switches for the mod features: Ability bans (off hides the ban interface and ignores bans, the banned list is kept), Auto random (new players join with the random ability in every slot), Overwrite settings menu (off makes the main menu `Settings` open the vanilla screen, the top right button still opens ours), Overwrite pause menu, Fix held leave button, Sudden death timer |
+| Pause menu (`Esc` or `Start` during a match) | Local games with Overwrite pause menu on. Pauses the game and shows one card per player. `A` or `Space` confirms leaving, `B` or `Esc` cancels the confirmation, `Start` or `Esc` unpauses. `Esc` or `B` from an unconfirmed player also unpauses. When every player confirmed, the game returns to character select |
 | Pause menu on the score screen (`Esc`, `B` or `Select`) | Local games with Overwrite pause menu on. Opens the same menu. When every player confirmed, the game returns to the main menu. `Start` and `A` do not start the next level while the menu is open |
+| Sudden death timer (Settings, Super) | Shows the time left before sudden death at the top of the screen during a match: number and a shrinking bar, red for the last 10 seconds. After sudden death starts it shows `SUDDEN DEATH` and fades out |
 | Fix held leave button | Score screen: `Esc`, `B` or `Select` held before the screen accepts input does nothing until it is released |
 | Settings, Super, Randomizer | Opens the randomizer page, `Esc`, `B` or the back button return. Empty for now |
 
 Banned abilities are skipped by the random ability and by ability bubbles. They can still be picked by hand. If every ability is banned, the game cannot be started from local character select.
 
-Bans, the Super switches, the midround swap switch, the cooldown multiplier and the sudden death time are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches. The vanilla settings are saved by the game when the menu closes.
+Bans, the Super switches, the Match switches, the cooldown multiplier and the sudden death time are saved in `BepInEx\config\com.superstas0.superboplbattle.cfg` and kept between launches. The vanilla settings are saved whenever a value changes and when the menu closes.
 
 # Building
 Requirements:

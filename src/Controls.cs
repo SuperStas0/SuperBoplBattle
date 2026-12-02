@@ -181,7 +181,7 @@ public static class Controls {
         var knob = UiKit.rect("Knob", lane);
         UiKit.fill(knob, Color.white);
         var value = UiKit.label(area.parent, "", 22f, UiKit.yellow, TextAlignmentOptions.MidlineRight);
-        value.rectTransform.anchorMin = new Vector2(0.4f, 1f);
+        value.rectTransform.anchorMin = new Vector2(0.56f, 1f);
         value.rectTransform.anchorMax = new Vector2(1f, 1f);
         value.rectTransform.pivot = new Vector2(0.5f, 1f);
         value.rectTransform.anchoredPosition = Vector2.zero;

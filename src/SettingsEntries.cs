@@ -64,9 +64,11 @@ public static class SettingsEntries {
     public static SettingsEntry[] match() {
         var settings = Settings.Get();
         return new SettingsEntry[] {
+            toggle("Allow ability swap midrounds", 0.7f, () => Features.midroundSwap.Value, value => Features.midroundSwap.Value = value),
+            toggle("Unlimited black holes", 0.7f, () => Features.unlimitedHoles.Value, value => Features.unlimitedHoles.Value = value),
+            toggle("Black holes as white holes", 0.7f, () => Features.whiteHoles.Value, value => Features.whiteHoles.Value = value),
             choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1),
             suddenDeath(),
-            toggle("Allow ability swap midrounds", 0.7f, () => Features.midroundSwap.Value, value => Features.midroundSwap.Value = value),
             cooldown()
         };
     }
@@ -77,7 +79,8 @@ public static class SettingsEntries {
             toggle("Auto random", 0.68f, () => Features.autoRandom.Value, value => Features.autoRandom.Value = value),
             toggle("Overwrite settings menu", 0.68f, () => Features.overwriteSettings.Value, value => Features.overwriteSettings.Value = value),
             toggle("Overwrite pause menu", 0.68f, () => Features.overwritePause.Value, value => Features.overwritePause.Value = value),
-            toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value)
+            toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value),
+            toggle("Sudden death timer", 0.68f, () => Features.suddenTimer.Value, value => Features.suddenTimer.Value = value)
         };
     }
 
@@ -92,6 +95,7 @@ public static class SettingsEntries {
         entry.set = value => {
             set(Mathf.Clamp(value, 0, max));
             if (apply != null) apply();
+            Persist.dirty = true;
         };
         return entry;
     }

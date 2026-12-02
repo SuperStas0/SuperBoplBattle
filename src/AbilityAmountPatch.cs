@@ -30,7 +30,6 @@ public static class AbilityAmountPatch {
         for (var i = 0; i < 3; i++) {
             var slot = __instance.selectables[i + 2] as SelectAbility;
             if (slot == null || slot.Skip) continue;
-            slot.enabled = true;
             if (!__state.skipped[i] || !Features.autoRandom.Value) continue;
             var index = JoinRandomizer.randomIndex(slot);
             if (index >= 0) slot.Select(index);

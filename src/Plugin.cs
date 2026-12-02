@@ -1,4 +1,5 @@
 using BepInEx;
+using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
@@ -9,12 +10,14 @@ namespace SuperBoplBattle;
 public class Plugin : BaseUnityPlugin {
     public const string guid = "com.superstas0.superboplbattle";
     public const string pluginName = "SuperBoplBattle";
-    public const string version = "1.3.0";
+    public const string version = "1.4.0";
 
     public static ManualLogSource log;
+    public static ConfigFile config;
 
     private void Awake() {
         log = Logger;
+        config = Config;
         BannedAbilities.init(Config);
         Features.init(Config);
         SuddenDeath.init(Config);
