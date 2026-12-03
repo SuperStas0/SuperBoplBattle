@@ -44,7 +44,7 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Randomizer, Jump height | Rolls a multiplier between the two handles (0.1x to 2x, defaults 0.5x and 1.5x). One roll per round for all players. Scales the height of the jump |
 | Randomizer, Cast time | Same range and rolling as Jump height. Scales the wind-up between pressing the ability button and the ability firing |
 | Randomizer, Projectile scale | Same range and rolling as Jump height. Scales the size of things abilities shoot. Placed objects are not scaled |
-| Randomizer, Projectile speed | Same range and rolling as Jump height. Scales the start speed of things abilities shoot. Placed objects are not scaled |
+| Randomizer, Projectile speed | Same range and rolling as Jump height. Scales the launch speed of things abilities shoot: arrows, fireballs, thrown grenades and mines, and rockets (their minimum speed and acceleration). Placed objects are not scaled |
 
 On sliders, a white notch marks a default value and the handle turns yellow while it sits on one.
 

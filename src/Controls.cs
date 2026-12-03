@@ -181,7 +181,9 @@ public static class Controls {
             Image inner;
             var tick = UiKit.frame(travel, "Default", Color.white, 2f, out inner, 8, 6);
             tick.GetComponent<Image>().raycastTarget = false;
-            tick.anchorMin = tick.anchorMax = tick.pivot = new Vector2(marks[i] / (float)(count - 1), 0.5f);
+            var at = marks[i] / (float)(count - 1);
+            tick.anchorMin = tick.anchorMax = new Vector2(at, 0.5f);
+            tick.pivot = new Vector2(0.5f, 0.5f);
             tick.anchoredPosition = Vector2.zero;
             tick.sizeDelta = new Vector2(8f, 30f);
         }
@@ -199,7 +201,8 @@ public static class Controls {
     }
 
     private static void place(RectTransform knob, float fraction) {
-        knob.anchorMin = knob.anchorMax = knob.pivot = new Vector2(fraction, 0.5f);
+        knob.anchorMin = knob.anchorMax = new Vector2(fraction, 0.5f);
+        knob.pivot = new Vector2(0.5f, 0.5f);
         knob.anchoredPosition = Vector2.zero;
     }
 
