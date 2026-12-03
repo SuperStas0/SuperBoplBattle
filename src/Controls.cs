@@ -70,26 +70,23 @@ public static class Controls {
             entry.set(entry.get() == 0 ? 1 : 0);
             UiKit.deselect();
         });
-        outer.gameObject.AddComponent<PressEffect>();
         var text = UiKit.label(fill.transform, "", 20f, Color.white, TextAlignmentOptions.MidlineLeft);
         UiKit.stretch(text.rectTransform, Vector2.zero, Vector2.one);
         text.margin = new Vector4(14f, 0f, 14f, 0f);
-        Image knobFill;
-        var knob = UiKit.frame(outer, "Knob", Color.white, 3f, out knobFill, 24, 24);
-        knob.GetComponent<Image>().raycastTarget = false;
-        knob.sizeDelta = new Vector2(32f, 32f);
-        var position = -1f;
+        var knob = UiKit.rect("Knob", outer);
+        knob.sizeDelta = new Vector2(28f, 28f);
+        UiKit.fill(knob, Color.white);
+        var shown = -1;
         return () => {
-            var target = entry.get() != 0 ? 1f : 0f;
-            if (position < 0f) position = target;
-            else if (position == target) return;
-            else position = Mathf.MoveTowards(position, target, Time.unscaledDeltaTime / 0.12f);
-            fill.color = Color.Lerp(UiKit.track, UiKit.green, position);
-            var on = position >= 0.5f;
+            var value = entry.get() != 0 ? 1 : 0;
+            if (value == shown) return;
+            shown = value;
+            var on = value == 1;
+            fill.color = on ? UiKit.green : UiKit.track;
             text.text = on ? "ON" : "OFF";
             text.alignment = on ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight;
-            knob.anchorMin = knob.anchorMax = knob.pivot = new Vector2(position, 0.5f);
-            knob.anchoredPosition = new Vector2(Mathf.Lerp(20f, -20f, position), 0f);
+            knob.anchorMin = knob.anchorMax = knob.pivot = new Vector2(on ? 1f : 0f, 0.5f);
+            knob.anchoredPosition = new Vector2(on ? -8f : 8f, 0f);
         };
     }
 
@@ -148,7 +145,9 @@ public static class Controls {
     }
 
     private const float knobSize = 34f;
-    private const float travelInset = 20f;
+    private const float travelInset = knobSize * 0.5f;
+    private const float railBorder = 3f;
+    private const float railInner = 6f;
 
     private static RectTransform lane(RectTransform area, float margin, out RectTransform travel) {
         var lane = UiKit.rect("Lane", area);
@@ -157,12 +156,12 @@ public static class Controls {
         lane.offsetMax = new Vector2(-margin, 0f);
         lane.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
         Image railFill;
-        var rail = UiKit.frame(lane, "Rail", UiKit.track, 3f, out railFill, 10, 8);
+        var rail = UiKit.frame(lane, "Rail", UiKit.track, railBorder, out railFill, 10, 8);
         rail.GetComponent<Image>().raycastTarget = false;
         rail.anchorMin = new Vector2(0f, 0.5f);
         rail.anchorMax = new Vector2(1f, 0.5f);
-        rail.offsetMin = new Vector2(travelInset - knobSize * 0.5f + 4f, -10f);
-        rail.offsetMax = new Vector2(-(travelInset - knobSize * 0.5f + 4f), 10f);
+        rail.offsetMin = new Vector2(0f, -10f);
+        rail.offsetMax = new Vector2(0f, 10f);
         travel = UiKit.rect("Travel", lane);
         UiKit.stretch(travel, Vector2.zero, Vector2.one);
         travel.offsetMin = new Vector2(travelInset, 0f);
@@ -172,7 +171,7 @@ public static class Controls {
 
     private static RectTransform bar(RectTransform travel) {
         var fill = UiKit.rect("Fill", travel);
-        UiKit.fill(fill, UiKit.yellow, 7);
+        UiKit.fill(fill, UiKit.yellow, 5);
         return fill;
     }
 
@@ -184,7 +183,7 @@ public static class Controls {
             tick.GetComponent<Image>().raycastTarget = false;
             tick.anchorMin = tick.anchorMax = tick.pivot = new Vector2(marks[i] / (float)(count - 1), 0.5f);
             tick.anchoredPosition = Vector2.zero;
-            tick.sizeDelta = new Vector2(10f, 32f);
+            tick.sizeDelta = new Vector2(8f, 30f);
         }
     }
 
@@ -246,8 +245,8 @@ public static class Controls {
             var fraction = index / (float)(count - 1);
             fill.anchorMin = new Vector2(0f, 0.5f);
             fill.anchorMax = new Vector2(fraction, 0.5f);
-            fill.offsetMin = new Vector2(-travelInset + 3f, -7f);
-            fill.offsetMax = new Vector2(0f, 7f);
+            fill.offsetMin = new Vector2(-travelInset + railBorder, -railInner);
+            fill.offsetMax = new Vector2(0f, railInner);
             place(knob, fraction);
             knobFill.color = marked(marks, index) ? UiKit.yellow : Color.white;
             value.text = entry.prefix + entry.names[index];
@@ -284,8 +283,8 @@ public static class Controls {
             var fractionHigh = second / (float)(count - 1);
             fill.anchorMin = new Vector2(fractionLow, 0.5f);
             fill.anchorMax = new Vector2(fractionHigh, 0.5f);
-            fill.offsetMin = new Vector2(0f, -7f);
-            fill.offsetMax = new Vector2(0f, 7f);
+            fill.offsetMin = new Vector2(0f, -railInner);
+            fill.offsetMax = new Vector2(0f, railInner);
             place(low, fractionLow);
             place(high, fractionHigh);
             lowFill.color = marked(entry.marks, first) ? UiKit.yellow : Color.white;

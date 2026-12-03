@@ -25,6 +25,19 @@ public static class Rando {
     public static ConfigEntry<bool> hideOn;
     public static ConfigEntry<int> hideChance;
     public static ConfigEntry<bool> hideUnique;
+    public static ConfigEntry<bool> rerollOn;
+    public static ConfigEntry<bool> jumpOn;
+    public static ConfigEntry<int> jumpMin;
+    public static ConfigEntry<int> jumpMax;
+    public static ConfigEntry<bool> castOn;
+    public static ConfigEntry<int> castMin;
+    public static ConfigEntry<int> castMax;
+    public static ConfigEntry<bool> projScaleOn;
+    public static ConfigEntry<int> projScaleMin;
+    public static ConfigEntry<int> projScaleMax;
+    public static ConfigEntry<bool> projSpeedOn;
+    public static ConfigEntry<int> projSpeedMin;
+    public static ConfigEntry<int> projSpeedMax;
     public static ConfigEntry<bool> display;
 
     private static readonly List<ConfigEntryBase> entries = new List<ConfigEntryBase>();
@@ -63,7 +76,20 @@ public static class Rando {
         hideOn = bind(config, "HideAbilitiesOn", false, "Local games: rolls whether abilities are hidden every round.");
         hideChance = bind(config, "HideAbilitiesChance", 50, 0, 100, "Percent chance of hiding abilities.");
         hideUnique = bind(config, "HideAbilitiesUnique", false, "Off hides all ability slots or none. On rolls every ability slot, shared by all players.");
-        display = bind(config, "DisplayRandomizations", false, "Shows the rolled ability cooldown multiplier in the bottom left corner at the start of every round.");
+        rerollOn = bind(config, "RerollAfterUseOn", false, "Local games: a used ability turns into another random ability and starts its cooldown. Teleport and Tesla coil change after 2 uses. Banned abilities are not rolled.");
+        jumpOn = bind(config, "JumpHeightOn", false, "Local games: rolls the jump height multiplier every round, the same for all players.");
+        jumpMin = bind(config, "JumpHeightMinTenths", 5, 1, 20, "Lowest rolled jump height multiplier in tenths.");
+        jumpMax = bind(config, "JumpHeightMaxTenths", 15, 1, 20, "Highest rolled jump height multiplier in tenths.");
+        castOn = bind(config, "CastTimeOn", false, "Local games: rolls the ability cast time multiplier every round, the same for all players.");
+        castMin = bind(config, "CastTimeMinTenths", 5, 1, 20, "Lowest rolled cast time multiplier in tenths.");
+        castMax = bind(config, "CastTimeMaxTenths", 15, 1, 20, "Highest rolled cast time multiplier in tenths.");
+        projScaleOn = bind(config, "ProjectileScaleOn", false, "Local games: rolls the projectile scale multiplier every round, the same for all players.");
+        projScaleMin = bind(config, "ProjectileScaleMinTenths", 5, 1, 20, "Lowest rolled projectile scale multiplier in tenths.");
+        projScaleMax = bind(config, "ProjectileScaleMaxTenths", 15, 1, 20, "Highest rolled projectile scale multiplier in tenths.");
+        projSpeedOn = bind(config, "ProjectileSpeedOn", false, "Local games: rolls the projectile speed multiplier every round, the same for all players.");
+        projSpeedMin = bind(config, "ProjectileSpeedMinTenths", 5, 1, 20, "Lowest rolled projectile speed multiplier in tenths.");
+        projSpeedMax = bind(config, "ProjectileSpeedMaxTenths", 15, 1, 20, "Highest rolled projectile speed multiplier in tenths.");
+        display = bind(config, "DisplayRandomizations", false, "Shows the rolled multipliers in the bottom left corner at the start of every round.");
     }
 
     public static void reset() {

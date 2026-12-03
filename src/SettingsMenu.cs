@@ -12,6 +12,11 @@ using UnityEngine.UI;
 namespace SuperBoplBattle;
 
 public class SettingsMenu : MonoBehaviour {
+    private const int cardRows = 6;
+    private const float cardHeight = 104f;
+    private const float cardGap = 10f;
+    private const float cardSplit = 0.5f;
+
     private static SettingsMenu instance;
     private static bool open;
     private static int closedFrame = -1;
@@ -202,10 +207,9 @@ public class SettingsMenu : MonoBehaviour {
         other.offsetMin = new Vector2(40f, 72f);
         other.offsetMax = new Vector2(-40f, -120f);
         randomizerPage = other.gameObject;
-        var top = 0f;
-        foreach (var item in SettingsEntries.randomizer()) {
-            randomRow(other, item, top, 100f);
-            top += 110f;
+        var cards = SettingsEntries.randomizer();
+        for (var i = 0; i < cards.Length; i++) {
+            randomRow(other, cards[i], i / cardRows, (i % cardRows) * (cardHeight + cardGap));
         }
         var resetRect = UiKit.button(inner, "Reset", "Reset", 28f, () => Rando.reset());
         resetRect.anchorMin = resetRect.anchorMax = resetRect.pivot = new Vector2(1f, 1f);
@@ -340,53 +344,60 @@ public class SettingsMenu : MonoBehaviour {
         return area;
     }
 
-    private void randomRow(RectTransform page, RandomRow item, float top, float height) {
+    private static RectTransform line(RectTransform parent, string name, float top, float from, float to) {
+        var item = UiKit.rect(name, parent);
+        item.anchorMin = new Vector2(from, 1f);
+        item.anchorMax = new Vector2(to, 1f);
+        item.pivot = new Vector2(0.5f, 1f);
+        item.anchoredPosition = new Vector2(0f, -top);
+        item.sizeDelta = new Vector2(0f, 44f);
+        return item;
+    }
+
+    private static RectTransform switchAt(RectTransform parent, float left) {
+        var item = UiKit.rect("Switch", parent);
+        item.anchorMin = item.anchorMax = item.pivot = new Vector2(0f, 0.5f);
+        item.anchoredPosition = new Vector2(left, 0f);
+        item.sizeDelta = new Vector2(96f, 44f);
+        return item;
+    }
+
+    private void randomRow(RectTransform page, RandomRow item, int column, float top) {
         Image cardFill;
         var row = UiKit.frame(page, item.title, UiKit.cardFill, 3f, out cardFill, 22, 19);
-        row.anchorMin = new Vector2(0f, 1f);
-        row.anchorMax = new Vector2(1f, 1f);
+        row.anchorMin = new Vector2(column * 0.5f, 1f);
+        row.anchorMax = new Vector2(column * 0.5f + 0.5f, 1f);
         row.pivot = new Vector2(0.5f, 1f);
-        row.anchoredPosition = new Vector2(0f, -top);
-        row.sizeDelta = new Vector2(0f, height);
+        row.offsetMin = new Vector2(column == 0 ? 0f : 12f, -top - cardHeight);
+        row.offsetMax = new Vector2(column == 0 ? -12f : 0f, -top);
 
-        var switchArea = UiKit.rect("Switch", row);
-        switchArea.anchorMin = switchArea.anchorMax = switchArea.pivot = new Vector2(0f, 0.5f);
-        switchArea.anchoredPosition = new Vector2(20f, 0f);
-        switchArea.sizeDelta = new Vector2(96f, 44f);
-        refreshers.Add(Controls.build(switchArea, item.master));
-        var title = UiKit.label(row, item.title, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
-        UiKit.stretch(title.rectTransform, new Vector2(0f, 0f), new Vector2(0.28f, 1f));
+        var sliderless = item.sliders.Length == 0;
+        var split = sliderless ? 1f : cardSplit;
+        var first = line(row, "Title", 8f, 0f, split);
+        refreshers.Add(Controls.build(switchAt(first, 20f), item.master));
+        var title = UiKit.label(first, item.title, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
+        UiKit.stretch(title.rectTransform, Vector2.zero, Vector2.one);
         title.rectTransform.offsetMin = new Vector2(132f, 0f);
-        title.rectTransform.offsetMax = new Vector2(-8f, 0f);
+        title.rectTransform.offsetMax = new Vector2(-12f, 0f);
         UiKit.fit(title, 12f, 24f);
 
         var on = new System.Func<bool>(() => item.master.get() == 1);
-        var middle = holder(row, "Sliders", 0.3f, 0.74f);
-        var count = item.sliders.Length;
-        for (var i = 0; i < count; i++) {
-            var area = slot(middle, i / (float)count, (i + 1) / (float)count);
-            refreshers.Add(Controls.build(area, item.sliders[i]));
-        }
-        gate(middle, on);
-
-        var right = holder(row, "Option", 0.76f, 1f);
+        var second = line(row, "Option", 52f, 0f, split);
         if (item.sub != null) {
-            var switchRect = UiKit.rect("Switch", right);
-            switchRect.anchorMin = switchRect.anchorMax = switchRect.pivot = new Vector2(1f, 0.5f);
-            switchRect.anchoredPosition = new Vector2(-20f, 0f);
-            switchRect.sizeDelta = new Vector2(96f, 44f);
-            refreshers.Add(Controls.build(switchRect, item.sub));
-            var label = UiKit.label(right, item.sub.label, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
+            refreshers.Add(Controls.build(switchAt(second, 20f), item.sub));
+            var label = UiKit.label(second, item.sub.label, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
             UiKit.stretch(label.rectTransform, Vector2.zero, Vector2.one);
-            label.rectTransform.offsetMin = new Vector2(8f, 0f);
-            label.rectTransform.offsetMax = new Vector2(-124f, 0f);
+            label.rectTransform.offsetMin = new Vector2(132f, 0f);
+            label.rectTransform.offsetMax = new Vector2(-12f, 0f);
             UiKit.fit(label, 12f, 22f);
-            gate(right, on);
+            gate(second, on);
         }
         else if (item.info != null) {
-            var info = UiKit.label(right, "", 24f, UiKit.yellow, TextAlignmentOptions.Center);
+            var info = UiKit.label(second, "", 22f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
             UiKit.stretch(info.rectTransform, Vector2.zero, Vector2.one);
-            UiKit.fit(info, 12f, 24f);
+            info.rectTransform.offsetMin = new Vector2(20f, 0f);
+            info.rectTransform.offsetMax = new Vector2(-12f, 0f);
+            UiKit.fit(info, 12f, 22f);
             var shown = "";
             refreshers.Add(() => {
                 var text = item.info();
@@ -394,8 +405,18 @@ public class SettingsMenu : MonoBehaviour {
                 shown = text;
                 info.text = text;
             });
-            gate(right, on);
+            if (!sliderless) gate(second, on);
         }
+        if (sliderless) return;
+
+        var middle = holder(row, "Sliders", cardSplit + 0.02f, 1f);
+        middle.offsetMax = new Vector2(-12f, 0f);
+        var count = item.sliders.Length;
+        for (var i = 0; i < count; i++) {
+            var area = slot(middle, i / (float)count, (i + 1) / (float)count);
+            refreshers.Add(Controls.build(area, item.sliders[i]));
+        }
+        gate(middle, on);
     }
 
     private void setOpen(bool value) {

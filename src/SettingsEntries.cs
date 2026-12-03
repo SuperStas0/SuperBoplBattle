@@ -82,9 +82,8 @@ public static class SettingsEntries {
     public static SettingsEntry[] match() {
         var settings = Settings.Get();
         return new SettingsEntry[] {
-            toggle("Prevent ability swap", 0.7f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value),
-            gated(toggle("Hide abilities", 0.7f, () => Features.hideAbilities.Value, value => Features.hideAbilities.Value = value), () => !Rando.hideOn.Value),
             gated(choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1), () => !Rando.amountOn.Value),
+            gated(toggle("Hide abilities", 0.7f, () => Features.hideAbilities.Value, value => Features.hideAbilities.Value = value), () => !Rando.hideOn.Value),
             gated(suddenDeath(), () => !Rando.suddenOn.Value),
             gated(cooldown(), () => !Rando.cooldownOn.Value),
             gated(holeUses(), () => !Rando.usesOn.Value),
@@ -133,8 +132,20 @@ public static class SettingsEntries {
                 rangeOf(scaleNames(), null, Rando.scaleMin, Rando.scaleMax, -5)
             }, toggle("Unique blackholes", 0f, () => Rando.scaleUnique.Value, value => Rando.scaleUnique.Value = value), null),
             row("Hide abilities", Rando.hideOn, new SettingsEntry[] { hideChance },
-                toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null)
+                toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null),
+            row("Randomize abilities after use", Rando.rerollOn, new SettingsEntry[0], null,
+                () => "Teleport and Tesla coil change after 2 uses"),
+            multiplierRow("Jump height", Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
+            multiplierRow("Cast time", Rando.castOn, Rando.castMin, Rando.castMax),
+            multiplierRow("Projectile scale", Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
+            multiplierRow("Projectile speed", Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax)
         };
+    }
+
+    private static RandomRow multiplierRow(string title, ConfigEntry<bool> master, ConfigEntry<int> low, ConfigEntry<int> high) {
+        return row(title, master, new SettingsEntry[] {
+            rangeOf(cooldownNames(), new int[] { 4, 14 }, low, high, 1)
+        }, null, null);
     }
 
     private static RandomRow row(string title, ConfigEntry<bool> master, SettingsEntry[] sliders, SettingsEntry sub, Func<string> info) {
@@ -204,7 +215,8 @@ public static class SettingsEntries {
             toggle("Overwrite settings menu", 0.68f, () => Features.overwriteSettings.Value, value => Features.overwriteSettings.Value = value),
             toggle("Overwrite pause menu", 0.68f, () => Features.overwritePause.Value, value => Features.overwritePause.Value = value),
             toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value),
-            toggle("Sudden death timer", 0.68f, () => Features.suddenTimer.Value, value => Features.suddenTimer.Value = value)
+            toggle("Sudden death timer", 0.68f, () => Features.suddenTimer.Value, value => Features.suddenTimer.Value = value),
+            toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value)
         };
     }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
@@ -15,6 +16,15 @@ public static class Round {
     private static bool scaleOn;
     private static bool scaleUnique;
     private static bool hideOn;
+    private static bool rerollOn;
+    private static bool jumpOn;
+    private static bool castOn;
+    private static bool projScaleOn;
+    private static bool projSpeedOn;
+    private static double jump = 1.0;
+    private static double cast = 1.0;
+    private static double projScale = 1.0;
+    private static double projSpeed = 1.0;
     private static readonly double[] cooldowns = new double[3];
     private static readonly bool[] hidden = new bool[3];
     private static int count;
@@ -53,6 +63,10 @@ public static class Round {
         return min + random.NextDouble() * (max - min);
     }
 
+    private static double multiplier(int minTenths, int maxTenths) {
+        return nextDouble(minTenths / 10.0, maxTenths / 10.0);
+    }
+
     public static void roll(GameSessionHandler handler) {
         owner = handler;
         ended = false;
@@ -63,6 +77,15 @@ public static class Round {
         scaleOn = enabled && Rando.scaleOn.Value;
         scaleUnique = Rando.scaleUnique.Value;
         hideOn = enabled && Rando.hideOn.Value;
+        rerollOn = enabled && Rando.rerollOn.Value;
+        jumpOn = enabled && Rando.jumpOn.Value;
+        castOn = enabled && Rando.castOn.Value;
+        projScaleOn = enabled && Rando.projScaleOn.Value;
+        projSpeedOn = enabled && Rando.projSpeedOn.Value;
+        jump = jumpOn ? multiplier(Rando.jumpMin.Value, Rando.jumpMax.Value) : 1.0;
+        cast = castOn ? multiplier(Rando.castMin.Value, Rando.castMax.Value) : 1.0;
+        projScale = projScaleOn ? multiplier(Rando.projScaleMin.Value, Rando.projScaleMax.Value) : 1.0;
+        projSpeed = projSpeedOn ? multiplier(Rando.projSpeedMin.Value, Rando.projSpeedMax.Value) : 1.0;
         if (cooldownOn) {
             var low = Rando.cooldownMin.Value / 10.0;
             var high = Rando.cooldownMax.Value / 10.0;
@@ -95,12 +118,6 @@ public static class Round {
         }
     }
 
-    public static bool cooldownRolled {
-        get {
-            return live && cooldownOn;
-        }
-    }
-
     public static GameSessionHandler current {
         get {
             return owner;
@@ -110,6 +127,55 @@ public static class Round {
     public static double cooldownMultiplier(int slot) {
         if (!live || !cooldownOn) return 0.0;
         return cooldowns[Mathf.Clamp(slot, 0, 2)];
+    }
+
+    public static bool rerollActive {
+        get {
+            return live && !ended && rerollOn;
+        }
+    }
+
+    public static double jumpMultiplier {
+        get {
+            return live && jumpOn ? jump : 1.0;
+        }
+    }
+
+    public static double castMultiplier {
+        get {
+            return live && castOn ? cast : 1.0;
+        }
+    }
+
+    public static double projectileScale {
+        get {
+            return live && projScaleOn ? projScale : 1.0;
+        }
+    }
+
+    public static double projectileSpeed {
+        get {
+            return live && projSpeedOn ? projSpeed : 1.0;
+        }
+    }
+
+    public static List<string> rolledLines() {
+        var lines = new List<string>();
+        if (!live) return lines;
+        if (cooldownOn) {
+            if (Rando.cooldownUnique.Value) {
+                var count = Mathf.Clamp(Settings.Get().NumberOfAbilities, 1, 3);
+                for (var i = 0; i < count; i++) {
+                    lines.Add("Ability cooldown " + (i + 1) + ": " + cooldowns[i].ToString("0.00") + "x");
+                }
+            }
+            else lines.Add("Ability cooldown: " + cooldowns[0].ToString("0.00") + "x");
+        }
+        if (jumpOn) lines.Add("Jump height: " + jump.ToString("0.00") + "x");
+        if (castOn) lines.Add("Cast time: " + cast.ToString("0.00") + "x");
+        if (projScaleOn) lines.Add("Projectile scale: " + projScale.ToString("0.00") + "x");
+        if (projSpeedOn) lines.Add("Projectile speed: " + projSpeed.ToString("0.00") + "x");
+        return lines;
     }
 
     public static int holeUses {
