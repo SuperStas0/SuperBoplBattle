@@ -27,4 +27,24 @@ public static class AbilityRoll {
         var candidates = rollable(list, list.sprites.Count, excluded);
         return list.sprites[candidates[Updater.RandomInt(0, candidates.Count)]];
     }
+
+    public static NamedSprite? pickOffensive(NamedSpriteList full, NamedSpriteList demo) {
+        var list = SteamManager.instance != null && SteamManager.instance.dlc.HasDLC() ? full : demo;
+        var candidates = new List<int>();
+        for (var i = firstRollable; i < list.sprites.Count; i++) {
+            if (!list.sprites[i].isOffensiveAbility) continue;
+            if (Features.bans.Value && BannedAbilities.contains(list.sprites[i].name)) continue;
+            candidates.Add(i);
+        }
+        if (candidates.Count == 0) return null;
+        return list.sprites[candidates[Updater.RandomInt(0, candidates.Count)]];
+    }
+
+    public static bool isOffensive(GameObject prefab) {
+        if (prefab == null || SteamManager.instance == null) return false;
+        foreach (var entry in SteamManager.instance.abilityIcons.sprites) {
+            if (entry.associatedGameObject != null && entry.associatedGameObject.name == prefab.name) return entry.isOffensiveAbility;
+        }
+        return false;
+    }
 }

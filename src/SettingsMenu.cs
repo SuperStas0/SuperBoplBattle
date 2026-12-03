@@ -16,6 +16,7 @@ public class SettingsMenu : MonoBehaviour {
     private const float cardHeight = 100f;
     private const float cardGap = 8f;
     private const float cardSplit = 0.5f;
+    private const float stackedSplit = 0.45f;
 
     private static SettingsMenu instance;
     private static bool open;
@@ -310,18 +311,20 @@ public class SettingsMenu : MonoBehaviour {
             UiKit.stretch(area, new Vector2(entry.share + 0.02f, 0f), Vector2.one);
         }
         refreshers.Add(Controls.build(area, entry));
-        if (entry.enabled != null) gate(row, entry.enabled);
+        if (entry.enabled != null) gate(row, entry.enabled, UiKit.panelFill);
     }
 
-    private void gate(RectTransform target, System.Func<bool> enabled) {
+    private void gate(RectTransform target, System.Func<bool> enabled, Color background) {
         var group = target.gameObject.AddComponent<CanvasGroup>();
+        var fade = target.gameObject.AddComponent<FlatFade>();
+        fade.background = background;
         var shown = -1;
         refreshers.Add(() => {
             var on = enabled();
             var value = on ? 1 : 0;
             if (value == shown) return;
             shown = value;
-            group.alpha = on ? 1f : 0.35f;
+            fade.set(!on);
             group.interactable = on;
             group.blocksRaycasts = on;
         });
@@ -342,6 +345,20 @@ public class SettingsMenu : MonoBehaviour {
         area.anchorMax = new Vector2(1f, 0f);
         area.offsetMin = Vector2.zero;
         area.offsetMax = new Vector2(0f, 44f);
+        return area;
+    }
+
+    private RectTransform stackSlot(RectTransform parent, int index, int count, float split) {
+        var item = UiKit.rect("Slider", parent);
+        item.anchorMin = new Vector2(0f, 1f - (index + 1f) / count);
+        item.anchorMax = new Vector2(1f, 1f - index / (float)count);
+        item.offsetMin = new Vector2(8f, 0f);
+        item.offsetMax = new Vector2(-8f, 0f);
+        var area = UiKit.rect("Control", item);
+        area.anchorMin = new Vector2(split, 0.5f);
+        area.anchorMax = new Vector2(1f, 0.5f);
+        area.offsetMin = new Vector2(0f, -20f);
+        area.offsetMax = new Vector2(0f, 20f);
         return area;
     }
 
@@ -400,7 +417,8 @@ public class SettingsMenu : MonoBehaviour {
         row.offsetMax = new Vector2(column == 0 ? -12f : 0f, -top);
 
         var sliderless = item.sliders.Length == 0;
-        var split = sliderless ? 1f : cardSplit;
+        var stacked = item.sliders.Length > 1;
+        var split = sliderless ? 1f : stacked ? stackedSplit : cardSplit;
         var first = line(row, "Title", 8f, 0f, split);
         refreshers.Add(Controls.build(switchAt(first, 20f), item.master));
         var title = UiKit.label(first, item.title, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
@@ -418,7 +436,7 @@ public class SettingsMenu : MonoBehaviour {
             label.rectTransform.offsetMin = new Vector2(132f, 0f);
             label.rectTransform.offsetMax = new Vector2(-12f, 0f);
             UiKit.fit(label, 12f, 22f);
-            gate(second, on);
+            gate(second, on, UiKit.cardFill);
         }
         else if (item.info != null) {
             var info = UiKit.label(second, "", 22f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
@@ -433,18 +451,18 @@ public class SettingsMenu : MonoBehaviour {
                 shown = text;
                 info.text = text;
             });
-            if (!sliderless) gate(second, on);
+            if (!sliderless) gate(second, on, UiKit.cardFill);
         }
         if (sliderless) return;
 
-        var middle = holder(row, "Sliders", cardSplit + 0.02f, 1f);
+        var middle = holder(row, "Sliders", split + 0.02f, 1f);
         middle.offsetMax = new Vector2(-12f, 0f);
         var count = item.sliders.Length;
         for (var i = 0; i < count; i++) {
-            var area = slot(middle, i / (float)count, (i + 1) / (float)count);
+            var area = stacked ? stackSlot(middle, i, count, item.sliders[i].inlineSplit) : slot(middle, i / (float)count, (i + 1) / (float)count);
             refreshers.Add(Controls.build(area, item.sliders[i]));
         }
-        gate(middle, on);
+        gate(middle, on, UiKit.cardFill);
     }
 
     private void setOpen(bool value) {

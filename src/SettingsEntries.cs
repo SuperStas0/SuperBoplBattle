@@ -40,6 +40,9 @@ public class SettingsEntry {
     public float valueMin = 0.56f;
     public TextAlignmentOptions valueAlign = TextAlignmentOptions.MidlineRight;
     public string prefix = "";
+    public bool inline;
+    public float inlineSplit = 0.4f;
+    public float arrow = 44f;
 }
 
 public static class SettingsEntries {
@@ -84,6 +87,7 @@ public static class SettingsEntries {
         return new SettingsEntry[] {
             gated(choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1), () => !Rando.amountOn.Value),
             gated(toggle("Hide abilities", 0.7f, () => Features.hideAbilities.Value, value => Features.hideAbilities.Value = value), () => !Rando.hideOn.Value),
+            toggle("Guarantee offensive weapon", 0.7f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value),
             gated(suddenDeath(), () => !Rando.suddenOn.Value),
             gated(cooldown(), () => !Rando.cooldownOn.Value),
             gated(holeUses(), () => !Rando.usesOn.Value),
@@ -109,11 +113,13 @@ public static class SettingsEntries {
             if (value + Rando.amountOne.Value > 100) Rando.amountOne.Value = 100 - value;
         });
         amountTwo.prefix = "2 abilities: ";
+        inline(amountTwo);
         var amountOne = slider("", percents, 10, () => Rando.amountOne.Value, value => {
             Rando.amountOne.Value = value;
             if (value + Rando.amountTwo.Value > 100) Rando.amountTwo.Value = 100 - value;
         });
         amountOne.prefix = "1 ability: ";
+        inline(amountOne);
         var hideChance = slider("", percents, -1, () => Rando.hideChance.Value, value => Rando.hideChance.Value = value);
         hideChance.prefix = "Chance: ";
         return new RandomRow[] {
@@ -184,6 +190,12 @@ public static class SettingsEntries {
             names[i] = i == 5 ? "0" : i > 5 ? "+" + (i - 5) : (i - 5).ToString();
         }
         return names;
+    }
+
+    private static void inline(SettingsEntry entry) {
+        entry.inline = true;
+        entry.arrow = 38f;
+        entry.valueAlign = TextAlignmentOptions.MidlineLeft;
     }
 
     private static SettingsEntry gated(SettingsEntry entry, Func<bool> enabled) {

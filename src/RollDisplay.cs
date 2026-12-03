@@ -40,8 +40,12 @@ public static class RollDisplay {
     private static bool build() {
         if (Settings.Get() == null || LocalizedText.localizationTable == null) return false;
         UiKit.font = LocalizedText.localizationTable.GetFont(Settings.Get().Language, false);
-        var lines = Round.rolledLines();
+        var lines = Round.rolledRows();
         if (lines.Count == 0) return false;
+        var longest = 0;
+        foreach (var line in lines) {
+            longest = Mathf.Max(longest, line.length);
+        }
         root = new GameObject("SuperBoplBattleRolls", typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
         var canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -57,10 +61,11 @@ public static class RollDisplay {
         var box = UiKit.rect("Box", root.transform);
         box.anchorMin = box.anchorMax = box.pivot = Vector2.zero;
         box.anchoredPosition = new Vector2(24f, 24f);
-        box.sizeDelta = new Vector2(420f, 20f + 40f * lines.Count);
+        box.sizeDelta = new Vector2(Mathf.Clamp(48f + 19f * longest, 300f, 900f), 20f + 40f * lines.Count);
         UiKit.fill(box, new Color(0.03f, 0.1f, 0.2f, 0.55f), 24);
         for (var i = 0; i < lines.Count; i++) {
-            var line = UiKit.label(box, lines[i], 30f, Color.white, TextAlignmentOptions.MidlineLeft);
+            var line = UiKit.label(box, lines[i].text, 30f, Color.white, TextAlignmentOptions.MidlineLeft);
+            line.richText = true;
             UiKit.fit(line, 16f, 30f);
             line.rectTransform.anchorMin = new Vector2(0f, 1f);
             line.rectTransform.anchorMax = new Vector2(1f, 1f);

@@ -77,7 +77,11 @@ public static class Round {
     }
 
     private static double multiplier(int minTenths, int maxTenths) {
-        return nextDouble(minTenths / 10.0, maxTenths / 10.0);
+        return System.Math.Exp(nextDouble(System.Math.Log(minTenths / 10.0), System.Math.Log(maxTenths / 10.0)));
+    }
+
+    public static bool labelled(AbilityValue value) {
+        return live && valueUnique && valueOn[AbilityValues.group[(int)value]] && Rando.display.Value;
     }
 
     public static void roll(GameSessionHandler handler) {
@@ -111,11 +115,9 @@ public static class Round {
         projScale = projScaleOn ? multiplier(Rando.projScaleMin.Value, Rando.projScaleMax.Value) : 1.0;
         projSpeed = projSpeedOn ? multiplier(Rando.projSpeedMin.Value, Rando.projSpeedMax.Value) : 1.0;
         if (cooldownOn) {
-            var low = Rando.cooldownMin.Value / 10.0;
-            var high = Rando.cooldownMax.Value / 10.0;
-            var shared = nextDouble(low, high);
+            var shared = multiplier(Rando.cooldownMin.Value, Rando.cooldownMax.Value);
             for (var i = 0; i < cooldowns.Length; i++) {
-                cooldowns[i] = Rando.cooldownUnique.Value ? nextDouble(low, high) : shared;
+                cooldowns[i] = Rando.cooldownUnique.Value ? multiplier(Rando.cooldownMin.Value, Rando.cooldownMax.Value) : shared;
             }
         }
         if (amountOn) {
@@ -183,28 +185,41 @@ public static class Round {
         }
     }
 
-    public static List<string> rolledLines() {
-        var lines = new List<string>();
-        if (!live) return lines;
+    private static RollRow row(string label, double low, double high, bool higherBetter, params double[] values) {
+        var item = new RollRow();
+        item.label = label;
+        foreach (var value in values) {
+            item.add(value, RollColors.hex(value, low, high, higherBetter));
+        }
+        return item;
+    }
+
+    public static List<RollRow> rolledRows() {
+        var rows = new List<RollRow>();
+        if (!live) return rows;
         if (cooldownOn) {
+            var low = Rando.cooldownMin.Value / 10.0;
+            var high = Rando.cooldownMax.Value / 10.0;
             if (Rando.cooldownUnique.Value) {
                 var count = Mathf.Clamp(Settings.Get().NumberOfAbilities, 1, 3);
+                var values = new double[count];
                 for (var i = 0; i < count; i++) {
-                    lines.Add("Ability cooldown " + (i + 1) + ": " + cooldowns[i].ToString("0.00") + "x");
+                    values[i] = cooldowns[i];
                 }
+                rows.Add(row(count > 1 ? "Ability cooldowns" : "Ability cooldown", low, high, false, values));
             }
-            else lines.Add("Ability cooldown: " + cooldowns[0].ToString("0.00") + "x");
+            else rows.Add(row("Ability cooldown", low, high, false, cooldowns[0]));
         }
-        if (jumpOn) lines.Add("Jump height: " + jump.ToString("0.00") + "x");
-        if (castOn) lines.Add("Cast time: " + cast.ToString("0.00") + "x");
-        if (projScaleOn) lines.Add("Projectile scale: " + projScale.ToString("0.00") + "x");
-        if (projSpeedOn) lines.Add("Projectile speed: " + projSpeed.ToString("0.00") + "x");
+        if (jumpOn) rows.Add(row("Jump height", Rando.jumpMin.Value / 10.0, Rando.jumpMax.Value / 10.0, true, jump));
+        if (castOn) rows.Add(row("Cast time", Rando.castMin.Value / 10.0, Rando.castMax.Value / 10.0, false, cast));
+        if (projScaleOn) rows.Add(row("Projectile scale", Rando.projScaleMin.Value / 10.0, Rando.projScaleMax.Value / 10.0, true, projScale));
+        if (projSpeedOn) rows.Add(row("Projectile speed", Rando.projSpeedMin.Value / 10.0, Rando.projSpeedMax.Value / 10.0, true, projSpeed));
         if (!valueUnique) {
             for (var i = 0; i < valueShared.Length; i++) {
-                if (valueOn[AbilityValues.group[i]]) lines.Add(AbilityValues.names[i] + ": " + valueShared[i].ToString("0.00") + "x");
+                if (valueOn[AbilityValues.group[i]]) rows.Add(row(AbilityValues.names[i], AbilityValues.low, AbilityValues.high, true, valueShared[i]));
             }
         }
-        return lines;
+        return rows;
     }
 
     public static int holeUses {
@@ -247,5 +262,36 @@ public static class RoundUndecidedPatch {
     [HarmonyPrefix]
     private static void prefix() {
         Round.end();
+    }
+}
+
+public class RollRow {
+    public string label;
+    private readonly List<string> texts = new List<string>();
+    private readonly List<string> colors = new List<string>();
+
+    public void add(double value, string color) {
+        texts.Add(value.ToString("0.00") + "x");
+        colors.Add(color);
+    }
+
+    public string text {
+        get {
+            var result = label;
+            for (var i = 0; i < texts.Count; i++) {
+                result += " <color=#" + colors[i] + ">" + texts[i] + "</color>";
+            }
+            return result;
+        }
+    }
+
+    public int length {
+        get {
+            var result = label.Length;
+            foreach (var item in texts) {
+                result += item.Length + 1;
+            }
+            return result;
+        }
     }
 }

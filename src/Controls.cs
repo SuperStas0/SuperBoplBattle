@@ -208,6 +208,15 @@ public static class Controls {
 
     private static TextMeshProUGUI valueLabel(RectTransform area, SettingsEntry entry) {
         var value = UiKit.label(area.parent, "", 22f, UiKit.yellow, entry.valueAlign);
+        if (entry.inline) {
+            value.rectTransform.anchorMin = Vector2.zero;
+            value.rectTransform.anchorMax = new Vector2(entry.inlineSplit - 0.02f, 1f);
+            value.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            value.rectTransform.anchoredPosition = Vector2.zero;
+            value.rectTransform.sizeDelta = Vector2.zero;
+            UiKit.fit(value, 12f, 22f);
+            return value;
+        }
         value.rectTransform.anchorMin = new Vector2(entry.valueMin, 1f);
         value.rectTransform.anchorMax = new Vector2(1f, 1f);
         value.rectTransform.pivot = new Vector2(0.5f, 1f);
@@ -222,13 +231,13 @@ public static class Controls {
         var previous = UiKit.button(area, "Previous", "<", 28f, () => entry.set(Mathf.Clamp(entry.get() - 1, 0, entry.max)));
         previous.anchorMin = previous.anchorMax = previous.pivot = new Vector2(0f, 0.5f);
         previous.anchoredPosition = Vector2.zero;
-        previous.sizeDelta = new Vector2(44f, 44f);
+        previous.sizeDelta = new Vector2(entry.arrow, entry.arrow);
         var next = UiKit.button(area, "Next", ">", 28f, () => entry.set(Mathf.Clamp(entry.get() + 1, 0, entry.max)));
         next.anchorMin = next.anchorMax = next.pivot = new Vector2(1f, 0.5f);
         next.anchoredPosition = Vector2.zero;
-        next.sizeDelta = new Vector2(44f, 44f);
+        next.sizeDelta = new Vector2(entry.arrow, entry.arrow);
         RectTransform travel;
-        var lane = Controls.lane(area, 52f, out travel);
+        var lane = Controls.lane(area, entry.arrow + 8f, out travel);
         var input = lane.gameObject.AddComponent<TrackInput>();
         input.count = count;
         input.inset = travelInset;

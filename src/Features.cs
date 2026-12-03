@@ -11,6 +11,7 @@ public static class Features {
     public static ConfigEntry<bool> suddenTimer;
     public static ConfigEntry<bool> preventSwap;
     public static ConfigEntry<bool> hideAbilities;
+    public static ConfigEntry<bool> guaranteeOffense;
     public static ConfigEntry<int> holeUses;
     public static ConfigEntry<int> holeScale;
     public static ConfigEntry<int> cooldownTenths;
@@ -24,6 +25,7 @@ public static class Features {
         suddenTimer = config.Bind("Features", "SuddenDeathTimer", true, "Shows the time left before sudden death at the top of the screen during a match. It turns red for the last 10 seconds and fades out after sudden death starts.");
         preventSwap = config.Bind("Match", "PreventAbilitySwap", false, "Local games: removes the option to edit the ability loadout when dead and on the score screen.");
         hideAbilities = config.Bind("Match", "HideAbilities", false, "Shows the random ability icon above players instead of their abilities. Cooldown display and fading still work.");
+        guaranteeOffense = config.Bind("Match", "GuaranteeOffensiveWeapon", false, "Local games: if a player starts with at least one random slot and none of the starting abilities is offensive, the last random slot is rerolled until it is offensive. Uses the game's offensive ability flag. Banned abilities are not rolled.");
         holeUses = config.Bind("Match", "BlackHoleUses", 1, new ConfigDescription("Local games: black hole casts per round. 6 is unlimited.", new AcceptableValueRange<int>(1, 6)));
         holeScale = config.Bind("Match", "BlackHoleScale", 0, new ConfigDescription("Local games: initial black hole size in growth ray steps. 0 is the smallest black hole, -1 the smallest white hole.", new AcceptableValueRange<int>(-5, 5)));
         cooldownTenths = config.Bind("Match", "AbilityCooldownTenths", 10, new ConfigDescription("Ability cooldown multiplier in tenths in local games. 10 is 1x.", new AcceptableValueRange<int>(1, 20)));
