@@ -33,7 +33,7 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Sudden death timer (Settings, Super) | Shows the time left before sudden death at the top of the screen during a match: number and a shrinking bar, red for the last 10 seconds. After sudden death starts it shows `SUDDEN DEATH` and fades out. With the sudden death randomizer on and Expose time off it counts up from 0 without a bar |
 | Fix held leave button | Score screen: `Esc`, `B` or `Select` held before the screen accepts input does nothing until it is released |
 | Settings, Super, Randomizer | Opens the randomizer page, `Esc`, `B` or the back button return. Every row has a switch, its options are grayed while it is off. Rolls happen every round, in local games only. Randomizer options override the matching Match options, which are grayed while a randomizer is on. The Reset button turns every randomizer off and restores the default values |
-| Randomizer, Display randomizations | Switch in the top bar of the randomizer page. On shows the rolled ability cooldown multiplier in the bottom left corner for a few seconds at the start of every round, one line per rolled value: ability cooldown (one per ability slot with Unique cooldowns on), jump height, cast time, projectile scale and projectile speed. Only the randomizers that are on are listed |
+| Randomizer, Display randomizations | Switch in the top bar of the randomizer page. On shows the rolled ability cooldown multiplier in the bottom left corner for a few seconds at the start of every round, one line per rolled value: ability cooldown (one per ability slot with Unique cooldowns on), jump height, cast time, projectile scale, projectile speed and, with Unique values off, the ability values. Only the randomizers that are on are listed |
 | Randomizer, Sudden death timer | Rolls a whole number of seconds between the two handles (0s to 120s, defaults 30s and 90s). Expose time on shows the usual countdown, off shows the time passed |
 | Randomizer, Ability cooldown | Rolls a multiplier between the two handles (0.1x to 2x, defaults 0.5x and 1.5x). Unique cooldowns off: one value per round. On: one value per ability slot, shared by all players |
 | Randomizer, Abilities amount | Chance of 2 abilities and of 1 ability (defaults 20% and 10%). Their sum cannot pass 100%, the remainder is the chance of 3 abilities. One roll per round for all players. Slots added by the roll are the random ability |
@@ -41,6 +41,14 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 | Randomizer, Black hole initial scale | Rolls the initial scale between the two handles (-5 to +5). Unique blackholes off: one value per round for all black holes. On: one roll per black hole |
 | Randomizer, Hide abilities | Chance in percent that abilities are hidden (default 50%). Unique hide off: all slots hidden or none. On: one roll per ability slot, shared by all players |
 | Randomizer, Randomize abilities after use | After an ability is used it turns into another random ability (banned abilities are skipped) and its cooldown starts. Teleport and Tesla coil change after the second use. Grappling hook and invisibility are not changed. Local games only |
+| Randomizer, Gust | Rolls a multiplier between 0.5x and 2x for the push strength of Gust |
+| Randomizer, Dash | Rolls two multipliers for Dash: length, and the speed kept when the dash ends |
+| Randomizer, Engine | Rolls two multipliers for Engine: push strength and lifespan |
+| Randomizer, Blink gun | Rolls a multiplier for how long the hit object stays gone |
+| Randomizer, Rock | Rolls two multipliers for Rock: duration and size. The original player size is restored afterwards |
+| Randomizer, Meteor | Rolls a multiplier for the pushback of the Meteor landing |
+| Randomizer, Beam | Rolls two multipliers for Beam: rotation speed and duration |
+| Randomizer, Unique values | Off: the ability values above are rolled once per round, the same for all players. On: rolled again on every use. Values are spread evenly between 0.5x and 2x on a log scale, so below and above 1x are equally likely |
 | Randomizer, Jump height | Rolls a multiplier between the two handles (0.1x to 2x, defaults 0.5x and 1.5x). One roll per round for all players. Scales the height of the jump |
 | Randomizer, Cast time | Same range and rolling as Jump height. Scales the wind-up between pressing the ability button and the ability firing |
 | Randomizer, Projectile scale | Same range and rolling as Jump height. Scales the size of things abilities shoot. Placed objects are not scaled |

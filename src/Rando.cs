@@ -38,6 +38,14 @@ public static class Rando {
     public static ConfigEntry<bool> projSpeedOn;
     public static ConfigEntry<int> projSpeedMin;
     public static ConfigEntry<int> projSpeedMax;
+    public static ConfigEntry<bool> gustOn;
+    public static ConfigEntry<bool> dashOn;
+    public static ConfigEntry<bool> engineOn;
+    public static ConfigEntry<bool> blinkOn;
+    public static ConfigEntry<bool> rockOn;
+    public static ConfigEntry<bool> meteorOn;
+    public static ConfigEntry<bool> beamOn;
+    public static ConfigEntry<bool> valuesUnique;
     public static ConfigEntry<bool> display;
 
     private static readonly List<ConfigEntryBase> entries = new List<ConfigEntryBase>();
@@ -89,6 +97,14 @@ public static class Rando {
         projSpeedOn = bind(config, "ProjectileSpeedOn", false, "Local games: rolls the projectile speed multiplier every round, the same for all players.");
         projSpeedMin = bind(config, "ProjectileSpeedMinTenths", 5, 1, 20, "Lowest rolled projectile speed multiplier in tenths.");
         projSpeedMax = bind(config, "ProjectileSpeedMaxTenths", 15, 1, 20, "Highest rolled projectile speed multiplier in tenths.");
+        gustOn = bind(config, "GustOn", false, "Local games: rolls the gust power multiplier (0.5x to 2x).");
+        dashOn = bind(config, "DashOn", false, "Local games: rolls the dash length and dash speed multipliers (0.5x to 2x).");
+        engineOn = bind(config, "EngineOn", false, "Local games: rolls the engine power and engine lifespan multipliers (0.5x to 2x).");
+        blinkOn = bind(config, "BlinkGunOn", false, "Local games: rolls the blink gun duration multiplier (0.5x to 2x).");
+        rockOn = bind(config, "RockOn", false, "Local games: rolls the rock duration and rock scale multipliers (0.5x to 2x).");
+        meteorOn = bind(config, "MeteorOn", false, "Local games: rolls the meteor power multiplier (0.5x to 2x).");
+        beamOn = bind(config, "BeamOn", false, "Local games: rolls the beam rotation speed and beam duration multipliers (0.5x to 2x).");
+        valuesUnique = bind(config, "UniqueAbilityValues", false, "On: ability values are rolled again on every use. Off: rolled once per round, the same for all players.");
         display = bind(config, "DisplayRandomizations", false, "Shows the rolled multipliers in the bottom left corner at the start of every round.");
     }
 

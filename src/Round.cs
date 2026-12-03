@@ -25,6 +25,9 @@ public static class Round {
     private static double cast = 1.0;
     private static double projScale = 1.0;
     private static double projSpeed = 1.0;
+    private static readonly bool[] valueOn = new bool[7];
+    private static readonly double[] valueShared = new double[11];
+    private static bool valueUnique;
     private static readonly double[] cooldowns = new double[3];
     private static readonly bool[] hidden = new bool[3];
     private static int count;
@@ -63,6 +66,16 @@ public static class Round {
         return min + random.NextDouble() * (max - min);
     }
 
+    private static double factor() {
+        return System.Math.Pow(2.0, nextDouble(-1.0, 1.0));
+    }
+
+    public static double value(AbilityValue value) {
+        var index = (int)value;
+        if (!live || !valueOn[AbilityValues.group[index]]) return 1.0;
+        return valueUnique ? factor() : valueShared[index];
+    }
+
     private static double multiplier(int minTenths, int maxTenths) {
         return nextDouble(minTenths / 10.0, maxTenths / 10.0);
     }
@@ -78,6 +91,17 @@ public static class Round {
         scaleUnique = Rando.scaleUnique.Value;
         hideOn = enabled && Rando.hideOn.Value;
         rerollOn = enabled && Rando.rerollOn.Value;
+        valueOn[0] = enabled && Rando.gustOn.Value;
+        valueOn[1] = enabled && Rando.dashOn.Value;
+        valueOn[2] = enabled && Rando.engineOn.Value;
+        valueOn[3] = enabled && Rando.blinkOn.Value;
+        valueOn[4] = enabled && Rando.rockOn.Value;
+        valueOn[5] = enabled && Rando.meteorOn.Value;
+        valueOn[6] = enabled && Rando.beamOn.Value;
+        valueUnique = Rando.valuesUnique.Value;
+        for (var i = 0; i < valueShared.Length; i++) {
+            valueShared[i] = factor();
+        }
         jumpOn = enabled && Rando.jumpOn.Value;
         castOn = enabled && Rando.castOn.Value;
         projScaleOn = enabled && Rando.projScaleOn.Value;
@@ -175,6 +199,11 @@ public static class Round {
         if (castOn) lines.Add("Cast time: " + cast.ToString("0.00") + "x");
         if (projScaleOn) lines.Add("Projectile scale: " + projScale.ToString("0.00") + "x");
         if (projSpeedOn) lines.Add("Projectile speed: " + projSpeed.ToString("0.00") + "x");
+        if (!valueUnique) {
+            for (var i = 0; i < valueShared.Length; i++) {
+                if (valueOn[AbilityValues.group[i]]) lines.Add(AbilityValues.names[i] + ": " + valueShared[i].ToString("0.00") + "x");
+            }
+        }
         return lines;
     }
 

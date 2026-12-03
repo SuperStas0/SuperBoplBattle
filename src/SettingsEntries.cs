@@ -133,12 +133,24 @@ public static class SettingsEntries {
             }, toggle("Unique blackholes", 0f, () => Rando.scaleUnique.Value, value => Rando.scaleUnique.Value = value), null),
             row("Hide abilities", Rando.hideOn, new SettingsEntry[] { hideChance },
                 toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null),
-            row("Randomize abilities after use", Rando.rerollOn, new SettingsEntry[0], null,
-                () => "Teleport and Tesla coil change after 2 uses"),
             multiplierRow("Jump height", Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
             multiplierRow("Cast time", Rando.castOn, Rando.castMin, Rando.castMax),
             multiplierRow("Projectile scale", Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
             multiplierRow("Projectile speed", Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax)
+        };
+    }
+
+    public static SettingsEntry[] band() {
+        return new SettingsEntry[] {
+            toggle("Randomize abilities after use", 0f, () => Rando.rerollOn.Value, value => Rando.rerollOn.Value = value),
+            toggle("Gust", 0f, () => Rando.gustOn.Value, value => Rando.gustOn.Value = value),
+            toggle("Dash", 0f, () => Rando.dashOn.Value, value => Rando.dashOn.Value = value),
+            toggle("Engine", 0f, () => Rando.engineOn.Value, value => Rando.engineOn.Value = value),
+            toggle("Blink gun", 0f, () => Rando.blinkOn.Value, value => Rando.blinkOn.Value = value),
+            toggle("Rock", 0f, () => Rando.rockOn.Value, value => Rando.rockOn.Value = value),
+            toggle("Meteor", 0f, () => Rando.meteorOn.Value, value => Rando.meteorOn.Value = value),
+            toggle("Beam", 0f, () => Rando.beamOn.Value, value => Rando.beamOn.Value = value),
+            toggle("Unique values", 0f, () => Rando.valuesUnique.Value, value => Rando.valuesUnique.Value = value)
         };
     }
 

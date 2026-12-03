@@ -12,9 +12,9 @@ using UnityEngine.UI;
 namespace SuperBoplBattle;
 
 public class SettingsMenu : MonoBehaviour {
-    private const int cardRows = 6;
-    private const float cardHeight = 104f;
-    private const float cardGap = 10f;
+    private const int cardRows = 5;
+    private const float cardHeight = 100f;
+    private const float cardGap = 8f;
     private const float cardSplit = 0.5f;
 
     private static SettingsMenu instance;
@@ -211,6 +211,7 @@ public class SettingsMenu : MonoBehaviour {
         for (var i = 0; i < cards.Length; i++) {
             randomRow(other, cards[i], i / cardRows, (i % cardRows) * (cardHeight + cardGap));
         }
+        valueBand(other, cardRows * (cardHeight + cardGap) + 2f);
         var resetRect = UiKit.button(inner, "Reset", "Reset", 28f, () => Rando.reset());
         resetRect.anchorMin = resetRect.anchorMax = resetRect.pivot = new Vector2(1f, 1f);
         resetRect.anchoredPosition = new Vector2(-96f, -24f);
@@ -342,6 +343,33 @@ public class SettingsMenu : MonoBehaviour {
         area.offsetMin = Vector2.zero;
         area.offsetMax = new Vector2(0f, 44f);
         return area;
+    }
+
+    private void valueBand(RectTransform page, float top) {
+        Image bandFill;
+        var band = UiKit.frame(page, "Ability values", UiKit.cardFill, 3f, out bandFill, 22, 19);
+        band.anchorMin = new Vector2(0f, 1f);
+        band.anchorMax = new Vector2(1f, 1f);
+        band.pivot = new Vector2(0.5f, 1f);
+        band.offsetMin = new Vector2(0f, -top - 128f);
+        band.offsetMax = new Vector2(0f, -top);
+        var entries = SettingsEntries.band();
+        var slots = new int[] { 2, 1, 1, 1, 1, 1, 1, 1, 1 };
+        var used = 0;
+        for (var i = 0; i < entries.Length; i++) {
+            var row = used / 5;
+            var from = (used % 5) / 5f;
+            var to = from + slots[i] / 5f;
+            used += slots[i];
+            var cell = line(band, entries[i].label, 14f + row * 56f, from, to);
+            cell.offsetMin = new Vector2(cell.offsetMin.x + 20f, cell.offsetMin.y);
+            refreshers.Add(Controls.build(switchAt(cell, 0f), entries[i]));
+            var label = UiKit.label(cell, entries[i].label, 22f, i == entries.Length - 1 ? UiKit.yellow : Color.white, TextAlignmentOptions.MidlineLeft);
+            UiKit.stretch(label.rectTransform, Vector2.zero, Vector2.one);
+            label.rectTransform.offsetMin = new Vector2(112f, 0f);
+            label.rectTransform.offsetMax = new Vector2(-12f, 0f);
+            UiKit.fit(label, 12f, 22f);
+        }
     }
 
     private static RectTransform line(RectTransform parent, string name, float top, float from, float to) {
