@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace SuperBoplBattle;
 
 public class ValueLabel : MonoBehaviour {
-    private const float seconds = 1f;
+    private const float seconds = 2f;
     private const float baseOffset = 0.075f;
     private const float stackOffset = 0.04f;
 

@@ -1,6 +1,6 @@
 @echo off
-setlocal enabledelayedexpansion
 set "root=%~dp0"
+setlocal enabledelayedexpansion
 if not defined GAMEDIR set "GAMEDIR=C:\Program Files (x86)\Steam\steamapps\common\Bopl Battle"
 set "dllname=SuperBoplBattle.dll"
 set "outdir=!root!bin\Release\netstandard2.1"

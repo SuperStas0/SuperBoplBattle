@@ -43,6 +43,8 @@ public class SettingsEntry {
     public bool inline;
     public float inlineSplit = 0.4f;
     public float arrow = 44f;
+    public bool focused;
+    public bool highActive;
 }
 
 public static class SettingsEntries {
@@ -240,7 +242,8 @@ public static class SettingsEntries {
             toggle("Overwrite pause menu", 0.68f, () => Features.overwritePause.Value, value => Features.overwritePause.Value = value),
             toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value),
             toggle("Sudden death timer", 0.68f, () => Features.suddenTimer.Value, value => Features.suddenTimer.Value = value),
-            toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value)
+            toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value),
+            toggle("Auto continue", 0.68f, () => Features.autoContinue.Value, value => Features.autoContinue.Value = value)
         };
     }
 

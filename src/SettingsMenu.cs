@@ -35,6 +35,8 @@ public class SettingsMenu : MonoBehaviour {
     private TextMeshProUGUI titleText;
     private int page;
     private readonly List<System.Action> refreshers = new List<System.Action>();
+    private readonly PadNav nav = new PadNav();
+    private static bool comboLocked;
     private int checkedScene = -1;
     private bool inMenuScene;
     private bool failed;
@@ -63,11 +65,13 @@ public class SettingsMenu : MonoBehaviour {
         instance = this;
         SceneManager.sceneLoaded += (scene, mode) => {
             if (ownEvents != null) Destroy(ownEvents);
+            ScoreFreeze.set(false);
         };
     }
 
     private void Update() {
         if (failed) return;
+        var combo = comboPressed();
         if (restoreMap && !backHeld()) {
             restoreMap = false;
             if (mapWasEnabled && MenuInputHandler.Instance != null) MenuInputHandler.Instance.MenuMap.Enable();
@@ -79,6 +83,7 @@ public class SettingsMenu : MonoBehaviour {
         }
         var show = (inMenuScene && GameSession.inMenus || scoreScreen) && !PauseMenu.open && Settings.Get() != null && LocalizedText.localizationTable != null;
         if (show && root == null) build();
+        ScoreFreeze.set(show && open && scoreScreen && ScoreInput.loading);
         if (root == null) return;
         if (root.activeSelf != show) root.SetActive(show);
         if (!show) {
@@ -88,7 +93,7 @@ public class SettingsMenu : MonoBehaviour {
         if (EventSystem.current == null && ownEvents == null) {
             ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
-        var tab = Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame;
+        var tab = (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) || combo;
         if (!open) {
             if (tab && closedFrame != Time.frameCount) setOpen(true);
             return;
@@ -102,12 +107,31 @@ public class SettingsMenu : MonoBehaviour {
             if (page != 0) showPage(0);
             else setOpen(false);
         }
-        else refresh();
+        else {
+            nav.update();
+            refresh();
+        }
     }
 
     private void LateUpdate() {
         if (failed || root == null || !root.activeSelf || buttonRect == null || !inMenuScene) return;
         LabelShift.run(buttonRect);
+    }
+
+    private static bool comboPressed() {
+        var left = false;
+        var right = false;
+        foreach (var pad in Gamepad.all) {
+            left |= pad.leftTrigger.isPressed;
+            right |= pad.rightTrigger.isPressed;
+        }
+        if (!left && !right) {
+            comboLocked = false;
+            return false;
+        }
+        if (!left || !right || comboLocked) return false;
+        comboLocked = true;
+        return true;
     }
 
     private static bool closePressed() {
@@ -210,6 +234,7 @@ public class SettingsMenu : MonoBehaviour {
         randomizer.offsetMin = new Vector2(0f, 10f);
         randomizer.offsetMax = new Vector2(0f, 66f);
         UiKit.fit(randomizer.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
+        nav.addButton(randomizer, () => showPage(1));
 
         var other = UiKit.rect("Randomizer", inner);
         UiKit.stretch(other, Vector2.zero, Vector2.one);
@@ -227,6 +252,7 @@ public class SettingsMenu : MonoBehaviour {
         resetRect.sizeDelta = new Vector2(160f, 56f);
         UiKit.fit(resetRect.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
         reset = resetRect.gameObject;
+        nav.addButton(resetRect, () => Rando.reset());
         var holder = UiKit.rect("Display", inner);
         holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0f, 1f);
         holder.anchoredPosition = new Vector2(104f, -30f);
@@ -235,12 +261,15 @@ public class SettingsMenu : MonoBehaviour {
         displaySwitch.anchorMin = displaySwitch.anchorMax = displaySwitch.pivot = new Vector2(0f, 0.5f);
         displaySwitch.anchoredPosition = Vector2.zero;
         displaySwitch.sizeDelta = new Vector2(96f, 44f);
-        refreshers.Add(Controls.build(displaySwitch, SettingsEntries.display()));
+        var displayEntry = SettingsEntries.display();
+        refreshers.Add(Controls.build(displaySwitch, displayEntry));
+        nav.add(holder, displayEntry, null);
         var displayLabel = UiKit.label(holder, "Display randomizations", 22f, Color.white, TextAlignmentOptions.MidlineLeft);
         UiKit.stretch(displayLabel.rectTransform, Vector2.zero, Vector2.one);
         displayLabel.rectTransform.offsetMin = new Vector2(112f, 0f);
         UiKit.fit(displayLabel, 12f, 22f);
         displayHolder = holder.gameObject;
+        nav.build(inner);
         showPage(0);
         panel.SetActive(false);
         blocker.SetActive(false);
@@ -319,6 +348,7 @@ public class SettingsMenu : MonoBehaviour {
             UiKit.stretch(area, new Vector2(entry.share + 0.02f, 0f), Vector2.one);
         }
         refreshers.Add(Controls.build(area, entry));
+        nav.add(row, entry, entry.enabled);
         if (entry.enabled != null) gate(row, entry.enabled, UiKit.panelFill);
     }
 
@@ -389,6 +419,7 @@ public class SettingsMenu : MonoBehaviour {
             var cell = line(band, entries[i].label, 14f + row * 56f, from, to);
             cell.offsetMin = new Vector2(cell.offsetMin.x + 20f, cell.offsetMin.y);
             refreshers.Add(Controls.build(switchAt(cell, 0f), entries[i]));
+            nav.add(cell, entries[i], null);
             var label = UiKit.label(cell, entries[i].label, 22f, i == entries.Length - 1 ? UiKit.yellow : Color.white, TextAlignmentOptions.MidlineLeft);
             UiKit.stretch(label.rectTransform, Vector2.zero, Vector2.one);
             label.rectTransform.offsetMin = new Vector2(112f, 0f);
@@ -429,6 +460,7 @@ public class SettingsMenu : MonoBehaviour {
         var split = sliderless ? 1f : stacked ? stackedSplit : cardSplit;
         var first = line(row, "Title", 8f, 0f, split);
         refreshers.Add(Controls.build(switchAt(first, 20f), item.master));
+        nav.add(first, item.master, null);
         var title = UiKit.label(first, item.title, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
         UiKit.stretch(title.rectTransform, Vector2.zero, Vector2.one);
         title.rectTransform.offsetMin = new Vector2(132f, 0f);
@@ -439,6 +471,7 @@ public class SettingsMenu : MonoBehaviour {
         var second = line(row, "Option", 52f, 0f, split);
         if (item.sub != null) {
             refreshers.Add(Controls.build(switchAt(second, 20f), item.sub));
+            nav.add(second, item.sub, on);
             var label = UiKit.label(second, item.sub.label, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
             UiKit.stretch(label.rectTransform, Vector2.zero, Vector2.one);
             label.rectTransform.offsetMin = new Vector2(132f, 0f);
@@ -469,6 +502,7 @@ public class SettingsMenu : MonoBehaviour {
         for (var i = 0; i < count; i++) {
             var area = stacked ? stackSlot(middle, i, count, item.sliders[i].inlineSplit) : slot(middle, i / (float)count, (i + 1) / (float)count);
             refreshers.Add(Controls.build(area, item.sliders[i]));
+            nav.add(area, item.sliders[i], on);
         }
         gate(middle, on, UiKit.cardFill);
     }
@@ -476,6 +510,7 @@ public class SettingsMenu : MonoBehaviour {
     private void setOpen(bool value) {
         if (panel == null || open == value) return;
         open = value;
+        nav.clear();
         panel.SetActive(value);
         blocker.SetActive(value);
         if (value) {
@@ -495,6 +530,7 @@ public class SettingsMenu : MonoBehaviour {
 
     private void showPage(int index) {
         page = index;
+        nav.reset();
         mainPage.SetActive(index == 0);
         randomizerPage.SetActive(index == 1);
         back.SetActive(index != 0);

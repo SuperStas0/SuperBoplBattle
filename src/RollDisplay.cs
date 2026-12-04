@@ -8,8 +8,8 @@ namespace SuperBoplBattle;
 
 [HarmonyPatch(typeof(GameSessionHandler), nameof(GameSessionHandler.UpdateSim))]
 public static class RollDisplay {
-    private const float holdSeconds = 5f;
-    private const float fadeSeconds = 1f;
+    private const float holdSeconds = 7.5f;
+    private const float fadeSeconds = 1.5f;
 
     private static GameObject root;
     private static CanvasGroup group;

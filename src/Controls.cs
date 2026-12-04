@@ -148,6 +148,7 @@ public static class Controls {
     private const float travelInset = knobSize * 0.5f;
     private const float railBorder = 3f;
     private const float railInner = 6f;
+    private const float activeScale = 1.3f;
 
     private static RectTransform lane(RectTransform area, float margin, out RectTransform travel) {
         var lane = UiKit.rect("Lane", area);
@@ -228,11 +229,11 @@ public static class Controls {
 
     private static Action track(RectTransform area, SettingsEntry entry) {
         var count = entry.max + 1;
-        var previous = UiKit.button(area, "Previous", "<", 28f, () => entry.set(Mathf.Clamp(entry.get() - 1, 0, entry.max)));
+        var previous = UiKit.repeatButton(area, "Previous", "<", 28f, () => entry.set(Mathf.Clamp(entry.get() - 1, 0, entry.max)));
         previous.anchorMin = previous.anchorMax = previous.pivot = new Vector2(0f, 0.5f);
         previous.anchoredPosition = Vector2.zero;
         previous.sizeDelta = new Vector2(entry.arrow, entry.arrow);
-        var next = UiKit.button(area, "Next", ">", 28f, () => entry.set(Mathf.Clamp(entry.get() + 1, 0, entry.max)));
+        var next = UiKit.repeatButton(area, "Next", ">", 28f, () => entry.set(Mathf.Clamp(entry.get() + 1, 0, entry.max)));
         next.anchorMin = next.anchorMax = next.pivot = new Vector2(1f, 0.5f);
         next.anchoredPosition = Vector2.zero;
         next.sizeDelta = new Vector2(entry.arrow, entry.arrow);
@@ -285,12 +286,17 @@ public static class Controls {
         var value = valueLabel(area, entry);
         var shownLow = -1;
         var shownHigh = -1;
+        var shownState = -1;
         return () => {
             var first = Mathf.Clamp(entry.get(), 0, count - 1);
             var second = Mathf.Clamp(entry.getHigh(), first, count - 1);
-            if (first == shownLow && second == shownHigh) return;
+            var state = (entry.focused ? 1 : 0) + (entry.highActive ? 2 : 0);
+            if (first == shownLow && second == shownHigh && state == shownState) return;
             shownLow = first;
             shownHigh = second;
+            shownState = state;
+            low.localScale = state == 1 ? Vector3.one * activeScale : Vector3.one;
+            high.localScale = state == 3 ? Vector3.one * activeScale : Vector3.one;
             var fractionLow = first / (float)(count - 1);
             var fractionHigh = second / (float)(count - 1);
             fill.anchorMin = new Vector2(fractionLow, 0.5f);

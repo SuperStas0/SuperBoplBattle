@@ -20,6 +20,7 @@ public static class UiKit {
 
     public static TMP_FontAsset font;
     private static readonly Dictionary<int, Sprite> sprites = new Dictionary<int, Sprite>();
+    private static readonly Dictionary<int, Sprite> rings = new Dictionary<int, Sprite>();
 
     private static Sprite rounded(int radius) {
         Sprite cached;
@@ -42,6 +43,45 @@ public static class UiKit {
         var sprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0u, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
         sprites[radius] = sprite;
         return sprite;
+    }
+
+    private static float shape(float x, float y, float width, float radius) {
+        var dx = Mathf.Max(radius - x, x - (width - radius), 0f);
+        var dy = Mathf.Max(radius - y, y - (width - radius), 0f);
+        return Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+    }
+
+    private static Sprite ring(int radius, int thickness) {
+        var key = radius * 100 + thickness;
+        Sprite cached;
+        if (rings.TryGetValue(key, out cached) && cached != null) return cached;
+        var size = radius * 2 + 16;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        var pixels = new Color32[size * size];
+        for (var y = 0; y < size; y++) {
+            for (var x = 0; x < size; x++) {
+                var outer = shape(x + 0.5f, y + 0.5f, size, radius);
+                var inner = shape(x + 0.5f - thickness, y + 0.5f - thickness, size - 2f * thickness, radius - thickness);
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(outer * (1f - inner) * 255f));
+            }
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
+        var sprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0u, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        rings[key] = sprite;
+        return sprite;
+    }
+
+    public static Image outline(Transform parent, string name, Color color, int radius, int thickness) {
+        var item = rect(name, parent);
+        var image = item.gameObject.AddComponent<Image>();
+        image.sprite = ring(radius, thickness);
+        image.type = Image.Type.Sliced;
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
     }
 
     public static string infinity() {
@@ -153,6 +193,12 @@ public static class UiKit {
         text.color = color;
         text.raycastTarget = false;
         return text;
+    }
+
+    public static RectTransform repeatButton(Transform parent, string name, string value, float size, System.Action action) {
+        var outer = button(parent, name, value, size, () => { });
+        outer.gameObject.AddComponent<RepeatInput>().action = action;
+        return outer;
     }
 
     public static RectTransform button(Transform parent, string name, string value, float size, UnityEngine.Events.UnityAction action) {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 
 namespace SuperBoplBattle;
@@ -6,12 +7,21 @@ namespace SuperBoplBattle;
 public static class ScoreInput {
     public static bool active;
 
+    private static readonly FieldInfo loadingField = AccessTools.Field(typeof(CharacterStatsList), "isLoading");
+    private static bool forceStart;
+
     private static readonly Dictionary<int, bool> leaveArmed = new Dictionary<int, bool>();
     private static readonly Dictionary<int, bool> startArmed = new Dictionary<int, bool>();
 
     public static bool local {
         get {
             return !GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay;
+        }
+    }
+
+    public static bool loading {
+        get {
+            return loadingField != null && (bool)loadingField.GetValue(null);
         }
     }
 
@@ -47,7 +57,12 @@ public static class ScoreInput {
     }
 
     public static void filter(Player player, bool leave, ref bool result) {
-        if (!active || !result) return;
+        if (!active) return;
+        if (!leave && forceStart) {
+            result = true;
+            return;
+        }
+        if (!result) return;
         if (PauseMenu.open || SettingsMenu.blocking) {
             result = false;
             return;
@@ -73,7 +88,17 @@ public static class ScoreInput {
                 }
             }
         }
+        forceStart = ready(players);
         active = true;
+    }
+
+    private static bool ready(IEnumerable<Player> players) {
+        if (!Features.autoContinue.Value || !local || loading) return false;
+        if (PauseMenu.open || PauseMenu.closedNow || SettingsMenu.blocking) return false;
+        foreach (var player in players) {
+            if (player.HasAbilitySelectOpenend) return false;
+        }
+        return true;
     }
 
     [HarmonyPatch(typeof(CharacterStatsList), "LateUpdate")]

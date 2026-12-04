@@ -10,6 +10,7 @@ public static class Features {
     public static ConfigEntry<bool> fixHeldLeave;
     public static ConfigEntry<bool> suddenTimer;
     public static ConfigEntry<bool> preventSwap;
+    public static ConfigEntry<bool> autoContinue;
     public static ConfigEntry<bool> hideAbilities;
     public static ConfigEntry<bool> guaranteeOffense;
     public static ConfigEntry<int> holeUses;
@@ -23,6 +24,7 @@ public static class Features {
         overwritePause = config.Bind("Features", "OverwritePauseMenu", true, "Local games: the leave menu pauses the game and every player confirms leaving. Used during a match and on the score screen.");
         fixHeldLeave = config.Bind("Features", "FixHeldLeaveButton", true, "Score screen: a leave button (Esc, B, Select) that was already held before the screen accepted input does not trigger until it is released.");
         suddenTimer = config.Bind("Features", "SuddenDeathTimer", true, "Shows the time left before sudden death at the top of the screen during a match. It turns red for the last 10 seconds and fades out after sudden death starts.");
+        autoContinue = config.Bind("Features", "AutoContinue", false, "Local games: the score screen continues to the next level as soon as players can use it. It waits while the settings or the leave menu are open.");
         preventSwap = config.Bind("Match", "PreventAbilitySwap", false, "Local games: removes the option to edit the ability loadout when dead and on the score screen.");
         hideAbilities = config.Bind("Match", "HideAbilities", false, "Shows the random ability icon above players instead of their abilities. Cooldown display and fading still work.");
         guaranteeOffense = config.Bind("Match", "GuaranteeOffensiveWeapon", false, "Local games: if a player starts with at least one random slot and none of the starting abilities is offensive, the last random slot is rerolled until it is offensive. Uses the game's offensive ability flag. Banned abilities are not rolled.");
