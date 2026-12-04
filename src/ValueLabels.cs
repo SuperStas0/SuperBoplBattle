@@ -78,7 +78,7 @@ public static class ValueLabels {
         var text = "";
         foreach (var value in values) {
             if (text.Length > 0) text += " ";
-            text += "<color=#" + RollColors.hex(value, AbilityValues.low, AbilityValues.high, true) + ">" + value.ToString("0.00") + "x</color>";
+            text += "<color=#" + RollColors.hex(value, AbilityProperties.low, AbilityProperties.high, true) + ">" + value.ToString("0.00") + "x</color>";
         }
         var holder = new GameObject("Label", typeof(RectTransform), typeof(CanvasGroup), typeof(ValueLabel));
         holder.transform.SetParent(root.transform, false);

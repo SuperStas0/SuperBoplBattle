@@ -47,6 +47,14 @@ public class SettingsMenu : MonoBehaviour {
         }
     }
 
+    public static bool scoreScreen {
+        get {
+            if (GameLobby.isOnlineGame || GameLobby.isPlayingAReplay) return false;
+            var canvas = WinnerTriangleCanvas.instance;
+            return canvas != null && canvas.charStatsList != null && canvas.charStatsList.isActiveAndEnabled;
+        }
+    }
+
     public static void show() {
         if (instance != null) instance.setOpen(true);
     }
@@ -69,7 +77,7 @@ public class SettingsMenu : MonoBehaviour {
             checkedScene = scene.handle;
             inMenuScene = scene.name != "ChSelect_online" && FindObjectOfType<GameSessionHandler>(true) == null && (FindObjectOfType<MainMenu>(true) != null || FindObjectOfType<CharacterSelectHandler>(true) != null);
         }
-        var show = inMenuScene && GameSession.inMenus && Settings.Get() != null && LocalizedText.localizationTable != null;
+        var show = (inMenuScene && GameSession.inMenus || scoreScreen) && !PauseMenu.open && Settings.Get() != null && LocalizedText.localizationTable != null;
         if (show && root == null) build();
         if (root == null) return;
         if (root.activeSelf != show) root.SetActive(show);
@@ -98,7 +106,7 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void LateUpdate() {
-        if (failed || root == null || !root.activeSelf || buttonRect == null) return;
+        if (failed || root == null || !root.activeSelf || buttonRect == null || !inMenuScene) return;
         LabelShift.run(buttonRect);
     }
 
@@ -212,7 +220,7 @@ public class SettingsMenu : MonoBehaviour {
         for (var i = 0; i < cards.Length; i++) {
             randomRow(other, cards[i], i / cardRows, (i % cardRows) * (cardHeight + cardGap));
         }
-        valueBand(other, cardRows * (cardHeight + cardGap) + 2f);
+        propertyBand(other, cardRows * (cardHeight + cardGap) + 2f);
         var resetRect = UiKit.button(inner, "Reset", "Reset", 28f, () => Rando.reset());
         resetRect.anchorMin = resetRect.anchorMax = resetRect.pivot = new Vector2(1f, 1f);
         resetRect.anchoredPosition = new Vector2(-96f, -24f);
@@ -362,9 +370,9 @@ public class SettingsMenu : MonoBehaviour {
         return area;
     }
 
-    private void valueBand(RectTransform page, float top) {
+    private void propertyBand(RectTransform page, float top) {
         Image bandFill;
-        var band = UiKit.frame(page, "Ability values", UiKit.cardFill, 3f, out bandFill, 22, 19);
+        var band = UiKit.frame(page, "Ability properties", UiKit.cardFill, 3f, out bandFill, 22, 19);
         band.anchorMin = new Vector2(0f, 1f);
         band.anchorMax = new Vector2(1f, 1f);
         band.pivot = new Vector2(0.5f, 1f);

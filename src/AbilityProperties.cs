@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SuperBoplBattle;
 
-public enum AbilityValue {
+public enum AbilityProperty {
     GustPower,
     DashLength,
     DashSpeed,
@@ -20,7 +20,7 @@ public enum AbilityValue {
     BeamDuration
 }
 
-public static class AbilityValues {
+public static class AbilityProperties {
     public static readonly int[] group = new int[] { 0, 1, 1, 2, 2, 3, 4, 4, 5, 6, 6 };
 
     public static readonly string[] names = new string[] {
@@ -43,8 +43,8 @@ public static class AbilityValues {
         return multiplier == 1.0 ? original : original * (Fix)multiplier;
     }
 
-    public static Fix scaled(Fix original, AbilityValue value) {
-        return times(original, Round.value(value));
+    public static Fix scaled(Fix original, AbilityProperty value) {
+        return times(original, Round.property(value));
     }
 }
 
@@ -67,8 +67,8 @@ public static class GustPower {
     [HarmonyPrefix]
     private static void prefix(Shockwave __instance) {
         if (!__instance.isGustAbility) return;
-        var multiplier = Round.value(AbilityValue.GustPower);
-        if (Round.labelled(AbilityValue.GustPower)) {
+        var multiplier = Round.property(AbilityProperty.GustPower);
+        if (Round.labelled(AbilityProperty.GustPower)) {
             var item = pending.GetOrCreateValue(__instance);
             item.value = multiplier;
             item.rolled = true;
@@ -95,8 +95,8 @@ public static class GustOwner {
 public static class MeteorPower {
     [HarmonyPostfix]
     private static void postfix(Shockwave __instance) {
-        var multiplier = Round.value(AbilityValue.MeteorPower);
-        if (Round.labelled(AbilityValue.MeteorPower)) ValueLabels.show(__instance.GetPlayerId(), multiplier);
+        var multiplier = Round.property(AbilityProperty.MeteorPower);
+        if (Round.labelled(AbilityProperty.MeteorPower)) ValueLabels.show(__instance.GetPlayerId(), multiplier);
         if (multiplier == 1.0) return;
         __instance.platformForce = __instance.platformForce * (Fix)multiplier;
         __instance.defaultForce = __instance.defaultForce * (Fix)multiplier;
@@ -105,22 +105,22 @@ public static class MeteorPower {
 
 [HarmonyPatch(typeof(Dash), nameof(Dash.OnEnterAbility))]
 public static class DashValues {
-    private static readonly ConditionalWeakTable<Dash, AbilityValues.Base> originals = new ConditionalWeakTable<Dash, AbilityValues.Base>();
+    private static readonly ConditionalWeakTable<Dash, AbilityProperties.Base> originals = new ConditionalWeakTable<Dash, AbilityProperties.Base>();
 
     [HarmonyPrefix]
     private static void prefix(Dash __instance, Ability ___ability) {
-        AbilityValues.Base original;
+        AbilityProperties.Base original;
         if (!originals.TryGetValue(__instance, out original)) {
-            original = new AbilityValues.Base();
+            original = new AbilityProperties.Base();
             original.first = __instance.dashLength;
             original.second = __instance.leaveSpeed;
             originals.Add(__instance, original);
         }
-        var length = Round.value(AbilityValue.DashLength);
-        var speed = Round.value(AbilityValue.DashSpeed);
-        __instance.dashLength = AbilityValues.times(original.first, length);
-        __instance.leaveSpeed = AbilityValues.times(original.second, speed);
-        if (Round.labelled(AbilityValue.DashLength)) ValueLabels.show(___ability.GetPlayerInfo().playerId, length, speed);
+        var length = Round.property(AbilityProperty.DashLength);
+        var speed = Round.property(AbilityProperty.DashSpeed);
+        __instance.dashLength = AbilityProperties.times(original.first, length);
+        __instance.leaveSpeed = AbilityProperties.times(original.second, speed);
+        if (Round.labelled(AbilityProperty.DashLength)) ValueLabels.show(___ability.GetPlayerInfo().playerId, length, speed);
     }
 }
 
@@ -136,9 +136,9 @@ public static class EngineRoll {
     [HarmonyPostfix]
     private static void postfix(RocketEngine __instance, int playerId) {
         var rolled = rolls.GetOrCreateValue(__instance);
-        rolled.power = Round.value(AbilityValue.EnginePower);
-        rolled.life = Round.value(AbilityValue.EngineLifespan);
-        if (Round.labelled(AbilityValue.EnginePower)) ValueLabels.show(playerId, rolled.power, rolled.life);
+        rolled.power = Round.property(AbilityProperty.EnginePower);
+        rolled.life = Round.property(AbilityProperty.EngineLifespan);
+        if (Round.labelled(AbilityProperty.EnginePower)) ValueLabels.show(playerId, rolled.power, rolled.life);
     }
 }
 
@@ -148,7 +148,7 @@ public static class EngineRun {
     private static void prefix(RocketEngine __instance, Fix ___timeSinceEngineStarted, out Fix __state) {
         __state = ___timeSinceEngineStarted;
         EngineRoll.Rolled rolled;
-        AbilityValues.enginePower = EngineRoll.rolls.TryGetValue(__instance, out rolled) ? rolled.power : 1.0;
+        AbilityProperties.enginePower = EngineRoll.rolls.TryGetValue(__instance, out rolled) ? rolled.power : 1.0;
     }
 
     [HarmonyPostfix]
@@ -161,7 +161,7 @@ public static class EngineRun {
 
     [HarmonyFinalizer]
     private static void finalizer() {
-        AbilityValues.enginePower = 1.0;
+        AbilityProperties.enginePower = 1.0;
     }
 }
 
@@ -169,7 +169,7 @@ public static class EngineRun {
 public static class EnginePush {
     [HarmonyPrefix]
     private static void prefix(ref Vec2 f) {
-        if (AbilityValues.enginePower != 1.0) f = f * (Fix)AbilityValues.enginePower;
+        if (AbilityProperties.enginePower != 1.0) f = f * (Fix)AbilityProperties.enginePower;
     }
 }
 
@@ -207,13 +207,13 @@ public static class BlinkDelayed {
 public static class BlinkDuration {
     [HarmonyPrefix]
     private static void prefix(QuantumTunnel __instance, ref Fix lifeSpan) {
-        var multiplier = Round.value(AbilityValue.BlinkDuration);
-        if (Round.labelled(AbilityValue.BlinkDuration)) {
+        var multiplier = Round.property(AbilityProperty.BlinkDuration);
+        if (Round.labelled(AbilityProperty.BlinkDuration)) {
             BlinkDelayed.Owner owner;
             var id = BlinkCaster.current >= 0 ? BlinkCaster.current : BlinkDelayed.owners.TryGetValue(__instance, out owner) ? owner.id : -1;
             if (id >= 0) ValueLabels.show(id, multiplier);
         }
-        lifeSpan = AbilityValues.times(lifeSpan, multiplier);
+        lifeSpan = AbilityProperties.times(lifeSpan, multiplier);
     }
 }
 
@@ -234,10 +234,10 @@ public static class RockStart {
             rolled.known = true;
             rolled.duration = __instance.maxDuration;
         }
-        var duration = Round.value(AbilityValue.RockDuration);
-        __instance.maxDuration = AbilityValues.times(rolled.duration, duration);
-        rolled.scale = Round.value(AbilityValue.RockScale);
-        if (Round.labelled(AbilityValue.RockDuration)) ValueLabels.show(___ability.GetPlayerInfo().playerId, duration, rolled.scale);
+        var duration = Round.property(AbilityProperty.RockDuration);
+        __instance.maxDuration = AbilityProperties.times(rolled.duration, duration);
+        rolled.scale = Round.property(AbilityProperty.RockScale);
+        if (Round.labelled(AbilityProperty.RockDuration)) ValueLabels.show(___ability.GetPlayerInfo().playerId, duration, rolled.scale);
     }
 }
 
@@ -264,22 +264,22 @@ public static class RockGrow {
 
 [HarmonyPatch(typeof(Beam), nameof(Beam.OnEnterAbility))]
 public static class BeamValues {
-    private static readonly ConditionalWeakTable<Beam, AbilityValues.Base> originals = new ConditionalWeakTable<Beam, AbilityValues.Base>();
+    private static readonly ConditionalWeakTable<Beam, AbilityProperties.Base> originals = new ConditionalWeakTable<Beam, AbilityProperties.Base>();
 
     [HarmonyPrefix]
     private static void prefix(Beam __instance, Ability ___ability) {
-        AbilityValues.Base original;
+        AbilityProperties.Base original;
         if (!originals.TryGetValue(__instance, out original)) {
-            original = new AbilityValues.Base();
+            original = new AbilityProperties.Base();
             original.first = __instance.angularAimSpeed;
             original.second = __instance.maxTime;
             original.third = __instance.maxTimeAir;
             originals.Add(__instance, original);
         }
-        var speed = Round.value(AbilityValue.BeamSpeed);
-        var duration = Round.value(AbilityValue.BeamDuration);
-        __instance.angularAimSpeed = AbilityValues.times(original.first, speed);
-        if (Round.labelled(AbilityValue.BeamSpeed)) ValueLabels.show(___ability.GetPlayerInfo().playerId, speed, duration);
+        var speed = Round.property(AbilityProperty.BeamSpeed);
+        var duration = Round.property(AbilityProperty.BeamDuration);
+        __instance.angularAimSpeed = AbilityProperties.times(original.first, speed);
+        if (Round.labelled(AbilityProperty.BeamSpeed)) ValueLabels.show(___ability.GetPlayerInfo().playerId, speed, duration);
         __instance.maxTime = duration == 1.0 ? original.second : original.second * (Fix)duration;
         __instance.maxTimeAir = duration == 1.0 ? original.third : original.third * (Fix)duration;
     }

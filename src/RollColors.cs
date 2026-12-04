@@ -6,7 +6,8 @@ namespace SuperBoplBattle;
 public static class RollColors {
     private static readonly Color best = new Color(0f, 0.95f, 1f, 1f);
     private static readonly Color normal = new Color(0.25f, 1f, 0.3f, 1f);
-    private static readonly Color worst = new Color(1f, 0.9f, 0.1f, 1f);
+    private static readonly Color caution = new Color(1f, 0.9f, 0.1f, 1f);
+    private static readonly Color worst = new Color(1f, 0.3f, 0.25f, 1f);
 
     public static string hex(double value, double low, double high, bool higherBetter) {
         return ColorUtility.ToHtmlStringRGB(color(value, low, high, higherBetter));
@@ -14,7 +15,8 @@ public static class RollColors {
 
     public static Color color(double value, double low, double high, bool higherBetter) {
         var t = (float)position(value, low, high, higherBetter);
-        return t < 0.5f ? Color.Lerp(best, normal, t * 2f) : Color.Lerp(normal, worst, (t - 0.5f) * 2f);
+        if (t < 0.5f) return Color.Lerp(best, normal, t * 2f);
+        return t < 0.75f ? Color.Lerp(normal, caution, (t - 0.5f) * 4f) : Color.Lerp(caution, worst, (t - 0.75f) * 4f);
     }
 
     private static double position(double value, double low, double high, bool higherBetter) {

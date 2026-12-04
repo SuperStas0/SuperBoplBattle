@@ -67,8 +67,8 @@ public static class SuddenTimer {
         group.blocksRaycasts = false;
 
         box = UiKit.rect("Box", root.transform);
-        box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 1f);
-        box.anchoredPosition = new Vector2(0f, -20f);
+        box.anchorMin = box.anchorMax = box.pivot = new Vector2(0f, 1f);
+        box.anchoredPosition = new Vector2(20f, -20f);
         box.sizeDelta = new Vector2(420f, 84f);
         UiKit.fill(box, new Color(0.03f, 0.1f, 0.2f, 0.55f), 28);
 

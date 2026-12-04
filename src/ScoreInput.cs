@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using HarmonyLib;
 
 namespace SuperBoplBattle;
@@ -9,7 +8,6 @@ public static class ScoreInput {
 
     private static readonly Dictionary<int, bool> leaveArmed = new Dictionary<int, bool>();
     private static readonly Dictionary<int, bool> startArmed = new Dictionary<int, bool>();
-    private static readonly FieldInfo loading = typeof(CharacterStatsList).GetField("isLoading", BindingFlags.NonPublic | BindingFlags.Static);
 
     public static bool local {
         get {
@@ -50,7 +48,7 @@ public static class ScoreInput {
 
     public static void filter(Player player, bool leave, ref bool result) {
         if (!active || !result) return;
-        if (PauseMenu.open) {
+        if (PauseMenu.open || SettingsMenu.blocking) {
             result = false;
             return;
         }
@@ -61,13 +59,13 @@ public static class ScoreInput {
         else if (menuOn && !armed(startArmed, player.Id, true)) result = false;
     }
 
-    public static void update(CharacterStatsList list, float idle) {
+    public static void update() {
         var players = PlayerHandler.Get().PlayerList();
         foreach (var player in players) {
             if (!leaveDown(player)) leaveArmed[player.Id] = true;
             if (!startDown(player)) startArmed[player.Id] = true;
         }
-        if (menuOn && !PauseMenu.open && !PauseMenu.closedNow && !(bool)loading.GetValue(null) && idle > list.TimeBeforeInputsAreAllowed && GameSession.IsInitialized()) {
+        if (menuOn && !PauseMenu.open && !PauseMenu.closedNow && !SettingsMenu.blocking && GameSession.IsInitialized()) {
             foreach (var player in players) {
                 if (leaveDown(player) && armed(leaveArmed, player.Id, !Features.fixHeldLeave.Value)) {
                     PauseMenu.show(PauseMode.score);
@@ -81,8 +79,8 @@ public static class ScoreInput {
     [HarmonyPatch(typeof(CharacterStatsList), "LateUpdate")]
     public static class Frame {
         [HarmonyPrefix]
-        private static void prefix(CharacterStatsList __instance, float ___timeSinceDisabled) {
-            update(__instance, ___timeSinceDisabled);
+        private static void prefix() {
+            update();
         }
 
         [HarmonyFinalizer]

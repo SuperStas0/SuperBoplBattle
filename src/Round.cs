@@ -25,9 +25,9 @@ public static class Round {
     private static double cast = 1.0;
     private static double projScale = 1.0;
     private static double projSpeed = 1.0;
-    private static readonly bool[] valueOn = new bool[7];
-    private static readonly double[] valueShared = new double[11];
-    private static bool valueUnique;
+    private static readonly bool[] propertyOn = new bool[7];
+    private static readonly double[] propertyShared = new double[11];
+    private static bool propertiesUnique;
     private static readonly double[] cooldowns = new double[3];
     private static readonly bool[] hidden = new bool[3];
     private static int count;
@@ -70,18 +70,18 @@ public static class Round {
         return System.Math.Pow(2.0, nextDouble(-1.0, 1.0));
     }
 
-    public static double value(AbilityValue value) {
+    public static double property(AbilityProperty value) {
         var index = (int)value;
-        if (!live || !valueOn[AbilityValues.group[index]]) return 1.0;
-        return valueUnique ? factor() : valueShared[index];
+        if (!live || !propertyOn[AbilityProperties.group[index]]) return 1.0;
+        return propertiesUnique ? factor() : propertyShared[index];
     }
 
     private static double multiplier(int minTenths, int maxTenths) {
         return System.Math.Exp(nextDouble(System.Math.Log(minTenths / 10.0), System.Math.Log(maxTenths / 10.0)));
     }
 
-    public static bool labelled(AbilityValue value) {
-        return live && valueUnique && valueOn[AbilityValues.group[(int)value]] && Rando.display.Value;
+    public static bool labelled(AbilityProperty value) {
+        return live && propertiesUnique && propertyOn[AbilityProperties.group[(int)value]] && Rando.display.Value;
     }
 
     public static void roll(GameSessionHandler handler) {
@@ -95,16 +95,16 @@ public static class Round {
         scaleUnique = Rando.scaleUnique.Value;
         hideOn = enabled && Rando.hideOn.Value;
         rerollOn = enabled && Rando.rerollOn.Value;
-        valueOn[0] = enabled && Rando.gustOn.Value;
-        valueOn[1] = enabled && Rando.dashOn.Value;
-        valueOn[2] = enabled && Rando.engineOn.Value;
-        valueOn[3] = enabled && Rando.blinkOn.Value;
-        valueOn[4] = enabled && Rando.rockOn.Value;
-        valueOn[5] = enabled && Rando.meteorOn.Value;
-        valueOn[6] = enabled && Rando.beamOn.Value;
-        valueUnique = Rando.valuesUnique.Value;
-        for (var i = 0; i < valueShared.Length; i++) {
-            valueShared[i] = factor();
+        propertyOn[0] = enabled && Rando.gustOn.Value;
+        propertyOn[1] = enabled && Rando.dashOn.Value;
+        propertyOn[2] = enabled && Rando.engineOn.Value;
+        propertyOn[3] = enabled && Rando.blinkOn.Value;
+        propertyOn[4] = enabled && Rando.rockOn.Value;
+        propertyOn[5] = enabled && Rando.meteorOn.Value;
+        propertyOn[6] = enabled && Rando.beamOn.Value;
+        propertiesUnique = Rando.propertiesUnique.Value;
+        for (var i = 0; i < propertyShared.Length; i++) {
+            propertyShared[i] = factor();
         }
         jumpOn = enabled && Rando.jumpOn.Value;
         castOn = enabled && Rando.castOn.Value;
@@ -214,9 +214,9 @@ public static class Round {
         if (castOn) rows.Add(row("Cast time", Rando.castMin.Value / 10.0, Rando.castMax.Value / 10.0, false, cast));
         if (projScaleOn) rows.Add(row("Projectile scale", Rando.projScaleMin.Value / 10.0, Rando.projScaleMax.Value / 10.0, true, projScale));
         if (projSpeedOn) rows.Add(row("Projectile speed", Rando.projSpeedMin.Value / 10.0, Rando.projSpeedMax.Value / 10.0, true, projSpeed));
-        if (!valueUnique) {
-            for (var i = 0; i < valueShared.Length; i++) {
-                if (valueOn[AbilityValues.group[i]]) rows.Add(row(AbilityValues.names[i], AbilityValues.low, AbilityValues.high, true, valueShared[i]));
+        if (!propertiesUnique) {
+            for (var i = 0; i < propertyShared.Length; i++) {
+                if (propertyOn[AbilityProperties.group[i]]) rows.Add(row(AbilityProperties.names[i], AbilityProperties.low, AbilityProperties.high, true, propertyShared[i]));
             }
         }
         return rows;

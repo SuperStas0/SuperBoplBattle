@@ -45,7 +45,7 @@ public static class Rando {
     public static ConfigEntry<bool> rockOn;
     public static ConfigEntry<bool> meteorOn;
     public static ConfigEntry<bool> beamOn;
-    public static ConfigEntry<bool> valuesUnique;
+    public static ConfigEntry<bool> propertiesUnique;
     public static ConfigEntry<bool> display;
 
     private static readonly List<ConfigEntryBase> entries = new List<ConfigEntryBase>();
@@ -104,7 +104,7 @@ public static class Rando {
         rockOn = bind(config, "RockOn", false, "Local games: rolls the rock duration and rock scale multipliers (0.5x to 2x).");
         meteorOn = bind(config, "MeteorOn", false, "Local games: rolls the meteor power multiplier (0.5x to 2x).");
         beamOn = bind(config, "BeamOn", false, "Local games: rolls the beam rotation speed and beam duration multipliers (0.5x to 2x).");
-        valuesUnique = bind(config, "UniqueAbilityValues", false, "On: ability values are rolled again on every use. Off: rolled once per round, the same for all players.");
+        propertiesUnique = bind(config, "UniqueAbilityProperties", false, "On: ability properties are rolled again on every use. Off: rolled once per round, the same for all players.");
         display = bind(config, "DisplayRandomizations", false, "Shows the rolled multipliers in the bottom left corner at the start of every round.");
     }
 

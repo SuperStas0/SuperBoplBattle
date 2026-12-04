@@ -10,7 +10,7 @@ namespace SuperBoplBattle;
 public class Plugin : BaseUnityPlugin {
     public const string guid = "com.superstas0.superboplbattle";
     public const string pluginName = "SuperBoplBattle";
-    public const string version = "1.9.0";
+    public const string version = "1.10.0";
 
     public static ManualLogSource log;
     public static ConfigFile config;

@@ -228,6 +228,12 @@ public class PauseMenu : MonoBehaviour {
         start = pad.startButton.wasPressedThisFrame;
     }
 
+    private static bool pausePressed(Player player) {
+        if (player.UsesKeyboardAndMouse) return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+        var pad = player.inputDevice as Gamepad;
+        return pad != null && pad.IsUsable_() && pad.startButton.wasPressedThisFrame;
+    }
+
     private static bool buttonsHeld() {
         var keyboard = Keyboard.current;
         if (keyboard != null && (keyboard.spaceKey.isPressed || keyboard.enterKey.isPressed || keyboard.escapeKey.isPressed)) return true;
@@ -284,6 +290,20 @@ public class PauseMenu : MonoBehaviour {
         private static bool prefix() {
             if (!ScoreInput.menuOn) return true;
             return !show(PauseMode.match);
+        }
+    }
+
+    [HarmonyPatch(typeof(GameSessionHandler), "Update")]
+    public static class AnyTime {
+        [HarmonyPostfix]
+        private static void postfix() {
+            if (!ScoreInput.menuOn || open || closedNow || SettingsMenu.scoreScreen) return;
+            foreach (var player in PlayerHandler.Get().PlayerList()) {
+                if (pausePressed(player)) {
+                    show(PauseMode.match);
+                    return;
+                }
+            }
         }
     }
 }

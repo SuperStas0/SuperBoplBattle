@@ -156,7 +156,7 @@ public static class SettingsEntries {
             toggle("Rock", 0f, () => Rando.rockOn.Value, value => Rando.rockOn.Value = value),
             toggle("Meteor", 0f, () => Rando.meteorOn.Value, value => Rando.meteorOn.Value = value),
             toggle("Beam", 0f, () => Rando.beamOn.Value, value => Rando.beamOn.Value = value),
-            toggle("Unique values", 0f, () => Rando.valuesUnique.Value, value => Rando.valuesUnique.Value = value)
+            toggle("Unique properties", 0f, () => Rando.propertiesUnique.Value, value => Rando.propertiesUnique.Value = value)
         };
     }
 
