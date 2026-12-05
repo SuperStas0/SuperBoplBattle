@@ -13,6 +13,7 @@ public static class ScoreInput {
     private static readonly FieldInfo loadingField = AccessTools.Field(typeof(CharacterStatsList), "isLoading");
     private static bool forceStart;
     private static int shownScene = -1;
+    private static int shownRolls = -1;
 
     private static readonly Dictionary<int, bool> leaveArmed = new Dictionary<int, bool>();
     private static readonly Dictionary<int, bool> startArmed = new Dictionary<int, bool>();
@@ -31,6 +32,7 @@ public static class ScoreInput {
 
     public static bool stale {
         get {
+            if (shownRolls >= 0 && shownRolls != Round.rollCount) return true;
             return shownScene >= 0 && SceneManager.GetActiveScene().handle != shownScene;
         }
     }
@@ -133,6 +135,7 @@ public static class ScoreInput {
         private static void postfix() {
             reset();
             shownScene = SceneManager.GetActiveScene().handle;
+            shownRolls = Round.rollCount;
         }
     }
 

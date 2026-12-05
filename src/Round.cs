@@ -34,6 +34,8 @@ public static class Round {
     private static int uses;
     private static int scale;
 
+    public static int rollCount;
+
     public static bool local {
         get {
             return !GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay;
@@ -86,6 +88,7 @@ public static class Round {
 
     public static void roll(GameSessionHandler handler) {
         owner = handler;
+        rollCount++;
         ended = false;
         var enabled = local;
         cooldownOn = enabled && Rando.cooldownOn.Value;

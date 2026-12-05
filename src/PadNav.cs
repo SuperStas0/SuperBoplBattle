@@ -16,6 +16,7 @@ public class PadNav {
     private const float padding = 8f;
     private const float minAlong = 6f;
     private const float threshold = 0.5f;
+    private const float tolerance = 2f;
 
     public int chapters = 3;
 
@@ -29,6 +30,7 @@ public class PadNav {
     private bool suppress;
     private int heldKey;
     private float rememberedY;
+    private float rememberedX;
 
     public void add(RectTransform rect, SettingsEntry entry, Func<bool> enabled) {
         if (entry.parts != null && entry.parts.Length > 0) {
@@ -122,6 +124,7 @@ public class PadNav {
             used = true;
             mark(first);
             rememberedY = centerY(first);
+            rememberedX = centerX(first);
             suppress = key != 0;
             place();
             return;
@@ -172,10 +175,14 @@ public class PadNav {
                 return;
             }
         }
-        var target = neighbor(current, dx, dy);
+        var target = dy != 0 ? vertical(dy) : horizontal(dx);
         if (target == null) return;
         select(target);
-        rememberedY = centerY(target);
+        if (dy != 0) rememberedY = centerY(target);
+        else {
+            rememberedX = centerX(target);
+            if (dx < 0 && target.entry != null && target.entry.kind == EntryKind.Range) target.entry.highActive = true;
+        }
     }
 
     private void jump(int step) {
@@ -184,6 +191,7 @@ public class PadNav {
             var target = closest(chapter);
             if (target != null) {
                 select(target);
+                rememberedX = centerX(target);
                 return;
             }
             chapter += step;
@@ -195,8 +203,7 @@ public class PadNav {
         var bestScore = float.MaxValue;
         foreach (var item in items) {
             if (!valid(item) || chapterOf(item) != chapter) continue;
-            item.rect.GetWorldCorners(corners);
-            var score = Mathf.Abs((corners[0].y + corners[2].y) * 0.5f - rememberedY) + 0.0001f * (corners[0].x + corners[2].x) * 0.5f;
+            var score = Mathf.Abs(centerY(item) - rememberedY) - 0.0001f * centerY(item);
             if (score >= bestScore) continue;
             bestScore = score;
             best = item;
@@ -217,6 +224,11 @@ public class PadNav {
         return (corners[0].y + corners[2].y) * 0.5f;
     }
 
+    private float centerX(Focus item) {
+        item.rect.GetWorldCorners(corners);
+        return (corners[0].x + corners[2].x) * 0.5f;
+    }
+
     private Focus pickFirst() {
         Focus best = null;
         var bestKey = float.MaxValue;
@@ -231,27 +243,71 @@ public class PadNav {
         return best;
     }
 
-    private Focus neighbor(Focus from, int dx, int dy) {
-        var origin = bounds(from.rect);
-        var chapter = chapterOf(from);
+    private Focus vertical(int dy) {
+        var origin = bounds(current.rect);
         Focus best = null;
-        var bestScore = float.MaxValue;
+        var bestAlong = float.MaxValue;
+        var bestOff = float.MaxValue;
         foreach (var item in items) {
-            if (item == from || !valid(item) || chapterOf(item) != chapter) continue;
+            if (item == current || !valid(item)) continue;
             var box = bounds(item.rect);
-            var along = dx != 0 ? (box.center.x - origin.center.x) * dx : (box.center.y - origin.center.y) * dy;
-            if (along < minAlong) continue;
-            var across = dx != 0 ? gap(origin.yMin, origin.yMax, box.yMin, box.yMax) : gap(origin.xMin, origin.xMax, box.xMin, box.xMax);
-            var score = along + 3f * across;
-            if (score >= bestScore) continue;
-            bestScore = score;
+            var along = (box.center.y - origin.center.y) * dy;
+            if (along < minAlong || overlap(origin.xMin, origin.xMax, box.xMin, box.xMax) <= 0f) continue;
+            var off = Mathf.Abs(box.center.x - rememberedX);
+            var nearer = best == null || along < bestAlong - tolerance;
+            var tied = best != null && Mathf.Abs(along - bestAlong) <= tolerance && off < bestOff;
+            if (!nearer && !tied) continue;
             best = item;
+            bestAlong = along;
+            bestOff = off;
         }
         return best;
     }
 
-    private static float gap(float minA, float maxA, float minB, float maxB) {
-        return Mathf.Max(0f, Mathf.Max(minA, minB) - Mathf.Min(maxA, maxB));
+    private Focus horizontal(int dx) {
+        var origin = bounds(current.rect);
+        var chapter = chapterOf(current);
+        Focus best = null;
+        var bestAlong = float.MaxValue;
+        foreach (var item in items) {
+            if (item == current || !valid(item) || chapterOf(item) != chapter) continue;
+            var box = bounds(item.rect);
+            var along = (box.center.x - origin.center.x) * dx;
+            if (along < minAlong || along >= bestAlong || overlap(origin.yMin, origin.yMax, box.yMin, box.yMax) <= 0f) continue;
+            best = item;
+            bestAlong = along;
+        }
+        if (best != null) return best;
+        for (var next = chapter + dx; next >= 0 && next < chapters; next += dx) {
+            var target = enter(next, dx);
+            if (target != null) return target;
+        }
+        return null;
+    }
+
+    private Focus enter(int chapter, int dx) {
+        Focus best = null;
+        var bestOff = 0f;
+        var bestY = 0f;
+        var bestX = 0f;
+        foreach (var item in items) {
+            if (!valid(item) || chapterOf(item) != chapter) continue;
+            var y = centerY(item);
+            var x = centerX(item);
+            var off = Mathf.Abs(y - rememberedY);
+            var take = best == null || off < bestOff - tolerance;
+            if (!take && off <= bestOff + tolerance) take = y > bestY + tolerance || (y >= bestY - tolerance && (x - bestX) * dx < 0f);
+            if (!take) continue;
+            best = item;
+            bestOff = off;
+            bestY = y;
+            bestX = x;
+        }
+        return best;
+    }
+
+    private static float overlap(float minA, float maxA, float minB, float maxB) {
+        return Mathf.Min(maxA, maxB) - Mathf.Max(minA, minB);
     }
 
     private Rect bounds(RectTransform rect) {
