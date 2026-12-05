@@ -15,6 +15,9 @@ public class Focus {
 public class PadNav {
     private const float padding = 8f;
     private const float minAlong = 6f;
+    private const float threshold = 0.5f;
+
+    public int chapters = 3;
 
     private readonly List<Focus> items = new List<Focus>();
     private readonly Repeater moveRepeat = new Repeater(0.4f, 0.14f);
@@ -23,8 +26,23 @@ public class PadNav {
     private RectTransform ring;
     private Focus current;
     private bool used;
+    private bool suppress;
+    private int heldKey;
+    private float rememberedY;
 
     public void add(RectTransform rect, SettingsEntry entry, Func<bool> enabled) {
+        if (entry.parts != null && entry.parts.Length > 0) {
+            for (var i = 0; i < entry.parts.Length; i++) {
+                var index = i;
+                var part = new Focus();
+                part.rect = entry.parts[i];
+                part.enabled = enabled;
+                if (entry.kind == EntryKind.Choice) part.press = () => entry.set(index);
+                else part.press = () => step(entry, index == 0 ? -1 : 1);
+                items.Add(part);
+            }
+            return;
+        }
         var item = new Focus();
         item.rect = rect;
         item.entry = entry;
@@ -48,6 +66,9 @@ public class PadNav {
     public void reset() {
         release();
         current = null;
+        suppress = false;
+        moveRepeat.reset();
+        adjustRepeat.reset();
         if (ring != null) ring.gameObject.SetActive(false);
     }
 
@@ -57,56 +78,62 @@ public class PadNav {
     }
 
     private void release() {
-        if (current != null && current.entry != null) {
-            current.entry.focused = false;
-            current.entry.highActive = false;
+        if (current == null || current.entry == null) return;
+        current.entry.focused = false;
+        current.entry.highActive = false;
+    }
+
+    private static int readKey() {
+        foreach (var pad in Gamepad.all) {
+            var value = pad.dpad.ReadValue();
+            if (value.sqrMagnitude < 0.01f) value = pad.leftStick.ReadValue();
+            var x = Mathf.Abs(value.x);
+            var y = Mathf.Abs(value.y);
+            if (Mathf.Max(x, y) < threshold) continue;
+            if (x > y) return value.x > 0f ? 2 : 1;
+            return value.y > 0f ? 3 : 4;
         }
-        moveRepeat.reset();
-        adjustRepeat.reset();
+        return 0;
     }
 
     public void update() {
-        var left = false;
-        var right = false;
-        var up = false;
-        var down = false;
+        var key = readKey();
+        var hold = false;
         var confirm = false;
         var previous = false;
         var next = false;
         foreach (var pad in Gamepad.all) {
-            left |= pad.dpad.left.isPressed || pad.leftStick.left.isPressed;
-            right |= pad.dpad.right.isPressed || pad.leftStick.right.isPressed;
-            up |= pad.dpad.up.isPressed || pad.leftStick.up.isPressed;
-            down |= pad.dpad.down.isPressed || pad.leftStick.down.isPressed;
+            hold |= pad.buttonSouth.isPressed;
             confirm |= pad.buttonSouth.wasPressedThisFrame;
             previous |= pad.leftShoulder.wasPressedThisFrame;
             next |= pad.rightShoulder.wasPressedThisFrame;
         }
-        var vertical = (up ? 1 : 0) - (down ? 1 : 0);
-        var horizontal = vertical == 0 ? (right ? 1 : 0) - (left ? 1 : 0) : 0;
-        var any = vertical != 0 || horizontal != 0 || confirm || previous || next;
-        if (current != null && !valid(current)) release();
-        if (current == null || !valid(current)) {
-            if (!used && !any) return;
+        if (key != heldKey) {
+            heldKey = key;
+            moveRepeat.reset();
+            adjustRepeat.reset();
+        }
+        if (key == 0) suppress = false;
+        if (current != null && !valid(current)) reset();
+        if (current == null) {
+            if (!used && key == 0 && !confirm && !previous && !next) return;
             var first = pickFirst();
             if (first == null) return;
             used = true;
-            select(first, false);
-            moveRepeat.step(vertical != 0);
-            adjustRepeat.step(horizontal != 0);
+            mark(first);
+            rememberedY = centerY(first);
+            suppress = key != 0;
             place();
             return;
         }
-        if (moveRepeat.step(vertical != 0)) select(neighbor(current, 0, vertical), true);
-        if (previous) select(neighbor(current, -1, 0), true);
-        if (next) select(neighbor(current, 1, 0), true);
-        var entry = current.entry;
-        var adjustable = entry != null && entry.kind != EntryKind.Toggle;
-        if (adjustRepeat.step(horizontal != 0)) {
-            if (adjustable) adjust(entry, horizontal);
-            else if (adjustRepeat.initial) select(neighbor(current, horizontal, 0), true);
-        }
-        if (confirm) press(current);
+        var dx = key == 2 ? 1 : key == 1 ? -1 : 0;
+        var dy = key == 3 ? 1 : key == 4 ? -1 : 0;
+        var adjusting = hold && slider(current);
+        if (hold && key != 0) suppress = true;
+        if (adjustRepeat.step(adjusting && dx != 0)) adjust(current.entry, dx);
+        if (moveRepeat.step(!hold && !suppress && key != 0)) move(dx, dy);
+        if (previous != next && current != null) jump(next ? 1 : -1);
+        if (confirm && current != null) press(current);
         if (current != null) place();
     }
 
@@ -114,20 +141,80 @@ public class PadNav {
         return item.rect != null && item.rect.gameObject.activeInHierarchy && (item.enabled == null || item.enabled());
     }
 
-    private void select(Focus target, bool sound) {
-        if (target == null || target == current) {
-            if (target != null && current == null) mark(target);
-            return;
-        }
+    private static bool slider(Focus item) {
+        return item.entry != null && (item.entry.kind == EntryKind.Bars || item.entry.kind == EntryKind.Track || item.entry.kind == EntryKind.Range);
+    }
+
+    private void select(Focus target) {
+        if (target == null || target == current) return;
         release();
         mark(target);
-        if (sound) AudioManager.Get().Play("navigateMenu");
+        AudioManager.Get().Play("navigateMenu");
     }
 
     private void mark(Focus target) {
         current = target;
         if (target.entry != null) target.entry.focused = true;
         ring.gameObject.SetActive(true);
+    }
+
+    private void move(int dx, int dy) {
+        var entry = current.entry;
+        if (entry != null && entry.kind == EntryKind.Range && dy == 0) {
+            if (dx > 0 && !entry.highActive) {
+                entry.highActive = true;
+                AudioManager.Get().Play("navigateMenu");
+                return;
+            }
+            if (dx < 0 && entry.highActive) {
+                entry.highActive = false;
+                AudioManager.Get().Play("navigateMenu");
+                return;
+            }
+        }
+        var target = neighbor(current, dx, dy);
+        if (target == null) return;
+        select(target);
+        rememberedY = centerY(target);
+    }
+
+    private void jump(int step) {
+        var chapter = chapterOf(current) + step;
+        while (chapter >= 0 && chapter < chapters) {
+            var target = closest(chapter);
+            if (target != null) {
+                select(target);
+                return;
+            }
+            chapter += step;
+        }
+    }
+
+    private Focus closest(int chapter) {
+        Focus best = null;
+        var bestScore = float.MaxValue;
+        foreach (var item in items) {
+            if (!valid(item) || chapterOf(item) != chapter) continue;
+            item.rect.GetWorldCorners(corners);
+            var score = Mathf.Abs((corners[0].y + corners[2].y) * 0.5f - rememberedY) + 0.0001f * (corners[0].x + corners[2].x) * 0.5f;
+            if (score >= bestScore) continue;
+            bestScore = score;
+            best = item;
+        }
+        return best;
+    }
+
+    private int chapterOf(Focus item) {
+        var parent = (RectTransform)ring.parent;
+        item.rect.GetWorldCorners(corners);
+        var x = parent.InverseTransformPoint((corners[0] + corners[2]) * 0.5f).x;
+        var area = parent.rect;
+        return Mathf.Clamp((int)Mathf.Floor((x - area.xMin) / area.width * chapters), 0, chapters - 1);
+    }
+
+    private float centerY(Focus item) {
+        item.rect.GetWorldCorners(corners);
+        return (corners[0].y + corners[2].y) * 0.5f;
     }
 
     private Focus pickFirst() {
@@ -146,10 +233,11 @@ public class PadNav {
 
     private Focus neighbor(Focus from, int dx, int dy) {
         var origin = bounds(from.rect);
+        var chapter = chapterOf(from);
         Focus best = null;
         var bestScore = float.MaxValue;
         foreach (var item in items) {
-            if (item == from || !valid(item)) continue;
+            if (item == from || !valid(item) || chapterOf(item) != chapter) continue;
             var box = bounds(item.rect);
             var along = dx != 0 ? (box.center.x - origin.center.x) * dx : (box.center.y - origin.center.y) * dy;
             if (along < minAlong) continue;
@@ -173,28 +261,21 @@ public class PadNav {
 
     private static void adjust(SettingsEntry entry, int direction) {
         if (entry.kind == EntryKind.Range) {
-            if (entry.highActive) entry.setHigh(entry.getHigh() + direction);
-            else entry.set(entry.get() + direction);
+            if (entry.highActive) entry.setHigh(Mathf.Clamp(entry.getHigh() + direction, entry.get(), entry.max));
+            else entry.set(Mathf.Clamp(entry.get() + direction, 0, entry.getHigh()));
             return;
         }
-        if (entry.kind == EntryKind.Stepper) {
-            var count = entry.names.Length;
-            entry.set((Mathf.Clamp(entry.get(), 0, count - 1) + direction + count) % count);
-            return;
-        }
-        entry.set(entry.get() + direction);
+        entry.set(Mathf.Clamp(entry.get() + direction, 0, entry.max));
+    }
+
+    private static void step(SettingsEntry entry, int direction) {
+        var count = entry.names.Length;
+        entry.set((Mathf.Clamp(entry.get(), 0, count - 1) + direction + count) % count);
     }
 
     private static void press(Focus item) {
-        if (item.press != null) {
-            item.press();
-            return;
-        }
-        var entry = item.entry;
-        if (entry.kind == EntryKind.Toggle) entry.set(entry.get() == 0 ? 1 : 0);
-        else if (entry.kind == EntryKind.Range) entry.highActive = !entry.highActive;
-        else if (entry.kind == EntryKind.Choice) entry.set((Mathf.Clamp(entry.get(), 0, entry.max) + 1) % (entry.max + 1));
-        else if (entry.kind == EntryKind.Stepper) adjust(entry, 1);
+        if (item.press != null) item.press();
+        else if (item.entry.kind == EntryKind.Toggle) item.entry.set(item.entry.get() == 0 ? 1 : 0);
     }
 
     private void place() {

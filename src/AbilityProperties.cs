@@ -39,6 +39,10 @@ public static class AbilityProperties {
         public Fix third;
     }
 
+    public static bool higherBetter(AbilityProperty value) {
+        return value != AbilityProperty.RockDuration;
+    }
+
     public static Fix times(Fix original, double multiplier) {
         return multiplier == 1.0 ? original : original * (Fix)multiplier;
     }
@@ -226,6 +230,7 @@ public static class RockStart {
     }
 
     public static readonly ConditionalWeakTable<BounceBall, Rolled> rolls = new ConditionalWeakTable<BounceBall, Rolled>();
+    private static readonly bool[] better = new bool[] { false, true };
 
     [HarmonyPrefix]
     private static void prefix(BounceBall __instance, Ability ___ability) {
@@ -237,28 +242,66 @@ public static class RockStart {
         var duration = Round.property(AbilityProperty.RockDuration);
         __instance.maxDuration = AbilityProperties.times(rolled.duration, duration);
         rolled.scale = Round.property(AbilityProperty.RockScale);
-        if (Round.labelled(AbilityProperty.RockDuration)) ValueLabels.show(___ability.GetPlayerInfo().playerId, duration, rolled.scale);
+        RockSize.begin(__instance);
+        if (Round.labelled(AbilityProperty.RockDuration)) ValueLabels.show(___ability.GetPlayerInfo().playerId, better, duration, rolled.scale);
     }
 }
 
-[HarmonyPatch(typeof(BounceBall), nameof(BounceBall.LateUpdateSim))]
-public static class RockGrow {
+[HarmonyPatch(typeof(BounceBall), "LateUpdateSim")]
+public static class RockSize {
+    public class State {
+        public bool active;
+        public bool applied;
+        public Fix original;
+        public Fix result;
+    }
+
+    public static readonly ConditionalWeakTable<BounceBall, State> states = new ConditionalWeakTable<BounceBall, State>();
+
+    public static void begin(BounceBall ball) {
+        var state = states.GetOrCreateValue(ball);
+        state.active = true;
+        state.applied = false;
+    }
+
+    public static void end(BounceBall ball, DPhysicsCircle circle) {
+        State state;
+        if (!states.TryGetValue(ball, out state)) return;
+        restore(state, circle);
+        state.active = false;
+    }
+
+    private static void restore(State state, DPhysicsCircle circle) {
+        if (!state.applied) return;
+        state.applied = false;
+        if (circle.Scale == state.result) circle.Scale = state.original;
+    }
+
     [HarmonyPrefix]
-    private static void prefix(Fix ___scaleSum, out Fix __state) {
-        __state = ___scaleSum;
+    private static void prefix(BounceBall __instance, DPhysicsCircle ___collisionCircle) {
+        State state;
+        if (!states.TryGetValue(__instance, out state) || !state.active) return;
+        restore(state, ___collisionCircle);
     }
 
     [HarmonyPostfix]
-    private static void postfix(BounceBall __instance, bool ___IsExiting, ref Fix ___scaleSum, ref Fix ___scaleLastFrame, DPhysicsCircle ___collisionCircle, Fix __state) {
-        if (___IsExiting) return;
+    private static void postfix(BounceBall __instance, DPhysicsCircle ___collisionCircle) {
+        State state;
+        if (!states.TryGetValue(__instance, out state) || !state.active) return;
         RockStart.Rolled rolled;
         if (!RockStart.rolls.TryGetValue(__instance, out rolled) || rolled.scale == 1.0) return;
-        var grown = ___scaleSum - __state;
-        if (grown == Fix.Zero) return;
-        var before = ___collisionCircle.Scale;
-        ___collisionCircle.Scale = before + grown * (Fix)(rolled.scale - 1.0);
-        ___scaleSum += ___collisionCircle.Scale - before;
-        ___scaleLastFrame = ___collisionCircle.Scale;
+        state.original = ___collisionCircle.Scale;
+        ___collisionCircle.Scale = state.original * (Fix)rolled.scale;
+        state.result = ___collisionCircle.Scale;
+        state.applied = true;
+    }
+}
+
+[HarmonyPatch(typeof(BounceBall), "ExitAbility")]
+public static class RockExit {
+    [HarmonyPrefix]
+    private static void prefix(BounceBall __instance, DPhysicsCircle ___collisionCircle) {
+        RockSize.end(__instance, ___collisionCircle);
     }
 }
 

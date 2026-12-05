@@ -16,6 +16,7 @@ public static class Features {
     public static ConfigEntry<int> holeUses;
     public static ConfigEntry<int> holeScale;
     public static ConfigEntry<int> cooldownTenths;
+    public static ConfigEntry<int> castTenths;
 
     public static void init(ConfigFile config) {
         bans = config.Bind("Features", "AbilityBans", true, "Ability bans: right click bans in the ability grid, banned abilities are skipped by random rolls and bubbles. Off hides the ban interface and ignores bans, the banned list is kept.");
@@ -31,5 +32,6 @@ public static class Features {
         holeUses = config.Bind("Match", "BlackHoleUses", 1, new ConfigDescription("Local games: black hole casts per round. 6 is unlimited.", new AcceptableValueRange<int>(1, 6)));
         holeScale = config.Bind("Match", "BlackHoleScale", 0, new ConfigDescription("Local games: initial black hole size in growth ray steps. 0 is the smallest black hole, -1 the smallest white hole.", new AcceptableValueRange<int>(-5, 5)));
         cooldownTenths = config.Bind("Match", "AbilityCooldownTenths", 10, new ConfigDescription("Ability cooldown multiplier in tenths in local games. 10 is 1x.", new AcceptableValueRange<int>(1, 20)));
+        castTenths = config.Bind("Match", "CastTimeTenths", 10, new ConfigDescription("Ability cast time multiplier in tenths in local games. 10 is 1x.", new AcceptableValueRange<int>(1, 20)));
     }
 }

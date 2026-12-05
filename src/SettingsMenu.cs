@@ -51,7 +51,7 @@ public class SettingsMenu : MonoBehaviour {
 
     public static bool scoreScreen {
         get {
-            if (GameLobby.isOnlineGame || GameLobby.isPlayingAReplay) return false;
+            if (GameLobby.isOnlineGame || GameLobby.isPlayingAReplay || ScoreInput.stale) return false;
             var canvas = WinnerTriangleCanvas.instance;
             return canvas != null && canvas.charStatsList != null && canvas.charStatsList.isActiveAndEnabled;
         }
@@ -530,6 +530,7 @@ public class SettingsMenu : MonoBehaviour {
 
     private void showPage(int index) {
         page = index;
+        nav.chapters = index == 0 ? 3 : 2;
         nav.reset();
         mainPage.SetActive(index == 0);
         randomizerPage.SetActive(index == 1);

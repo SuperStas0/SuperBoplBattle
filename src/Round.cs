@@ -169,7 +169,8 @@ public static class Round {
 
     public static double castMultiplier {
         get {
-            return live && castOn ? cast : 1.0;
+            if (live && castOn) return cast;
+            return local ? Features.castTenths.Value / 10.0 : 1.0;
         }
     }
 
@@ -216,7 +217,7 @@ public static class Round {
         if (projSpeedOn) rows.Add(row("Projectile speed", Rando.projSpeedMin.Value / 10.0, Rando.projSpeedMax.Value / 10.0, true, projSpeed));
         if (!propertiesUnique) {
             for (var i = 0; i < propertyShared.Length; i++) {
-                if (propertyOn[AbilityProperties.group[i]]) rows.Add(row(AbilityProperties.names[i], AbilityProperties.low, AbilityProperties.high, true, propertyShared[i]));
+                if (propertyOn[AbilityProperties.group[i]]) rows.Add(row(AbilityProperties.names[i], AbilityProperties.low, AbilityProperties.high, AbilityProperties.higherBetter((AbilityProperty)i), propertyShared[i]));
             }
         }
         return rows;

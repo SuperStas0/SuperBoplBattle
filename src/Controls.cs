@@ -93,6 +93,7 @@ public static class Controls {
     private static Action choice(RectTransform area, SettingsEntry entry) {
         var count = entry.names.Length;
         var buttons = new Button[count];
+        entry.parts = new RectTransform[count];
         for (var i = 0; i < count; i++) {
             var index = i;
             var chip = UiKit.button(area, entry.names[i], entry.names[i], 20f, () => entry.set(index));
@@ -104,6 +105,7 @@ public static class Controls {
             chipText.margin = new Vector4(4f, 0f, 4f, 0f);
             UiKit.fit(chipText, 10f, 18f);
             buttons[i] = chip.GetComponent<Button>();
+            entry.parts[i] = chip;
         }
         var shown = -1;
         return () => {
@@ -129,6 +131,7 @@ public static class Controls {
         next.anchorMax = Vector2.one;
         next.offsetMin = new Vector2(-44f, 0f);
         next.offsetMax = Vector2.zero;
+        entry.parts = new RectTransform[] { previous, next };
         Image fill;
         var pill = UiKit.frame(area, "Value", UiKit.pillFill, 5f, out fill);
         pill.anchorMin = Vector2.zero;

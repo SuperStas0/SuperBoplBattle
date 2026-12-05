@@ -1,6 +1,9 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SuperBoplBattle;
 
@@ -9,6 +12,7 @@ public static class ScoreInput {
 
     private static readonly FieldInfo loadingField = AccessTools.Field(typeof(CharacterStatsList), "isLoading");
     private static bool forceStart;
+    private static int shownScene = -1;
 
     private static readonly Dictionary<int, bool> leaveArmed = new Dictionary<int, bool>();
     private static readonly Dictionary<int, bool> startArmed = new Dictionary<int, bool>();
@@ -22,6 +26,12 @@ public static class ScoreInput {
     public static bool loading {
         get {
             return loadingField != null && (bool)loadingField.GetValue(null);
+        }
+    }
+
+    public static bool stale {
+        get {
+            return shownScene >= 0 && SceneManager.GetActiveScene().handle != shownScene;
         }
     }
 
@@ -80,7 +90,7 @@ public static class ScoreInput {
             if (!leaveDown(player)) leaveArmed[player.Id] = true;
             if (!startDown(player)) startArmed[player.Id] = true;
         }
-        if (menuOn && !PauseMenu.open && !PauseMenu.closedNow && !SettingsMenu.blocking && GameSession.IsInitialized()) {
+        if (menuOn && !stale && !PauseMenu.open && !PauseMenu.closedNow && !SettingsMenu.blocking && GameSession.IsInitialized()) {
             foreach (var player in players) {
                 if (leaveDown(player) && armed(leaveArmed, player.Id, !Features.fixHeldLeave.Value)) {
                     PauseMenu.show(PauseMode.score);
@@ -93,7 +103,7 @@ public static class ScoreInput {
     }
 
     private static bool ready(IEnumerable<Player> players) {
-        if (!Features.autoContinue.Value || !local || loading) return false;
+        if (!Features.autoContinue.Value || !local || loading || stale) return false;
         if (PauseMenu.open || PauseMenu.closedNow || SettingsMenu.blocking) return false;
         foreach (var player in players) {
             if (player.HasAbilitySelectOpenend) return false;
@@ -104,8 +114,11 @@ public static class ScoreInput {
     [HarmonyPatch(typeof(CharacterStatsList), "LateUpdate")]
     public static class Frame {
         [HarmonyPrefix]
-        private static void prefix() {
+        private static void prefix(GameObject ___nextLevelRef, GameObject ___changeAbilitiesRef) {
             update();
+            if (!Features.autoContinue.Value || !local) return;
+            if (___nextLevelRef != null && ___nextLevelRef.activeSelf) ___nextLevelRef.SetActive(false);
+            if (___changeAbilitiesRef != null && ___changeAbilitiesRef.activeSelf) ___changeAbilitiesRef.SetActive(false);
         }
 
         [HarmonyFinalizer]
@@ -119,6 +132,21 @@ public static class ScoreInput {
         [HarmonyPostfix]
         private static void postfix() {
             reset();
+            shownScene = SceneManager.GetActiveScene().handle;
+        }
+    }
+
+    [HarmonyPatch(typeof(CharacterStatsList), "DelayedActivate")]
+    public static class HideButtons {
+        [HarmonyPrefix]
+        private static bool prefix(ref IEnumerator __result) {
+            if (!Features.autoContinue.Value || !local) return true;
+            __result = nothing();
+            return false;
+        }
+
+        private static IEnumerator nothing() {
+            yield break;
         }
     }
 

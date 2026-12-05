@@ -45,6 +45,7 @@ public class SettingsEntry {
     public float arrow = 44f;
     public bool focused;
     public bool highActive;
+    public RectTransform[] parts;
 }
 
 public static class SettingsEntries {
@@ -92,6 +93,7 @@ public static class SettingsEntries {
             toggle("Guarantee offensive weapon", 0.7f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value),
             gated(suddenDeath(), () => !Rando.suddenOn.Value),
             gated(cooldown(), () => !Rando.cooldownOn.Value),
+            gated(castTime(), () => !Rando.castOn.Value),
             gated(holeUses(), () => !Rando.usesOn.Value),
             gated(holeScale(), () => !Rando.scaleOn.Value)
         };
@@ -301,6 +303,10 @@ public static class SettingsEntries {
 
     private static SettingsEntry cooldown() {
         return track("Ability cooldown multiplier", cooldownNames(), 9, () => Features.cooldownTenths.Value - 1, index => Features.cooldownTenths.Value = index + 1);
+    }
+
+    private static SettingsEntry castTime() {
+        return track("Cast time multiplier", cooldownNames(), 9, () => Features.castTenths.Value - 1, index => Features.castTenths.Value = index + 1);
     }
 
     private static SettingsEntry choice(string label, bool wide, string[] names, Func<int> get, Action<int> set) {
