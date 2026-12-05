@@ -68,6 +68,7 @@ public static class AbilityGridButtonsPatch {
     [HarmonyPostfix]
     private static void postfix(AbilityGrid __instance, AbilityGridEntry[] ___grid, float ___entrySize, int ___rows, RectTransform ___recTrans) {
         if (UiKit.font == null) UiKit.font = LocalizedText.localizationTable.GetFont(Settings.Get().Language, false);
+        BannedAbilities.known = __instance.abilityIcons;
         var layout = new BanLayout();
         layout.bans = true;
         layout.originalSize = ___entrySize;

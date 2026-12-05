@@ -10,6 +10,9 @@ public class Focus {
     public SettingsEntry entry;
     public Action press;
     public Func<bool> enabled;
+    public RectTransform hover;
+    public string key;
+    public string caption;
 }
 
 public class PadNav {
@@ -17,8 +20,13 @@ public class PadNav {
     private const float minAlong = 6f;
     private const float threshold = 0.5f;
     private const float tolerance = 2f;
+    private const float cardSpan = 50f;
 
     public int chapters = 3;
+    public bool cards;
+    public bool loose;
+    public RectTransform area;
+    public int moves;
 
     private readonly List<Focus> items = new List<Focus>();
     private readonly Repeater moveRepeat = new Repeater(0.4f, 0.14f);
@@ -32,12 +40,27 @@ public class PadNav {
     private float rememberedY;
     private float rememberedX;
 
+    public Focus focus {
+        get {
+            return current;
+        }
+    }
+
+    public Focus at(Vector2 point) {
+        foreach (var item in items) {
+            if (valid(item) && RectTransformUtility.RectangleContainsScreenPoint(item.hover != null ? item.hover : item.rect, point, null)) return item;
+        }
+        return null;
+    }
+
     public void add(RectTransform rect, SettingsEntry entry, Func<bool> enabled) {
         if (entry.parts != null && entry.parts.Length > 0) {
             for (var i = 0; i < entry.parts.Length; i++) {
                 var index = i;
                 var part = new Focus();
                 part.rect = entry.parts[i];
+                part.hover = rect;
+                part.key = entry.label;
                 part.enabled = enabled;
                 if (entry.kind == EntryKind.Choice) part.press = () => entry.set(index);
                 else part.press = () => step(entry, index == 0 ? -1 : 1);
@@ -48,14 +71,22 @@ public class PadNav {
         var item = new Focus();
         item.rect = rect;
         item.entry = entry;
+        item.key = entry.label;
         item.enabled = enabled;
         items.Add(item);
     }
 
     public void addButton(RectTransform rect, Action press) {
+        addButton(rect, press, null, null, null);
+    }
+
+    public void addButton(RectTransform rect, Action press, string key, string caption, Func<bool> enabled) {
         var item = new Focus();
         item.rect = rect;
         item.press = press;
+        item.key = key;
+        item.caption = caption;
+        item.enabled = enabled;
         items.Add(item);
     }
 
@@ -157,6 +188,7 @@ public class PadNav {
 
     private void mark(Focus target) {
         current = target;
+        moves++;
         if (target.entry != null) target.entry.focused = true;
         ring.gameObject.SetActive(true);
     }
@@ -232,13 +264,17 @@ public class PadNav {
     private Focus pickFirst() {
         Focus best = null;
         var bestKey = float.MaxValue;
-        foreach (var item in items) {
-            if (!valid(item)) continue;
-            item.rect.GetWorldCorners(corners);
-            var key = -(corners[0].y + corners[2].y) * 0.5f + 0.02f * (corners[0].x + corners[2].x) * 0.5f;
-            if (key >= bestKey) continue;
-            bestKey = key;
-            best = item;
+        var limit = area != null ? bounds(area) : new Rect();
+        for (var pass = 0; pass < 2 && best == null; pass++) {
+            foreach (var item in items) {
+                if (!valid(item)) continue;
+                if (pass == 0 && area != null && !limit.Contains(new Vector2(centerX(item), centerY(item)))) continue;
+                item.rect.GetWorldCorners(corners);
+                var key = -(corners[0].y + corners[2].y) * 0.5f + 0.02f * (corners[0].x + corners[2].x) * 0.5f;
+                if (key >= bestKey) continue;
+                bestKey = key;
+                best = item;
+            }
         }
         return best;
     }
@@ -248,18 +284,20 @@ public class PadNav {
         Focus best = null;
         var bestAlong = float.MaxValue;
         var bestOff = float.MaxValue;
-        foreach (var item in items) {
-            if (item == current || !valid(item)) continue;
-            var box = bounds(item.rect);
-            var along = (box.center.y - origin.center.y) * dy;
-            if (along < minAlong || overlap(origin.xMin, origin.xMax, box.xMin, box.xMax) <= 0f) continue;
-            var off = Mathf.Abs(box.center.x - rememberedX);
-            var nearer = best == null || along < bestAlong - tolerance;
-            var tied = best != null && Mathf.Abs(along - bestAlong) <= tolerance && off < bestOff;
-            if (!nearer && !tied) continue;
-            best = item;
-            bestAlong = along;
-            bestOff = off;
+        for (var pass = 0; pass < (loose ? 2 : 1) && best == null; pass++) {
+            foreach (var item in items) {
+                if (item == current || !valid(item)) continue;
+                var box = bounds(item.rect);
+                var along = (box.center.y - origin.center.y) * dy;
+                if (along < minAlong || (pass == 0 && overlap(origin.xMin, origin.xMax, box.xMin, box.xMax) <= 0f)) continue;
+                var off = Mathf.Abs(box.center.x - rememberedX);
+                var nearer = best == null || along < bestAlong - tolerance;
+                var tied = best != null && Mathf.Abs(along - bestAlong) <= tolerance && off < bestOff;
+                if (!nearer && !tied) continue;
+                best = item;
+                bestAlong = along;
+                bestOff = off;
+            }
         }
         return best;
     }
@@ -285,7 +323,31 @@ public class PadNav {
         return null;
     }
 
+    private Focus enterCard(int chapter, int dx) {
+        var span = cardSpan * ((RectTransform)ring.parent).lossyScale.y;
+        Focus best = null;
+        var bestX = 0f;
+        var bestOff = 0f;
+        foreach (var item in items) {
+            if (!valid(item) || chapterOf(item) != chapter) continue;
+            var off = Mathf.Abs(centerY(item) - rememberedY);
+            if (off > span) continue;
+            var x = centerX(item);
+            var side = (x - bestX) * dx;
+            var take = best == null || side < -2f * tolerance || (side <= 2f * tolerance && off < bestOff - tolerance);
+            if (!take) continue;
+            best = item;
+            bestX = x;
+            bestOff = off;
+        }
+        return best;
+    }
+
     private Focus enter(int chapter, int dx) {
+        if (cards) {
+            var card = enterCard(chapter, dx);
+            if (card != null) return card;
+        }
         Focus best = null;
         var bestOff = 0f;
         var bestY = 0f;

@@ -103,6 +103,15 @@ public static class SettingsEntries {
         return toggle("Display randomizations", 0f, () => Rando.display.Value, value => Rando.display.Value = value);
     }
 
+    public static SettingsEntry help() {
+        return toggle("Help", 0f, () => Features.help.Value, value => Features.help.Value = value);
+    }
+
+    public static SettingsEntry flag(string label, bool initial) {
+        var state = initial;
+        return toggle(label, 0.4f, () => state, value => state = value);
+    }
+
     public static RandomRow[] randomizer() {
         var percents = new string[101];
         for (var i = 0; i < percents.Length; i++) {

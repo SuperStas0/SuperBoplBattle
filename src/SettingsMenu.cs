@@ -29,11 +29,18 @@ public class SettingsMenu : MonoBehaviour {
     private RectTransform buttonRect;
     private GameObject mainPage;
     private GameObject randomizerPage;
+    private GameObject presetsPage;
+    private BansPage bans;
+    private HelpPopup help;
+    private RectTransform mainArea;
     private GameObject back;
     private GameObject reset;
     private GameObject displayHolder;
     private TextMeshProUGUI titleText;
     private int page;
+    private int presetIndex;
+    private int lastMoves;
+    private bool pointerMode;
     private readonly List<System.Action> refreshers = new List<System.Action>();
     private readonly PadNav nav = new PadNav();
     private static bool comboLocked;
@@ -110,7 +117,20 @@ public class SettingsMenu : MonoBehaviour {
         else {
             nav.update();
             refresh();
+            updateHelp();
         }
+    }
+
+    private void updateHelp() {
+        var mouse = Mouse.current;
+        if (mouse != null && mouse.delta.ReadValue().sqrMagnitude > 0.5f) pointerMode = true;
+        if (nav.moves != lastMoves) {
+            lastMoves = nav.moves;
+            pointerMode = false;
+        }
+        var target = pointerMode && mouse != null ? nav.at(mouse.position.ReadValue()) : nav.focus;
+        help.update(target, Features.help.Value, pointerMode);
+        if (page == 2) bans.update(target);
     }
 
     private void LateUpdate() {
@@ -216,6 +236,7 @@ public class SettingsMenu : MonoBehaviour {
         content.offsetMin = new Vector2(40f, 72f);
         content.offsetMax = new Vector2(-40f, -120f);
         mainPage = content.gameObject;
+        mainArea = content;
         for (var i = 1; i < 3; i++) {
             var divider = UiKit.rect("Divider", content);
             divider.anchorMin = new Vector2(i / 3f, 0f);
@@ -224,17 +245,12 @@ public class SettingsMenu : MonoBehaviour {
             divider.offsetMax = new Vector2(2f, -8f);
             UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.45f));
         }
-        column(content, 0, "General", SettingsEntries.general());
-        column(content, 1, "Match", SettingsEntries.match());
-        var super = column(content, 2, "Super", SettingsEntries.super());
-        var randomizer = UiKit.button(super, "Randomizer", "Randomizer", 28f, () => showPage(1));
-        randomizer.anchorMin = new Vector2(0f, 0f);
-        randomizer.anchorMax = new Vector2(1f, 0f);
-        randomizer.pivot = new Vector2(0.5f, 0f);
-        randomizer.offsetMin = new Vector2(0f, 10f);
-        randomizer.offsetMax = new Vector2(0f, 66f);
-        UiKit.fit(randomizer.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
-        nav.addButton(randomizer, () => showPage(1));
+        column(content, 0, 3, "General", SettingsEntries.general());
+        column(content, 1, 3, "Match", SettingsEntries.match());
+        var super = column(content, 2, 3, "Super", SettingsEntries.super());
+        bottomButton(super, "Ability bans", "Ability bans page", 114f, () => showPage(2), () => Features.bans.Value);
+        bottomButton(super, "Randomizer", "Randomizer page", 62f, () => showPage(1), null);
+        bottomButton(super, "Presets", "Presets page", 10f, () => showPage(3), null);
 
         var other = UiKit.rect("Randomizer", inner);
         UiKit.stretch(other, Vector2.zero, Vector2.one);
@@ -246,13 +262,20 @@ public class SettingsMenu : MonoBehaviour {
             randomRow(other, cards[i], i / cardRows, (i % cardRows) * (cardHeight + cardGap));
         }
         propertyBand(other, cardRows * (cardHeight + cardGap) + 2f);
-        var resetRect = UiKit.button(inner, "Reset", "Reset", 28f, () => Rando.reset());
+        bans = new BansPage(inner, nav);
+        buildPresets(inner);
+        var resetAction = new System.Action(() => {
+            if (page == 0) Features.resetMatch();
+            else Rando.reset();
+        });
+        var resetRect = UiKit.button(inner, "Reset", "Reset", 28f, () => resetAction());
         resetRect.anchorMin = resetRect.anchorMax = resetRect.pivot = new Vector2(1f, 1f);
         resetRect.anchoredPosition = new Vector2(-96f, -24f);
         resetRect.sizeDelta = new Vector2(160f, 56f);
         UiKit.fit(resetRect.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
         reset = resetRect.gameObject;
-        nav.addButton(resetRect, () => Rando.reset());
+        nav.addButton(resetRect, resetAction, "Reset match", null, () => page == 0);
+        nav.addButton(resetRect, resetAction, "Reset randomizer", null, () => page == 1);
         var holder = UiKit.rect("Display", inner);
         holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0f, 1f);
         holder.anchoredPosition = new Vector2(104f, -30f);
@@ -269,7 +292,19 @@ public class SettingsMenu : MonoBehaviour {
         displayLabel.rectTransform.offsetMin = new Vector2(112f, 0f);
         UiKit.fit(displayLabel, 12f, 22f);
         displayHolder = holder.gameObject;
+        var helpHolder = UiKit.rect("Help", inner);
+        helpHolder.anchorMin = helpHolder.anchorMax = helpHolder.pivot = new Vector2(0.5f, 0f);
+        helpHolder.anchoredPosition = new Vector2(0f, 18f);
+        helpHolder.sizeDelta = new Vector2(220f, 44f);
+        var helpEntry = SettingsEntries.help();
+        refreshers.Add(Controls.build(switchAt(helpHolder, 0f), helpEntry));
+        nav.add(helpHolder, helpEntry, null);
+        var helpLabel = UiKit.label(helpHolder, "Help", 22f, Color.white, TextAlignmentOptions.MidlineLeft);
+        UiKit.stretch(helpLabel.rectTransform, Vector2.zero, Vector2.one);
+        helpLabel.rectTransform.offsetMin = new Vector2(112f, 0f);
+        UiKit.fit(helpLabel, 12f, 22f);
         nav.build(inner);
+        help = new HelpPopup((RectTransform)root.transform);
         showPage(0);
         panel.SetActive(false);
         blocker.SetActive(false);
@@ -296,9 +331,9 @@ public class SettingsMenu : MonoBehaviour {
         item.sizeDelta = size;
     }
 
-    private RectTransform column(RectTransform content, int index, string name, SettingsEntry[] items) {
+    private RectTransform column(RectTransform content, int index, int count, string name, SettingsEntry[] items) {
         var column = UiKit.rect(name, content);
-        UiKit.stretch(column, new Vector2(index / 3f, 0f), new Vector2((index + 1) / 3f, 1f));
+        UiKit.stretch(column, new Vector2(index / (float)count, 0f), new Vector2((index + 1f) / count, 1f));
         column.offsetMin = new Vector2(30f, 0f);
         column.offsetMax = new Vector2(-30f, 0f);
         var header = UiKit.label(column, name, 34f, UiKit.yellow, TextAlignmentOptions.Center);
@@ -319,6 +354,80 @@ public class SettingsMenu : MonoBehaviour {
             top += height + 14f;
         }
         return column;
+    }
+
+    private void bottomButton(RectTransform column, string label, string key, float bottom, System.Action action, System.Func<bool> enabled) {
+        var item = UiKit.button(column, label, label, 24f, () => action());
+        item.anchorMin = new Vector2(0f, 0f);
+        item.anchorMax = new Vector2(1f, 0f);
+        item.pivot = new Vector2(0.5f, 0f);
+        item.offsetMin = new Vector2(0f, bottom);
+        item.offsetMax = new Vector2(0f, bottom + 44f);
+        UiKit.fit(item.GetComponentInChildren<TextMeshProUGUI>(), 14f, 24f);
+        nav.addButton(item, action, key, null, enabled);
+        if (enabled != null) gate(item, enabled, UiKit.panelFill);
+    }
+
+    private void buildPresets(RectTransform inner) {
+        var area = UiKit.rect("Presets", inner);
+        UiKit.stretch(area, Vector2.zero, Vector2.one);
+        area.offsetMin = new Vector2(40f, 72f);
+        area.offsetMax = new Vector2(-40f, -120f);
+        presetsPage = area.gameObject;
+        var divider = UiKit.rect("Divider", area);
+        divider.anchorMin = new Vector2(0.5f, 0f);
+        divider.anchorMax = new Vector2(0.5f, 1f);
+        divider.offsetMin = new Vector2(-2f, 48f);
+        divider.offsetMax = new Vector2(2f, -8f);
+        UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.45f));
+        var saved = column(area, 0, 2, "Saved", new SettingsEntry[0]);
+        var names = new string[] { "Default (built-in)", "Chaos (built-in)", "Competitive (built-in)", "My preset" };
+        for (var i = 0; i < names.Length; i++) {
+            var index = i;
+            var item = UiKit.button(saved, names[i], names[i], 24f, () => presetIndex = index);
+            item.anchorMin = new Vector2(0f, 1f);
+            item.anchorMax = new Vector2(1f, 1f);
+            item.pivot = new Vector2(0.5f, 1f);
+            item.offsetMin = new Vector2(0f, -72f - i * 58f - 44f);
+            item.offsetMax = new Vector2(0f, -72f - i * 58f);
+            UiKit.fit(item.GetComponentInChildren<TextMeshProUGUI>(), 14f, 24f);
+            var button = item.GetComponent<Button>();
+            var shown = -1;
+            refreshers.Add(() => {
+                var value = presetIndex == index ? 1 : 0;
+                if (value == shown) return;
+                shown = value;
+                UiKit.tint(button, value == 1 ? UiKit.yellow : UiKit.pillFill);
+            });
+            nav.addButton(item, () => presetIndex = index, "Saved preset", null, null);
+        }
+        var contents = column(area, 1, 2, "Contents", new SettingsEntry[] {
+            SettingsEntries.flag("Include Match", true),
+            SettingsEntries.flag("Include Randomizer", true),
+            SettingsEntries.flag("Include Ability bans", true)
+        });
+        presetButton(contents, "Load", UiKit.green, 0, 0);
+        presetButton(contents, "Save", null, 1, 0);
+        presetButton(contents, "Rename", null, 0, 1);
+        presetButton(contents, "Delete", new Color(0.85f, 0.27f, 0.27f, 1f), 1, 1);
+        var note = UiKit.label(area, "Presets are not functional yet.", 28f, UiKit.yellow, TextAlignmentOptions.Center);
+        note.rectTransform.anchorMin = new Vector2(0f, 0f);
+        note.rectTransform.anchorMax = new Vector2(1f, 0f);
+        note.rectTransform.pivot = new Vector2(0.5f, 0f);
+        note.rectTransform.offsetMin = new Vector2(0f, 4f);
+        note.rectTransform.offsetMax = new Vector2(0f, 44f);
+    }
+
+    private void presetButton(RectTransform column, string label, Color? color, int across, int down) {
+        var item = color.HasValue ? UiKit.colorButton(column, label, label, 26f, color.Value, () => { }) : UiKit.button(column, label, label, 26f, () => { });
+        var top = 284f + down * 66f;
+        item.anchorMin = new Vector2(across * 0.5f, 1f);
+        item.anchorMax = new Vector2(across * 0.5f + 0.5f, 1f);
+        item.pivot = new Vector2(0.5f, 1f);
+        item.offsetMin = new Vector2(across == 0 ? 0f : 7f, -top - 52f);
+        item.offsetMax = new Vector2(across == 0 ? -7f : 0f, -top);
+        UiKit.fit(item.GetComponentInChildren<TextMeshProUGUI>(), 14f, 26f);
+        nav.addButton(item, () => { }, label + " preset", null, null);
     }
 
     private void row(RectTransform column, SettingsEntry entry, float top, float height) {
@@ -511,6 +620,7 @@ public class SettingsMenu : MonoBehaviour {
         if (panel == null || open == value) return;
         open = value;
         nav.clear();
+        help.hide();
         panel.SetActive(value);
         blocker.SetActive(value);
         if (value) {
@@ -530,14 +640,21 @@ public class SettingsMenu : MonoBehaviour {
 
     private void showPage(int index) {
         page = index;
-        nav.chapters = index == 0 ? 3 : 2;
+        nav.chapters = index == 0 ? 3 : index == 2 ? 1 : 2;
+        nav.cards = index == 1;
+        nav.loose = index == 2;
+        nav.area = index == 0 ? mainArea : null;
         nav.reset();
+        help.hide();
         mainPage.SetActive(index == 0);
         randomizerPage.SetActive(index == 1);
+        bans.setActive(index == 2);
+        presetsPage.SetActive(index == 3);
         back.SetActive(index != 0);
-        reset.SetActive(index == 1);
+        reset.SetActive(index <= 1);
         displayHolder.SetActive(index == 1);
-        titleText.text = index == 0 ? "SuperBoplBattle" : "Randomizer";
+        titleText.text = index == 0 ? "SuperBoplBattle" : index == 1 ? "Randomizer" : index == 2 ? "Ability bans" : "Presets";
+        if (index == 2) bans.update(null);
         refresh();
     }
 

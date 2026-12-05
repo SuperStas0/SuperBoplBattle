@@ -4,10 +4,12 @@ using BepInEx.Configuration;
 namespace SuperBoplBattle;
 
 public static class BannedAbilities {
-    private const int firstBannable = 2;
+    public const int firstBannable = 2;
 
     private static HashSet<string> names = new HashSet<string>();
     private static ConfigEntry<string> entry;
+
+    public static NamedSpriteList known;
 
     public static void init(ConfigFile config) {
         entry = config.Bind("Abilities", "Banned", "", "Banned ability names, comma separated. Changed in game with right click in the ability grid.");
@@ -16,6 +18,13 @@ public static class BannedAbilities {
             var name = part.Trim();
             if (name.Length > 0) names.Add(name);
         }
+    }
+
+    public static NamedSpriteList icons() {
+        if (known != null && known.sprites.Count > firstBannable) return known;
+        var manager = SteamManager.instance;
+        if (manager != null && manager.abilityIcons != null && manager.abilityIcons.sprites.Count > firstBannable) return manager.abilityIcons;
+        return null;
     }
 
     public static bool contains(string name) {
