@@ -94,6 +94,8 @@ public static class SettingsEntries {
             gated(choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1), () => !Rando.amountOn.Value),
             gated(toggle("Hide abilities", 0.7f, () => Features.hideAbilities.Value, value => Features.hideAbilities.Value = value), () => !Rando.hideOn.Value),
             toggle("Guarantee offensive weapon", 0.7f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value),
+            toggle("Natural ability spawning", 0.7f, () => Features.naturalSpawns.Value, value => Features.naturalSpawns.Value = value),
+            toggle("Random mirroring", 0.7f, () => Features.randomMirror.Value, value => Features.randomMirror.Value = value),
             gated(suddenDeath(), () => !Rando.suddenOn.Value),
             gated(cooldown(), () => !Rando.cooldownOn.Value),
             gated(castTime(), () => !Rando.castOn.Value),
@@ -288,7 +290,8 @@ public static class SettingsEntries {
             toggle("Sudden death timer", 0.68f, () => Features.suddenTimer.Value, value => Features.suddenTimer.Value = value),
             toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value),
             toggle("Auto continue", 0.68f, () => Features.autoContinue.Value, value => Features.autoContinue.Value = value),
-            toggle("Player memory", 0.68f, () => Features.playerMemory.Value, value => Features.playerMemory.Value = value)
+            toggle("Player memory", 0.68f, () => Features.playerMemory.Value, value => Features.playerMemory.Value = value),
+            toggle("8-directional keyboard aiming", 0.68f, () => Features.keyboardAim.Value, value => Features.keyboardAim.Value = value)
         };
     }
 

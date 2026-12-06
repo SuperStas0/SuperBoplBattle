@@ -47,6 +47,9 @@ public static class Help {
         add("Sudden death timer", "Adds a visual sudden death timer", "timer.png");
         add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", "swap.png", 500f);
         add("Auto continue", "Automatically advances the score screen", null);
+        add("8-directional keyboard aiming", "Movement keys pressed while aiming snap the aim to 8 directions, like on a gamepad", null);
+        add("Natural ability spawning", "Abilities drop from the sky during a match", null);
+        add("Random mirroring", "Random ability slots in the same position get the same ability for every player", null);
         add("Player memory", "Remembers the color, team and loadout of each controller and keyboard", null);
         add("Randomizer Sudden death timer", "Randomizes the time before sudden death every round", null);
         add("Randomizer Cooldown", "Randomizes the cooldown multiplier every round", null);

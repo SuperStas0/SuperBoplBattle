@@ -259,9 +259,9 @@ public class SettingsMenu : MonoBehaviour {
             divider.offsetMax = new Vector2(2f, -8f);
             UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.45f));
         }
-        generalColumn = column(content, 0, 3, "General", SettingsEntries.general(), 14f);
-        column(content, 1, 3, "Match", SettingsEntries.match(), 6f);
-        var super = column(content, 2, 3, "Super", SettingsEntries.super(), 14f);
+        generalColumn = column(content, 0, 3, "General", SettingsEntries.general(), 14f, 44f, 80f);
+        column(content, 1, 3, "Match", SettingsEntries.match(), 4f, 40f, 70f);
+        var super = column(content, 2, 3, "Super", SettingsEntries.super(), 8f, 44f, 80f);
         bottomButton(super, "Ability bans", "Ability bans page", 62f, () => showPage(2), () => Features.bans.Value, "Disabled by the Ability bans switch");
         bottomButton(super, "Randomizer", "Randomizer page", 10f, () => showPage(1), null, null);
 
@@ -350,7 +350,7 @@ public class SettingsMenu : MonoBehaviour {
         item.sizeDelta = size;
     }
 
-    private RectTransform column(RectTransform content, int index, int count, string name, SettingsEntry[] items, float gap) {
+    private RectTransform column(RectTransform content, int index, int count, string name, SettingsEntry[] items, float gap, float narrowHeight, float wideHeight) {
         var column = UiKit.rect(name, content);
         UiKit.stretch(column, new Vector2(index / (float)count, 0f), new Vector2((index + 1f) / count, 1f));
         column.offsetMin = new Vector2(30f, 0f);
@@ -372,7 +372,7 @@ public class SettingsMenu : MonoBehaviour {
         UiKit.fill(accent, new Color(UiKit.yellow.r, UiKit.yellow.g, UiKit.yellow.b, 0.8f), 2);
         var top = 72f;
         foreach (var item in items) {
-            var height = item.wide ? 80f : 44f;
+            var height = item.wide ? wideHeight : narrowHeight;
             row(column, item, top, height);
             top += height + gap;
         }

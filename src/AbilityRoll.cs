@@ -28,6 +28,11 @@ public static class AbilityRoll {
         return list.sprites[candidates[Updater.RandomInt(0, candidates.Count)]];
     }
 
+    public static NamedSprite pick(NamedSpriteList list, System.Random source) {
+        var candidates = rollable(list, list.sprites.Count, null);
+        return list.sprites[candidates[source.Next(candidates.Count)]];
+    }
+
     public static NamedSprite? pickOffensive(NamedSpriteList full, NamedSpriteList demo) {
         var list = SteamManager.instance != null && SteamManager.instance.dlc.HasDLC() ? full : demo;
         var candidates = new List<int>();

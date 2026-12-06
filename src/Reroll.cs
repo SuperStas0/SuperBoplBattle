@@ -56,7 +56,8 @@ public static class Reroll {
         var current = slime.abilities[index];
         if (current == null || SteamManager.instance == null) return;
         var list = SteamManager.instance.abilityIcons;
-        var picked = AbilityRoll.pick(list, list, spriteOf(list, current));
+        var excluded = spriteOf(list, current);
+        var picked = Mirror.active ? Mirror.pick(slime.playerNumber, index, list, excluded) : AbilityRoll.pick(list, list, excluded);
         if (picked.associatedGameObject == null) return;
         var item = FixTransform.InstantiateFixed(picked.associatedGameObject, Vec2.zero);
         var ability = item.GetComponent<AbilityMonoBehaviour>();

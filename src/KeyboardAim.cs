@@ -1,0 +1,68 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using BoplFixedMath;
+using HarmonyLib;
+using UnityEngine;
+
+namespace SuperBoplBattle;
+
+public static class KeyboardAim {
+    private class State {
+        public bool keys;
+        public int held;
+        public Vector2 mouse;
+        public Vector2 direction = Vector2.right;
+    }
+
+    private const float mouseMoved = 0.25f;
+
+    private static readonly ConditionalWeakTable<InputUpdater, State> states = new ConditionalWeakTable<InputUpdater, State>();
+    private static readonly AccessTools.FieldRef<InputUpdater, Vector2> mousePos = AccessTools.FieldRefAccess<InputUpdater, Vector2>("mousePos");
+    private static readonly AccessTools.FieldRef<InputUpdater, Player> linkedPlayer = AccessTools.FieldRefAccess<InputUpdater, Player>("linkedPlayer");
+    private static readonly MethodInfo angleByte = AccessTools.Method(AccessTools.Inner(typeof(Player), "InputProfile"), "JoyStickAngleByteFromVector");
+
+    public static InputUpdater updating;
+
+    public static void apply(InputUpdater updater, bool ability0, bool ability1, bool ability2, bool up, bool left, bool down, bool right, ref byte angle) {
+        var player = linkedPlayer(updater);
+        if (!Features.keyboardAim.Value || !Round.local || player == null || !player.UsesKeyboardAndMouse) return;
+        var state = states.GetOrCreateValue(updater);
+        var mouse = mousePos(updater);
+        var moved = (mouse - state.mouse).sqrMagnitude > mouseMoved;
+        state.mouse = mouse;
+        var mask = (up ? 1 : 0) | (left ? 2 : 0) | (down ? 4 : 0) | (right ? 8 : 0);
+        var anyKey = mask != 0;
+        var anyAbility = ability0 || ability1 || ability2;
+        var pressed = (mask & ~state.held) != 0;
+        state.held = mask;
+        if (pressed && anyAbility) state.keys = true;
+        if (state.keys && !anyKey && (moved || !anyAbility)) state.keys = false;
+        if (!state.keys) return;
+        var x = (right ? 1f : 0f) - (left ? 1f : 0f);
+        var y = (up ? 1f : 0f) - (down ? 1f : 0f);
+        if (x != 0f || y != 0f) state.direction = new Vector2(x, y).normalized;
+        angle = (byte)angleByte.Invoke(null, new object[] { (Vec2)state.direction });
+    }
+}
+
+[HarmonyPatch(typeof(InputUpdater), "Update")]
+public static class KeyboardAimUpdatePatch {
+    [HarmonyPrefix]
+    private static void prefix(InputUpdater __instance) {
+        KeyboardAim.updating = __instance;
+    }
+
+    [HarmonyFinalizer]
+    private static void finalizer() {
+        KeyboardAim.updating = null;
+    }
+}
+
+[HarmonyPatch(typeof(Player), nameof(Player.ForceSetInputProfile))]
+public static class KeyboardAimProfilePatch {
+    [HarmonyPrefix]
+    private static void prefix(bool __3, bool __4, bool __5, ref byte __6, bool __7, bool __8, bool __9, bool __10) {
+        if (KeyboardAim.updating == null) return;
+        KeyboardAim.apply(KeyboardAim.updating, __3, __4, __5, __7, __8, __9, __10, ref __6);
+    }
+}

@@ -12,6 +12,9 @@ public static class Features {
     public static ConfigEntry<bool> preventSwap;
     public static ConfigEntry<bool> autoContinue;
     public static ConfigEntry<bool> playerMemory;
+    public static ConfigEntry<bool> keyboardAim;
+    public static ConfigEntry<bool> naturalSpawns;
+    public static ConfigEntry<bool> randomMirror;
     public static ConfigEntry<bool> help;
     public static ConfigEntry<bool> hideAbilities;
     public static ConfigEntry<bool> guaranteeOffense;
@@ -30,10 +33,13 @@ public static class Features {
         suddenTimer = config.Bind("Features", "SuddenDeathTimer", true, "Shows the time left before sudden death at the top of the screen during a match. It turns red for the last 10 seconds and fades out after sudden death starts.");
         autoContinue = config.Bind("Features", "AutoContinue", false, "Local games: the score screen continues to the next level as soon as players can use it. It waits while the settings or the leave menu are open.");
         playerMemory = config.Bind("Features", "PlayerMemory", true, "Local games: remembers the color, team and loadout of every input device on match start and applies them when the device joins character select. The loadout is not applied while Auto random is on.");
+        keyboardAim = config.Bind("Features", "KeyboardEightDirectionAim", true, "Local games: pressing movement keys while holding an ability button aims in one of 8 directions, like a gamepad. Moving the mouse with no movement key held aims at the cursor again.");
         help = config.Bind("Features", "HelpPopups", true, "Settings menu: shows a popup with an explanation next to the hovered or selected setting.");
         preventSwap = config.Bind("Match", "PreventAbilitySwap", false, "Local games: removes the option to edit the ability loadout when dead and on the score screen.");
         hideAbilities = config.Bind("Match", "HideAbilities", false, "Shows the random ability icon above players instead of their abilities. Cooldown display and fading still work.");
         guaranteeOffense = config.Bind("Match", "GuaranteeOffensiveWeapon", false, "Local games: if a player starts with at least one random slot and none of the starting abilities is offensive, the last random slot is rerolled until it is offensive. Uses the game's offensive ability flag. Banned abilities are not rolled.");
+        naturalSpawns = config.Bind("Match", "NaturalAbilitySpawning", true, "Local games: abilities drop from the sky during a match. Off removes them.");
+        randomMirror = config.Bind("Match", "RandomMirroring", false, "Local games: random ability slots are rolled once per slot position at round start, so every player with a random slot in that position gets the same ability. Randomize abilities after use rolls from a shared seed, so mirrored players get the same abilities after use.");
         holeUses = config.Bind("Match", "BlackHoleUses", 1, new ConfigDescription("Local games: black hole casts per round. 6 is unlimited.", new AcceptableValueRange<int>(1, 6)));
         holeScale = config.Bind("Match", "BlackHoleScale", 0, new ConfigDescription("Local games: initial black hole size in growth ray steps. 0 is the smallest black hole, -1 the smallest white hole.", new AcceptableValueRange<int>(-5, 5)));
         cooldownTenths = config.Bind("Match", "AbilityCooldownTenths", 10, new ConfigDescription("Cooldown multiplier in tenths in local games. 10 is 1x, 0 is no cooldown.", new AcceptableValueRange<int>(0, 20)));
@@ -42,7 +48,7 @@ public static class Features {
     }
 
     public static ConfigEntryBase[] matchEntries() {
-        return new ConfigEntryBase[] { hideAbilities, guaranteeOffense, holeUses, holeScale, cooldownTenths, castTenths, playerScale, SuddenDeath.timeEntry };
+        return new ConfigEntryBase[] { hideAbilities, guaranteeOffense, naturalSpawns, randomMirror, holeUses, holeScale, cooldownTenths, castTenths, playerScale, SuddenDeath.timeEntry };
     }
 
     public static void resetMatch() {
