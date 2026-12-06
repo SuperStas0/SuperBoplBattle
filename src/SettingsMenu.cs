@@ -336,8 +336,12 @@ public class SettingsMenu : MonoBehaviour {
         buttonRect = UiKit.rect("Button", root.transform);
         buttonRect.anchorMin = buttonRect.anchorMax = buttonRect.pivot = new Vector2(1f, 1f);
         buttonRect.anchoredPosition = new Vector2(-24f, -24f);
-        buttonRect.sizeDelta = new Vector2(64f, 64f);
-        var icon = buttonRect.gameObject.AddComponent<RawImage>();
+        buttonRect.sizeDelta = new Vector2(160f, 160f);
+        UiKit.fill(buttonRect, Color.white, 36);
+        buttonRect.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+        var iconRect = UiKit.rect("Icon", buttonRect);
+        UiKit.stretch(iconRect, Vector2.zero, Vector2.one);
+        var icon = iconRect.gameObject.AddComponent<RawImage>();
         icon.texture = loadIcon();
         var button = buttonRect.gameObject.AddComponent<Button>();
         button.targetGraphic = icon;
