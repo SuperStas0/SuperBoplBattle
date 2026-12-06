@@ -167,6 +167,8 @@ public class HelpPopup {
         top(title.rectTransform, 14f, 34f);
         reason = UiKit.label(fill.transform, "", 18f, reasonColor, TextAlignmentOptions.TopLeft);
         top(reason.rectTransform, 14f + 34f + 2f, 24f);
+        reason.outlineWidth = 0.25f;
+        reason.outlineColor = new Color32(40, 0, 0, 255);
         body = UiKit.label(fill.transform, "", 22f, Color.white, TextAlignmentOptions.TopLeft);
         body.enableWordWrapping = true;
         var frame = UiKit.rect("Picture", fill.transform);
