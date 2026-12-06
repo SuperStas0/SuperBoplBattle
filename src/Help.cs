@@ -23,7 +23,7 @@ public static class Help {
         add("Match", "Gameplay match settings", null);
         add("Super", "Mod settings", null);
         add("Abilities", "Number of abilities you start with and their maximum amount", null);
-        add("Hide abilities", "Masks the ability icons of players with a question mark", null);
+        add("Hide abilities", "Masks the ability icons of players with a question mark", "hide.png");
         add("Guarantee offensive weapon", "Guarantees every player at least 1 offensive ability at the start of a round", null);
         add("Sudden death", "Time before sudden death", null);
         add("Cooldown multiplier", "Multiplies the cooldowns of abilities", null);
@@ -31,16 +31,17 @@ public static class Help {
         add("Black hole uses", "Number of times a black hole can be used before it becomes inactive", null);
         add("Black hole initial scale", "Initial scale of a black hole when it is cast, in ray hits. -1 and below make a white hole", null);
         add("Player scale", "Initial scale of players at the start of a round, in ray hits", null);
+        add("Display randomizations", "Displays randomized values on round start", "display.png");
         add("Help", "Shows help popups for all settings on hover", null);
         add("Presets", "Opens the settings presets menu", null);
         add("Reset match", "Resets match settings to default values", null);
         add("Reset randomizer", "Resets settings to default values", null);
         add("Ability bans page", "Opens the ability bans page", null);
         add("Randomizer page", "Opens the randomizer page", null);
-        add("Ability bans", "Enables the ability bans feature", "bans.png");
+        add("Ability bans", "Enables the ability bans feature, which prevents banned abilities from appearing", "bans.png");
         add("Auto random", "Joined characters get the random ability in every slot", "random.png");
         add("Overwrite settings menu", "Redirects the \"Settings\" option of the main menu to this menu", null);
-        add("Overwrite pause menu", "Replaces the in-game pause menu with an extended custom one", null);
+        add("Overwrite pause menu", "Replaces the in-game pause menu with an extended custom one", "pause.png");
         add("Fix held leave button", "Prevents held-over inputs from exiting the match", null);
         add("Sudden death timer", "Adds a visual sudden death timer", "timer.png");
         add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", null);
@@ -90,7 +91,8 @@ public class HelpPopup {
     private const float pad = 20f;
     private const float fadeSeconds = 0.15f;
     private const float dwellSeconds = 0.3f;
-    private const float maxPicture = 300f;
+    private const float maxPictureWidth = 812f;
+    private const float maxPictureHeight = 525f;
 
     private readonly RectTransform root;
     private readonly RectTransform box;
@@ -103,6 +105,7 @@ public class HelpPopup {
     private Focus shown;
     private float hovered;
     private float alpha;
+    private float boxWidth = width;
 
     public HelpPopup(RectTransform parent) {
         root = parent;
@@ -161,18 +164,19 @@ public class HelpPopup {
 
     private void show(Focus target) {
         var entry = Help.find(target.key);
-        var inner = width - 2f * pad - 8f;
+        var image = Help.texture(entry.image);
+        var scale = image == null ? 0f : Mathf.Min(maxPictureWidth / image.width, maxPictureHeight / image.height);
+        var pictureWidth = image == null ? 0f : image.width * scale;
+        var pictureHeight = image == null ? 0f : image.height * scale;
+        boxWidth = Mathf.Max(width, pictureWidth + 2f * pad + 8f);
+        var inner = boxWidth - 2f * pad - 8f;
         title.text = target.title ?? target.key;
         body.text = entry.text;
         var bodyHeight = body.GetPreferredValues(entry.text, inner, 0f).y;
         top(body.rectTransform, 14f + 34f + 6f, bodyHeight);
         var height = 14f + 34f + 6f + bodyHeight + pad;
-        var image = Help.texture(entry.image);
         picture.gameObject.SetActive(image != null);
         if (image != null) {
-            var scale = Mathf.Min(inner / image.width, maxPicture / image.height);
-            var pictureWidth = image.width * scale;
-            var pictureHeight = image.height * scale;
             picture.texture = image;
             var frame = picture.rectTransform;
             frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(0.5f, 1f);
@@ -180,7 +184,7 @@ public class HelpPopup {
             frame.sizeDelta = new Vector2(pictureWidth, pictureHeight);
             height += 12f + pictureHeight;
         }
-        box.sizeDelta = new Vector2(width, height);
+        box.sizeDelta = new Vector2(boxWidth, height);
         place(target, height);
     }
 
@@ -190,7 +194,7 @@ public class HelpPopup {
         var low = root.InverseTransformPoint(corners[0]);
         var high = root.InverseTransformPoint(corners[2]);
         var bounds = root.rect;
-        var half = width * 0.5f;
+        var half = boxWidth * 0.5f;
         var x = high.x + gap + half;
         if (x + half > bounds.xMax - margin) x = low.x - gap - half;
         x = Mathf.Clamp(x, bounds.xMin + margin + half, bounds.xMax - margin - half);

@@ -15,6 +15,7 @@ public class BansPage {
     private const string hint = "Click or press A to ban or unban";
 
     private static readonly Color bannedBorder = new Color(0.85f, 0.27f, 0.27f, 1f);
+    private static readonly Color bannedText = new Color(1f, 0.45f, 0.42f, 1f);
     private static readonly Color bannedIcon = new Color(0.45f, 0.45f, 0.45f, 0.6f);
 
     private class Tile {
@@ -146,7 +147,12 @@ public class BansPage {
             tile.icon.color = state == 1 ? bannedIcon : Color.white;
         }
         var text = hint;
-        if (target != null && target.caption != null) text = BannedAbilities.contains(target.caption) ? target.caption + " (banned)" : target.caption;
+        var banned = false;
+        if (target != null && target.caption != null) {
+            text = target.caption;
+            banned = BannedAbilities.contains(target.caption);
+        }
+        caption.color = banned ? bannedText : Color.white;
         if (text == shownCaption) return;
         shownCaption = text;
         caption.text = text;
