@@ -36,9 +36,7 @@ public static class SuddenTimer {
         }
         var passed = (float)Updater.SimTimeSinceLevelLoaded;
         var remaining = limit - passed;
-        if (root == null) {
-            if (remaining <= -holdSeconds - fadeSeconds || !build(remaining, passed)) return;
-        }
+        if (root == null && (remaining <= -holdSeconds - fadeSeconds || !build(remaining, passed))) return;
         if (remaining > 0f) {
             if (countUp) showUp(passed - startTime);
             else show(remaining);

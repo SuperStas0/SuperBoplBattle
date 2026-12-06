@@ -91,6 +91,6 @@ The game folder defaults to `C:\Program Files (x86)\Steam\steamapps\common\Bopl 
 
 Build output: `bin\Release\netstandard2.1\SuperBoplBattle.dll`
 
-# Credit
+# License
 - [MIT](LICENSE.md)
-- Disable Abilities Mod by Tobias Hofinger (MIT)
+- Idea from Disable Abilities Mod by Tobias Hofinger, no code taken

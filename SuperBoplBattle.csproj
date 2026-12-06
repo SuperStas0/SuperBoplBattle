@@ -5,7 +5,7 @@
         <LangVersion>10.0</LangVersion>
         <AssemblyName>SuperBoplBattle</AssemblyName>
         <RootNamespace>SuperBoplBattle</RootNamespace>
-        <Version>1.13.0</Version>
+        <Version>1.13.1</Version>
         <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>disable</Nullable>
         <DebugType>none</DebugType>
@@ -81,5 +81,16 @@
         <EmbeddedResource Include="assets\icon.png" LogicalName="icon.png" />
         <EmbeddedResource Include="assets\help\*" LogicalName="help/%(Filename)%(Extension)" />
     </ItemGroup>
+
+    <Target Name="WriteVersion" BeforeTargets="CoreCompile">
+        <PropertyGroup>
+            <VersionFile>$(IntermediateOutputPath)Version.g.cs</VersionFile>
+        </PropertyGroup>
+        <WriteLinesToFile File="$(VersionFile)" Lines="namespace SuperBoplBattle%3B;public partial class Plugin { public const string version = &quot;$(Version)&quot;%3B }" Overwrite="true" WriteOnlyWhenDifferent="true" />
+        <ItemGroup>
+            <Compile Include="$(VersionFile)" />
+            <FileWrites Include="$(VersionFile)" />
+        </ItemGroup>
+    </Target>
 
 </Project>

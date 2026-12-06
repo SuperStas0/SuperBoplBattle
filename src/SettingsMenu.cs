@@ -97,9 +97,7 @@ public class SettingsMenu : MonoBehaviour {
             setOpen(false);
             return;
         }
-        if (EventSystem.current == null && ownEvents == null) {
-            ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
-        }
+        if (EventSystem.current == null && ownEvents == null) ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
         var tab = (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) || combo;
         if (!open) {
             if (tab && closedFrame != Time.frameCount) setOpen(true);

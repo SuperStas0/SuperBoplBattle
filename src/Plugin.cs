@@ -7,10 +7,9 @@ using UnityEngine;
 namespace SuperBoplBattle;
 
 [BepInPlugin(Plugin.guid, Plugin.pluginName, Plugin.version)]
-public class Plugin : BaseUnityPlugin {
+public partial class Plugin : BaseUnityPlugin {
     public const string guid = "com.superstas0.superboplbattle";
     public const string pluginName = "SuperBoplBattle";
-    public const string version = "1.13.0";
 
     public static ManualLogSource log;
     public static ConfigFile config;
