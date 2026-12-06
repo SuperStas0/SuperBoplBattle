@@ -10,6 +10,7 @@ namespace SuperBoplBattle;
 public class HelpEntry {
     public string text;
     public string image;
+    public float width;
 }
 
 public static class Help {
@@ -23,7 +24,7 @@ public static class Help {
         add("Match", "Gameplay match settings", null);
         add("Super", "Mod settings", null);
         add("Abilities", "Number of abilities you start with and their maximum amount", null);
-        add("Hide abilities", "Masks the ability icons of players with a question mark", "hide.png");
+        add("Hide abilities", "Masks the ability icons of players with a question mark", "hide.png", 300f);
         add("Guarantee offensive weapon", "Guarantees every player at least 1 offensive ability at the start of a round", null);
         add("Sudden death", "Time before sudden death", null);
         add("Cooldown multiplier", "Multiplies the cooldowns of abilities", null);
@@ -31,7 +32,7 @@ public static class Help {
         add("Black hole uses", "Number of times a black hole can be used before it becomes inactive", null);
         add("Black hole initial scale", "Initial scale of a black hole when it is cast, in ray hits. -1 and below make a white hole", null);
         add("Player scale", "Initial scale of players at the start of a round, in ray hits", null);
-        add("Display randomizations", "Displays randomized values on round start", "display.png");
+        add("Display randomizations", "Displays randomized values on round start", "display.png", 480f);
         add("Help", "Shows help popups for all settings on hover", null);
         add("Presets", "Opens the settings presets menu", null);
         add("Reset match", "Resets match settings to default values", null);
@@ -49,9 +50,14 @@ public static class Help {
     }
 
     private static void add(string key, string text, string image) {
+        add(key, text, image, 0f);
+    }
+
+    private static void add(string key, string text, string image, float width) {
         var entry = new HelpEntry();
         entry.text = text;
         entry.image = image;
+        entry.width = width;
         entries[key] = entry;
     }
 
@@ -166,6 +172,7 @@ public class HelpPopup {
         var entry = Help.find(target.key);
         var image = Help.texture(entry.image);
         var scale = image == null ? 0f : Mathf.Min(maxPictureWidth / image.width, maxPictureHeight / image.height);
+        if (image != null && entry.width > 0f) scale = Mathf.Min(scale, entry.width / image.width);
         var pictureWidth = image == null ? 0f : image.width * scale;
         var pictureHeight = image == null ? 0f : image.height * scale;
         boxWidth = Mathf.Max(width, pictureWidth + 2f * pad + 8f);
