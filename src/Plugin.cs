@@ -22,6 +22,7 @@ public partial class Plugin : BaseUnityPlugin {
         Rando.init(Config);
         SuddenDeath.init(Config);
         Presets.init(Config);
+        PlayerMemory.init(Config);
         new Harmony(guid).PatchAll();
         var menu = new GameObject("SuperBoplBattleMenu");
         menu.hideFlags = HideFlags.HideAndDontSave;

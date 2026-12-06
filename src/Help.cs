@@ -47,6 +47,7 @@ public static class Help {
         add("Sudden death timer", "Adds a visual sudden death timer", "timer.png");
         add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", "swap.png", 500f);
         add("Auto continue", "Automatically advances the score screen", null);
+        add("Player memory", "Remembers the color, team and loadout of each controller and keyboard", null);
         add("Randomizer Sudden death timer", "Randomizes the time before sudden death every round", null);
         add("Randomizer Cooldown", "Randomizes the cooldown multiplier every round", null);
         add("Randomizer Abilities amount", "Randomizes the number of abilities every round", null);
