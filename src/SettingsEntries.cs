@@ -95,7 +95,8 @@ public static class SettingsEntries {
             gated(cooldown(), () => !Rando.cooldownOn.Value),
             gated(castTime(), () => !Rando.castOn.Value),
             gated(holeUses(), () => !Rando.usesOn.Value),
-            gated(holeScale(), () => !Rando.scaleOn.Value)
+            gated(holeScale(), () => !Rando.scaleOn.Value),
+            gated(playerScale(), () => !Rando.playerScaleOn.Value)
         };
     }
 
@@ -155,7 +156,10 @@ public static class SettingsEntries {
             multiplierRow("Jump height", Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
             multiplierRow("Cast time", Rando.castOn, Rando.castMin, Rando.castMax),
             multiplierRow("Projectile scale", Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
-            multiplierRow("Projectile speed", Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax)
+            multiplierRow("Projectile speed", Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax),
+            row("Player scale", Rando.playerScaleOn, new SettingsEntry[] {
+                rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, -20)
+            }, toggle("Unique scales", 0f, () => Rando.playerScaleUnique.Value, value => Rando.playerScaleUnique.Value = value), null)
         };
     }
 
@@ -205,6 +209,16 @@ public static class SettingsEntries {
         return names;
     }
 
+    private static string[] playerScaleNames() {
+        var names = new string[41];
+        for (var i = 0; i < names.Length; i++) {
+            var tenths = i - 20;
+            var text = Mathf.Abs(tenths) / 10 + "." + Mathf.Abs(tenths) % 10;
+            names[i] = tenths == 0 ? "0" : tenths > 0 ? "+" + text : "-" + text;
+        }
+        return names;
+    }
+
     private static void inline(SettingsEntry entry) {
         entry.inline = true;
         entry.arrow = 38f;
@@ -243,6 +257,10 @@ public static class SettingsEntries {
 
     private static SettingsEntry holeScale() {
         return track("Black hole initial scale", scaleNames(), 5, () => Features.holeScale.Value + 5, index => Features.holeScale.Value = index - 5);
+    }
+
+    private static SettingsEntry playerScale() {
+        return track("Player scale", playerScaleNames(), 20, () => Features.playerScale.Value + 20, index => Features.playerScale.Value = index - 20);
     }
 
     public static SettingsEntry[] super() {

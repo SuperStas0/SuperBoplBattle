@@ -1,0 +1,49 @@
+using BoplFixedMath;
+using HarmonyLib;
+using UnityEngine;
+
+namespace SuperBoplBattle;
+
+[HarmonyPatch(typeof(GameSessionHandler), "SpawnPlayers")]
+public static class PlayerScale {
+    private static Fix growHit = Fix.Zero;
+    private static Fix shrinkHit = Fix.Zero;
+    private static bool found;
+    private static int attempts;
+
+    private static Fix hit(ScaleChanger changer) {
+        var duration = Tools.Duration(changer.scaleAnimation);
+        var step = Updater.standardFixedDeltaTime;
+        if (step <= Fix.Zero) return Fix.Zero;
+        var total = Fix.Zero;
+        for (var time = Fix.Zero; time <= duration; time += step) {
+            total += changer.scaleAnimation.Evaluate(time) * changer.PlayerMultiplier;
+        }
+        return total;
+    }
+
+    private static void look() {
+        attempts++;
+        foreach (var ray in Resources.FindObjectsOfTypeAll<ShootScaleChange>()) {
+            var changer = ray.ScaleChangerPrefab;
+            if (changer == null || changer.scaleAnimation == null) continue;
+            var change = hit(changer);
+            if (change > Fix.Zero) growHit = change;
+            else if (change < Fix.Zero) shrinkHit = change;
+        }
+        found = growHit > Fix.Zero && shrinkHit < Fix.Zero;
+        if (found || attempts >= 3) Plugin.log.LogInfo("Player ray hits: grow " + (float)growHit + ", shrink " + (float)shrinkHit);
+    }
+
+    [HarmonyPostfix]
+    private static void postfix() {
+        if (!Round.local) return;
+        foreach (var player in PlayerHandler.Get().PlayerList()) {
+            var tenths = Round.playerScale(player.Id);
+            if (tenths == 0) continue;
+            if (!found && attempts < 3) look();
+            var change = tenths > 0 ? growHit : shrinkHit;
+            player.Scale = Fix.One + change * (Fix)(long)Mathf.Abs(tenths) / (Fix)10L;
+        }
+    }
+}

@@ -29,17 +29,18 @@ public static class RandomAmountSpawn {
         if (count <= 0) return;
         var list = __instance.PlayerPrefab.abilityIcons;
         var index = JoinRandomizer.indexIn(list);
-        if (index < 0) return;
-        var entry = list.sprites[index];
         __state = new List<Saved>();
         foreach (var player in PlayerHandler.Get().PlayerList()) {
-            while (player.Abilities.Count < count) {
-                player.Abilities.Add(entry.associatedGameObject);
+            if (index >= 0) {
+                var entry = list.sprites[index];
+                while (player.Abilities.Count < count) {
+                    player.Abilities.Add(entry.associatedGameObject);
+                }
+                while (player.AbilityIcons.Count < count) {
+                    player.AbilityIcons.Add(entry.sprite);
+                }
             }
-            while (player.AbilityIcons.Count < count) {
-                player.AbilityIcons.Add(entry.sprite);
-            }
-            if (player.Abilities.Count == count) continue;
+            if (player.Abilities.Count <= count) continue;
             var saved = new Saved();
             saved.player = player;
             saved.abilities = player.Abilities;

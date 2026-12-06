@@ -22,6 +22,16 @@ public static class Help {
         add("Ability cooldown multiplier", "Scales every ability cooldown from 0.1x to 2x. 1x is the default. Local games only.", null);
         add("Cast time multiplier", "Scales the wind-up between pressing the ability button and the ability firing from 0.1x to 2x. 1x is the default. Local games only.", null);
         add("Guarantee offensive weapon", "If a player starts with at least one random ability slot and none of the starting abilities is offensive, the last random slot is rolled again until it is offensive.", null);
+        add("Player scale", "Initial size of the players in ray hits from -2 to +2 in 0.1 steps. Positive values are growth ray hits, negative values shrink ray hits. 0 is the default size. Local games only.", null);
+        add("Unique scales", "Off: one size is rolled per round for all players. On: every player rolls their own size.", null);
+        add("Presets", "Opens the presets popup. Presets save and load the Match options, the randomizer and the ability bans.", null);
+        add("Preset slot", "Selects this preset slot. The name field and the contents line show the selected slot.", null);
+        add("Include Match", "Save stores the Match options and Load applies them.", null);
+        add("Include Randomizer", "Save stores the randomizer and Load applies it.", null);
+        add("Include Ability bans", "Save stores the ability bans and Load applies them.", null);
+        add("Load preset", "Applies the included parts that the selected preset contains.", null);
+        add("Save preset", "Saves the included parts into the selected slot under the typed name. An occupied slot asks for a second press.", null);
+        add("Delete preset", "Clears the selected slot. Asks for a second press.", null);
     }
 
     private static void add(string key, string text, string image) {

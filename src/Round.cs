@@ -33,6 +33,10 @@ public static class Round {
     private static int count;
     private static int uses;
     private static int scale;
+    private static bool playerScaleOn;
+    private static bool playerScaleUnique;
+    private static int playerScaleShared;
+    private static readonly Dictionary<int, int> playerScales = new Dictionary<int, int>();
 
     public static int rollCount;
 
@@ -129,6 +133,10 @@ public static class Round {
         }
         if (usesOn) uses = next(Rando.usesMin.Value, Rando.usesMax.Value);
         if (scaleOn) scale = next(Rando.scaleMin.Value, Rando.scaleMax.Value);
+        playerScaleOn = enabled && Rando.playerScaleOn.Value;
+        playerScaleUnique = Rando.playerScaleUnique.Value;
+        playerScales.Clear();
+        if (playerScaleOn) playerScaleShared = next(Rando.playerScaleMin.Value, Rando.playerScaleMax.Value);
         if (hideOn) {
             var shared = chance(Rando.hideChance.Value);
             for (var i = 0; i < hidden.Length; i++) {
@@ -151,6 +159,17 @@ public static class Round {
         get {
             return owner;
         }
+    }
+
+    public static int playerScale(int id) {
+        if (!live || !playerScaleOn) return local ? Features.playerScale.Value : 0;
+        if (!playerScaleUnique) return playerScaleShared;
+        int value;
+        if (!playerScales.TryGetValue(id, out value)) {
+            value = next(Rando.playerScaleMin.Value, Rando.playerScaleMax.Value);
+            playerScales[id] = value;
+        }
+        return value;
     }
 
     public static double cooldownMultiplier(int slot) {

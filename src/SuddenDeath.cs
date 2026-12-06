@@ -21,6 +21,12 @@ public static class SuddenDeath {
         }
     }
 
+    public static ConfigEntryBase timeEntry {
+        get {
+            return time;
+        }
+    }
+
     public static int normalSeconds {
         get {
             return detected.Value;

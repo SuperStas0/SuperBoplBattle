@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SuperBoplBattle;
+
+public class PresetsPopup {
+    private const float width = 780f;
+    private const float height = 400f;
+    private const float side = 24f;
+    private const float split = 372f;
+    private const float rowStep = 52f;
+    private const float rowHeight = 44f;
+    private const float top = 66f;
+
+    private static readonly Color deleteColor = new Color(0.85f, 0.27f, 0.27f, 1f);
+    private static readonly string[] partNames = new string[] { "Match", "Randomizer", "Ability bans" };
+
+    private readonly PadNav nav;
+    private readonly GameObject blocker;
+    private readonly RectTransform panel;
+    private readonly List<Action> refreshers = new List<Action>();
+    private readonly bool[] include = new bool[] { true, true, true };
+    private readonly TMP_InputField nameField;
+    private readonly TextMeshProUGUI contents;
+    private TextMeshProUGUI saveText;
+    private TextMeshProUGUI deleteText;
+    private int selected;
+    private int shownSlot = -1;
+    private int armed;
+
+    public bool open {
+        get {
+            return panel.gameObject.activeSelf;
+        }
+    }
+
+    public PresetsPopup(RectTransform parent, PadNav nav) {
+        this.nav = nav;
+        var blockerRect = UiKit.rect("Presets blocker", parent);
+        UiKit.stretch(blockerRect, Vector2.zero, Vector2.one);
+        blockerRect.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.25f);
+        blockerRect.gameObject.AddComponent<Button>().onClick.AddListener(() => close());
+        blocker = blockerRect.gameObject;
+        Image fill;
+        panel = UiKit.frame(parent, "Presets popup", UiKit.cardFill, 6f, out fill, 30, 25);
+        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0f);
+        panel.anchoredPosition = new Vector2(0f, 72f);
+        panel.sizeDelta = new Vector2(width, height);
+        var area = fill.rectTransform;
+        var title = UiKit.label(area, "Presets", 32f, UiKit.yellow, TextAlignmentOptions.Center);
+        place(title.rectTransform, 0f, width, 12f, 44f);
+        for (var i = 0; i < Presets.slots; i++) {
+            slotButton(area, i);
+        }
+        var nameLabel = UiKit.label(area, "Name", 22f, Color.white, TextAlignmentOptions.MidlineLeft);
+        place(nameLabel.rectTransform, split + side, 80f, top, rowHeight);
+        nameField = input(area);
+        place((RectTransform)nameField.transform, split + side + 80f, width - split - 2f * side - 80f, top, rowHeight);
+        contents = UiKit.label(area, "", 22f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
+        place(contents.rectTransform, split + side, width - split - 2f * side, top + rowStep, rowHeight);
+        UiKit.fit(contents, 12f, 22f);
+        for (var i = 0; i < partNames.Length; i++) {
+            includeRow(area, i, top + (i + 2) * rowStep);
+        }
+        var buttonsTop = top + 5f * rowStep;
+        var buttonWidth = (width - split - 2f * side - 20f) / 3f;
+        var load = action(area, "Load", UiKit.green, split + side, buttonWidth, buttonsTop, "Load preset", () => {
+            Presets.load(selected, include);
+            armed = 0;
+        }, () => !Presets.empty(selected) && anyIncluded());
+        var save = action(area, "Save", null, split + side + buttonWidth + 10f, buttonWidth, buttonsTop, "Save preset", pressSave, () => anyIncluded());
+        saveText = save.GetComponentInChildren<TextMeshProUGUI>();
+        var delete = action(area, "Delete", deleteColor, split + side + 2f * (buttonWidth + 10f), buttonWidth, buttonsTop, "Delete preset", pressDelete, () => !Presets.empty(selected));
+        deleteText = delete.GetComponentInChildren<TextMeshProUGUI>();
+        refreshers.Add(() => {
+            if (shownSlot != selected) {
+                shownSlot = selected;
+                armed = 0;
+                if (!nameField.isFocused) nameField.text = Presets.name(selected);
+            }
+            saveText.text = armed == 1 ? "Overwrite?" : "Save";
+            deleteText.text = armed == 2 ? "Delete?" : "Delete";
+            contents.text = describe(selected);
+        });
+        blocker.SetActive(false);
+        panel.gameObject.SetActive(false);
+    }
+
+    public void show() {
+        armed = 0;
+        shownSlot = -1;
+        blocker.SetActive(true);
+        panel.gameObject.SetActive(true);
+        nav.modal = panel;
+        nav.reset();
+        refresh();
+    }
+
+    public void close() {
+        if (!open) return;
+        armed = 0;
+        if (nameField.isFocused) nameField.DeactivateInputField();
+        blocker.SetActive(false);
+        panel.gameObject.SetActive(false);
+        nav.modal = null;
+        nav.reset();
+        UiKit.deselect();
+    }
+
+    public void refresh() {
+        if (!open) return;
+        foreach (var item in refreshers) {
+            item();
+        }
+    }
+
+    private void pressSave() {
+        if (!Presets.empty(selected) && armed != 1) {
+            armed = 1;
+            return;
+        }
+        Presets.save(selected, nameField.text, include);
+        nameField.text = Presets.name(selected);
+        armed = 0;
+    }
+
+    private void pressDelete() {
+        if (armed != 2) {
+            armed = 2;
+            return;
+        }
+        Presets.delete(selected);
+        nameField.text = Presets.name(selected);
+        armed = 0;
+    }
+
+    private bool anyIncluded() {
+        return include[0] || include[1] || include[2];
+    }
+
+    private static string describe(int slot) {
+        if (Presets.empty(slot)) return "Empty slot";
+        var parts = new List<string>();
+        for (var i = 0; i < partNames.Length; i++) {
+            if (Presets.contains(slot, i)) parts.Add(partNames[i]);
+        }
+        return "Contains: " + string.Join(", ", parts);
+    }
+
+    private static void place(RectTransform item, float left, float size, float fromTop, float tall) {
+        item.anchorMin = item.anchorMax = item.pivot = new Vector2(0f, 1f);
+        item.anchoredPosition = new Vector2(left, -fromTop);
+        item.sizeDelta = new Vector2(size, tall);
+    }
+
+    private void slotButton(RectTransform area, int index) {
+        var item = UiKit.button(area, "Slot " + (index + 1), "", 22f, () => selected = index);
+        place(item, side, split - side, top + index * rowStep, rowHeight);
+        var text = item.GetComponentInChildren<TextMeshProUGUI>();
+        text.margin = new Vector4(10f, 0f, 10f, 0f);
+        UiKit.fit(text, 12f, 22f);
+        var button = item.GetComponent<Button>();
+        var shownTint = -1;
+        refreshers.Add(() => {
+            var label = Presets.empty(index) ? "Slot " + (index + 1) + " (empty)" : Presets.name(index);
+            if (text.text != label) text.text = label;
+            var tint = selected == index ? 1 : 0;
+            if (tint == shownTint) return;
+            shownTint = tint;
+            UiKit.tint(button, tint == 1 ? UiKit.yellow : UiKit.pillFill);
+        });
+        nav.addButton(item, () => selected = index, "Preset slot", null, null);
+    }
+
+    private void includeRow(RectTransform area, int part, float fromTop) {
+        var row = UiKit.rect("Include " + partNames[part], area);
+        place(row, split + side, width - split - 2f * side, fromTop, rowHeight);
+        var switchArea = UiKit.rect("Switch", row);
+        switchArea.anchorMin = switchArea.anchorMax = switchArea.pivot = new Vector2(0f, 0.5f);
+        switchArea.anchoredPosition = Vector2.zero;
+        switchArea.sizeDelta = new Vector2(96f, 44f);
+        var entry = SettingsEntries.flag("Include " + partNames[part], true);
+        var set = entry.set;
+        entry.set = value => {
+            set(value);
+            include[part] = value == 1;
+        };
+        refreshers.Add(Controls.build(switchArea, entry));
+        nav.add(row, entry, null);
+        var label = UiKit.label(row, entry.label, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
+        UiKit.stretch(label.rectTransform, Vector2.zero, Vector2.one);
+        label.rectTransform.offsetMin = new Vector2(112f, 0f);
+        UiKit.fit(label, 12f, 22f);
+    }
+
+    private RectTransform action(RectTransform area, string label, Color? color, float left, float size, float fromTop, string key, Action press, Func<bool> enabled) {
+        var item = color.HasValue ? UiKit.colorButton(area, label, label, 24f, color.Value, () => press()) : UiKit.button(area, label, label, 24f, () => press());
+        place(item, left, size, fromTop, rowHeight);
+        UiKit.fit(item.GetComponentInChildren<TextMeshProUGUI>(), 12f, 24f);
+        nav.addButton(item, press, key, null, enabled);
+        var group = item.gameObject.AddComponent<CanvasGroup>();
+        var fade = item.gameObject.AddComponent<FlatFade>();
+        fade.background = UiKit.cardFill;
+        var shown = -1;
+        refreshers.Add(() => {
+            var on = enabled();
+            var value = on ? 1 : 0;
+            if (value == shown) return;
+            shown = value;
+            fade.set(!on);
+            group.interactable = on;
+            group.blocksRaycasts = on;
+        });
+        return item;
+    }
+
+    private TMP_InputField input(RectTransform area) {
+        Image inner;
+        var outer = UiKit.frame(area, "Name field", Color.white, 4f, out inner);
+        inner.color = UiKit.pillFill;
+        outer.gameObject.SetActive(false);
+        var viewport = UiKit.rect("Text area", inner.transform);
+        UiKit.stretch(viewport, Vector2.zero, Vector2.one);
+        viewport.offsetMin = new Vector2(12f, 4f);
+        viewport.offsetMax = new Vector2(-12f, -4f);
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var text = UiKit.label(viewport, "", 22f, UiKit.dark, TextAlignmentOptions.MidlineLeft);
+        UiKit.stretch(text.rectTransform, Vector2.zero, Vector2.one);
+        var field = outer.gameObject.AddComponent<TMP_InputField>();
+        field.textViewport = viewport;
+        field.textComponent = text;
+        field.fontAsset = UiKit.font;
+        field.pointSize = 22f;
+        field.characterLimit = Presets.nameLimit;
+        field.lineType = TMP_InputField.LineType.SingleLine;
+        field.richText = false;
+        field.caretColor = UiKit.dark;
+        field.selectionColor = new Color(UiKit.yellow.r, UiKit.yellow.g, UiKit.yellow.b, 0.6f);
+        field.onEndEdit.AddListener(value => {
+            if (Presets.empty(selected)) {
+                field.text = Presets.clean(value);
+                return;
+            }
+            Presets.rename(selected, value);
+            field.text = Presets.name(selected);
+        });
+        outer.gameObject.SetActive(true);
+        return field;
+    }
+}

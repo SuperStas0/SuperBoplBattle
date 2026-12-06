@@ -26,6 +26,7 @@ public class PadNav {
     public bool cards;
     public bool loose;
     public RectTransform area;
+    public RectTransform modal;
     public int moves;
 
     private readonly List<Focus> items = new List<Focus>();
@@ -172,7 +173,7 @@ public class PadNav {
     }
 
     private bool valid(Focus item) {
-        return item.rect != null && item.rect.gameObject.activeInHierarchy && (item.enabled == null || item.enabled());
+        return item.rect != null && item.rect.gameObject.activeInHierarchy && (modal == null || item.rect.IsChildOf(modal)) && (item.enabled == null || item.enabled());
     }
 
     private static bool slider(Focus item) {

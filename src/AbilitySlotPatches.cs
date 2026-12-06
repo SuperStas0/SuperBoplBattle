@@ -54,12 +54,13 @@ public static class PickupSlotPatch {
     [HarmonyPrefix]
     private static bool prefix(SlimeController __instance, AbilityMonoBehaviour ability, Sprite indicatorSprite, GameObject abilityPrefab) {
         var count = __instance.abilities == null ? 0 : __instance.abilities.Count;
-        if (count >= 3) return true;
+        var limit = AbilitySlots.cap(__instance);
+        if (count >= 3 && limit >= 3) return true;
         if (count == 0) {
             create(__instance, indicatorSprite, abilityPrefab);
             return false;
         }
-        replace(__instance, count - 1, ability, indicatorSprite, abilityPrefab);
+        replace(__instance, Mathf.Min(count, limit) - 1, ability, indicatorSprite, abilityPrefab);
         return false;
     }
 

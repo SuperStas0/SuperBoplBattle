@@ -11,8 +11,18 @@ public static class BannedAbilities {
 
     public static NamedSpriteList known;
 
+    public static ConfigEntryBase stored {
+        get {
+            return entry;
+        }
+    }
+
     public static void init(ConfigFile config) {
         entry = config.Bind("Abilities", "Banned", "", "Banned ability names, comma separated. Changed in game with right click in the ability grid.");
+        reload();
+    }
+
+    public static void reload() {
         names.Clear();
         foreach (var part in entry.Value.Split(',')) {
             var name = part.Trim();

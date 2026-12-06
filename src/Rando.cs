@@ -47,8 +47,18 @@ public static class Rando {
     public static ConfigEntry<bool> beamOn;
     public static ConfigEntry<bool> propertiesUnique;
     public static ConfigEntry<bool> display;
+    public static ConfigEntry<bool> playerScaleOn;
+    public static ConfigEntry<int> playerScaleMin;
+    public static ConfigEntry<int> playerScaleMax;
+    public static ConfigEntry<bool> playerScaleUnique;
 
     private static readonly List<ConfigEntryBase> entries = new List<ConfigEntryBase>();
+
+    public static List<ConfigEntryBase> all {
+        get {
+            return entries;
+        }
+    }
 
     private static ConfigEntry<T> bind<T>(ConfigFile config, string key, T value, string description) {
         var entry = config.Bind("Randomizer", key, value, description);
@@ -106,6 +116,10 @@ public static class Rando {
         beamOn = bind(config, "BeamOn", false, "Local games: rolls the beam rotation speed and beam duration multipliers (0.5x to 2x).");
         propertiesUnique = bind(config, "UniqueAbilityProperties", false, "On: ability properties are rolled again on every use. Off: rolled once per round, the same for all players.");
         display = bind(config, "DisplayRandomizations", false, "Shows the rolled multipliers in the bottom left corner at the start of every round.");
+        playerScaleOn = bind(config, "PlayerScaleOn", false, "Local games: rolls the initial player size every round.");
+        playerScaleMin = bind(config, "PlayerScaleMinTenths", -10, -20, 20, "Lowest rolled initial player size in tenths of ray hits.");
+        playerScaleMax = bind(config, "PlayerScaleMaxTenths", 10, -20, 20, "Highest rolled initial player size in tenths of ray hits.");
+        playerScaleUnique = bind(config, "PlayerScaleUnique", false, "Off rolls one size per round for all players. On rolls a size for every player.");
     }
 
     public static void reset() {
