@@ -137,7 +137,7 @@ public class HelpPopup {
     private const float maxPictureHeight = 525f;
     private const float reasonHeight = 26f;
 
-    private static readonly Color reasonColor = new Color(1f, 0.25f, 0.25f, 1f);
+    private static readonly Color reasonColor = new Color(0.9f, 0.15f, 0.15f, 1f);
 
     private readonly RectTransform root;
     private readonly RectTransform box;
@@ -167,8 +167,6 @@ public class HelpPopup {
         top(title.rectTransform, 14f, 34f);
         reason = UiKit.label(fill.transform, "", 18f, reasonColor, TextAlignmentOptions.TopLeft);
         top(reason.rectTransform, 14f + 34f + 2f, 24f);
-        reason.outlineWidth = 0.25f;
-        reason.outlineColor = new Color32(40, 0, 0, 255);
         body = UiKit.label(fill.transform, "", 22f, Color.white, TextAlignmentOptions.TopLeft);
         body.enableWordWrapping = true;
         var frame = UiKit.rect("Picture", fill.transform);

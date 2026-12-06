@@ -265,7 +265,7 @@ public class SettingsMenu : MonoBehaviour {
             UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.45f));
         }
         generalColumn = column(content, 0, 3, "General", SettingsEntries.general(), 14f, 44f, 80f);
-        column(content, 1, 3, "Match", SettingsEntries.match(), 8f, 40f, 70f);
+        column(content, 1, 3, "Match", SettingsEntries.match(), 5f, 40f, 70f);
         var super = column(content, 2, 3, "Super", SettingsEntries.super(), 14f, 44f, 80f);
         bottomButton(super, "Ability bans", "Ability bans page", 62f, () => showPage(2), () => Features.bans.Value, "Disabled by the Ability bans switch");
         bottomButton(super, "Randomizer", "Randomizer page", 10f, () => showPage(1), null, null);
@@ -277,7 +277,7 @@ public class SettingsMenu : MonoBehaviour {
         randomizerPage = other.gameObject;
         var cards = SettingsEntries.randomizer();
         for (var i = 0; i < cards.Length; i++) {
-            randomRow(other, cards[i], i / cardRows, (i % cardRows) * (cardHeight + cardGap));
+            randomRow(other, cards[i], i % 2, i / 2 * (cardHeight + cardGap));
         }
         propertyBand(other, cardRows * (cardHeight + cardGap) + 2f);
         bans = new BansPage(inner, nav);
@@ -591,6 +591,7 @@ public class SettingsMenu : MonoBehaviour {
         help.hide();
         panel.SetActive(value);
         blocker.SetActive(value);
+        buttonRect.gameObject.SetActive(!value);
         if (value) {
             showPage(page);
             var map = MenuInputHandler.Instance;
