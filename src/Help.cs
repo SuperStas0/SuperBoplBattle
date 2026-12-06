@@ -45,7 +45,7 @@ public static class Help {
         add("Overwrite pause menu", "Replaces the in-game pause menu with an extended custom one", "pause.png");
         add("Fix held leave button", "Prevents held-over inputs from exiting the match", null);
         add("Sudden death timer", "Adds a visual sudden death timer", "timer.png");
-        add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", null);
+        add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", "swap.png", 500f);
         add("Auto continue", "Automatically advances the score screen", null);
         add("Randomizer Sudden death timer", "Randomizes the time before sudden death every round", null);
         add("Randomizer Cooldown", "Randomizes the cooldown multiplier every round", null);
@@ -58,10 +58,10 @@ public static class Help {
         add("Randomizer Projectile scale", "Randomizes the size of projectiles every round", null);
         add("Randomizer Projectile speed", "Randomizes the launch speed of projectiles every round", null);
         add("Randomizer Player scale", "Randomizes the initial scale of players every round", null);
-        add("Expose time", "Shows the time left before sudden death. Off shows the time passed instead", null);
+        add("Expose time", "Shows the time left before sudden death. Off shows the time passed instead", "expose.png");
         add("Unique cooldowns", "Rolls a separate cooldown multiplier for each ability slot", null);
         add("Unique blackholes", "Rolls a separate scale for each black hole", null);
-        add("Unique hide", "Rolls hiding separately for each ability slot", null);
+        add("Unique hide", "Rolls hiding separately for each ability slot", "uniquehide.png", 300f);
         add("Unique scales", "Rolls a separate scale for each player", null);
         add("Randomize abilities after use", "Turns an ability into another random ability after it is used", null);
         add("Gust", "Randomizes the push strength of gust", null);
