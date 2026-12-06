@@ -92,16 +92,16 @@ public static class SettingsEntries {
         var settings = Settings.Get();
         return new SettingsEntry[] {
             gated(choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1), () => !Rando.amountOn.Value),
+            gated(suddenDeath(), () => !Rando.suddenOn.Value),
+            toggle("Natural ability spawning", 0.7f, () => Features.naturalSpawns.Value, value => Features.naturalSpawns.Value = value),
             gated(toggle("Hide abilities", 0.7f, () => Features.hideAbilities.Value, value => Features.hideAbilities.Value = value), () => !Rando.hideOn.Value),
             toggle("Guarantee offensive weapon", 0.7f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value),
-            toggle("Natural ability spawning", 0.7f, () => Features.naturalSpawns.Value, value => Features.naturalSpawns.Value = value),
             toggle("Random mirroring", 0.7f, () => Features.randomMirror.Value, value => Features.randomMirror.Value = value),
-            gated(suddenDeath(), () => !Rando.suddenOn.Value),
             gated(cooldown(), () => !Rando.cooldownOn.Value),
             gated(castTime(), () => !Rando.castOn.Value),
+            gated(playerScale(), () => !Rando.playerScaleOn.Value),
             gated(holeUses(), () => !Rando.usesOn.Value),
-            gated(holeScale(), () => !Rando.scaleOn.Value),
-            gated(playerScale(), () => !Rando.playerScaleOn.Value)
+            gated(holeScale(), () => !Rando.scaleOn.Value)
         };
     }
 
@@ -145,34 +145,34 @@ public static class SettingsEntries {
             row("Sudden death timer", Rando.suddenOn, new SettingsEntry[] {
                 rangeOf(seconds, new int[] { 30, 90 }, Rando.suddenMin, Rando.suddenMax, 0)
             }, toggle("Expose time", 0f, () => Rando.suddenExpose.Value, value => Rando.suddenExpose.Value = value), null),
+            row("Abilities amount", Rando.amountOn, new SettingsEntry[] { amountTwo, amountOne }, null,
+                () => "3 abilities: " + Mathf.Max(0, 100 - Rando.amountTwo.Value - Rando.amountOne.Value) + "%"),
+            row("Hide abilities", Rando.hideOn, new SettingsEntry[] { hideChance },
+                toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null),
+            row("Randomize abilities after use", Rando.rerollOn, new SettingsEntry[0], null, null),
             row("Cooldown", Rando.cooldownOn, new SettingsEntry[] {
                 rangeOf(instantNames(), new int[] { 5, 15 }, Rando.cooldownMin, Rando.cooldownMax, 0)
             }, toggle("Unique cooldowns", 0f, () => Rando.cooldownUnique.Value, value => Rando.cooldownUnique.Value = value), null),
-            row("Abilities amount", Rando.amountOn, new SettingsEntry[] { amountTwo, amountOne }, null,
-                () => "3 abilities: " + Mathf.Max(0, 100 - Rando.amountTwo.Value - Rando.amountOne.Value) + "%"),
+            row("Cast time", Rando.castOn, new SettingsEntry[] {
+                rangeOf(instantNames(), new int[] { 5, 15 }, Rando.castMin, Rando.castMax, 0)
+            }, null, null),
+            multiplierRow("Jump height", Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
+            row("Player scale", Rando.playerScaleOn, new SettingsEntry[] {
+                rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, -20)
+            }, toggle("Unique scales", 0f, () => Rando.playerScaleUnique.Value, value => Rando.playerScaleUnique.Value = value), null),
+            multiplierRow("Projectile scale", Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
+            multiplierRow("Projectile speed", Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax),
             row("Black hole uses", Rando.usesOn, new SettingsEntry[] {
                 rangeOf(new string[] { "1", "2", "3", "4", "5", UiKit.infinity() }, null, Rando.usesMin, Rando.usesMax, 1)
             }, null, null),
             row("Black hole initial scale", Rando.scaleOn, new SettingsEntry[] {
                 rangeOf(scaleNames(), null, Rando.scaleMin, Rando.scaleMax, -5)
-            }, toggle("Unique blackholes", 0f, () => Rando.scaleUnique.Value, value => Rando.scaleUnique.Value = value), null),
-            row("Hide abilities", Rando.hideOn, new SettingsEntry[] { hideChance },
-                toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null),
-            multiplierRow("Jump height", Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
-            row("Cast time", Rando.castOn, new SettingsEntry[] {
-                rangeOf(instantNames(), new int[] { 5, 15 }, Rando.castMin, Rando.castMax, 0)
-            }, null, null),
-            multiplierRow("Projectile scale", Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
-            multiplierRow("Projectile speed", Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax),
-            row("Player scale", Rando.playerScaleOn, new SettingsEntry[] {
-                rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, -20)
-            }, toggle("Unique scales", 0f, () => Rando.playerScaleUnique.Value, value => Rando.playerScaleUnique.Value = value), null)
+            }, toggle("Unique blackholes", 0f, () => Rando.scaleUnique.Value, value => Rando.scaleUnique.Value = value), null)
         };
     }
 
     public static SettingsEntry[] band() {
         return new SettingsEntry[] {
-            toggle("Randomize abilities after use", 0f, () => Rando.rerollOn.Value, value => Rando.rerollOn.Value = value),
             toggle("Gust", 0f, () => Rando.gustOn.Value, value => Rando.gustOn.Value = value),
             toggle("Dash", 0f, () => Rando.dashOn.Value, value => Rando.dashOn.Value = value),
             toggle("Engine", 0f, () => Rando.engineOn.Value, value => Rando.engineOn.Value = value),
@@ -282,16 +282,16 @@ public static class SettingsEntries {
 
     public static SettingsEntry[] super() {
         return new SettingsEntry[] {
-            toggle("Ability bans", 0.68f, () => Features.bans.Value, value => Features.bans.Value = value),
-            toggle("Auto random", 0.68f, () => Features.autoRandom.Value, value => Features.autoRandom.Value = value),
             toggle("Overwrite settings menu", 0.68f, () => Features.overwriteSettings.Value, value => Features.overwriteSettings.Value = value),
             toggle("Overwrite pause menu", 0.68f, () => Features.overwritePause.Value, value => Features.overwritePause.Value = value),
-            toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value),
             toggle("Sudden death timer", 0.68f, () => Features.suddenTimer.Value, value => Features.suddenTimer.Value = value),
-            toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value),
             toggle("Auto continue", 0.68f, () => Features.autoContinue.Value, value => Features.autoContinue.Value = value),
+            toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value),
             toggle("Player memory", 0.68f, () => Features.playerMemory.Value, value => Features.playerMemory.Value = value),
-            toggle("8-directional keyboard aiming", 0.68f, () => Features.keyboardAim.Value, value => Features.keyboardAim.Value = value)
+            toggle("Auto random", 0.68f, () => Features.autoRandom.Value, value => Features.autoRandom.Value = value),
+            toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value),
+            toggle("8-directional keyboard aiming", 0.68f, () => Features.keyboardAim.Value, value => Features.keyboardAim.Value = value),
+            toggle("Ability bans", 0.68f, () => Features.bans.Value, value => Features.bans.Value = value)
         };
     }
 

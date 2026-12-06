@@ -14,9 +14,10 @@ namespace SuperBoplBattle;
 public class SettingsMenu : MonoBehaviour {
     private const int cardRows = 6;
     private const float cardHeight = 96f;
-    private const float cardGap = 6f;
+    private const float cardGap = 12f;
     private const float cardSplit = 0.5f;
     private const float stackedSplit = 0.45f;
+    private const int bandColumns = 4;
 
     private static SettingsMenu instance;
     private static bool open;
@@ -226,7 +227,7 @@ public class SettingsMenu : MonoBehaviour {
 
         Image panelFill;
         var panelRect = UiKit.frame(root.transform, "Panel", UiKit.panelFill, 8f, out panelFill, 40, 32);
-        UiKit.stretch(panelRect, new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f));
+        UiKit.stretch(panelRect, new Vector2(0.017f, 0.017f), new Vector2(0.983f, 0.983f));
         panel = panelRect.gameObject;
         var inner = panelFill.rectTransform;
         titleText = UiKit.label(inner, "SuperBoplBattle", 44f, Color.white, TextAlignmentOptions.Center);
@@ -264,8 +265,8 @@ public class SettingsMenu : MonoBehaviour {
             UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.45f));
         }
         generalColumn = column(content, 0, 3, "General", SettingsEntries.general(), 14f, 44f, 80f);
-        column(content, 1, 3, "Match", SettingsEntries.match(), 4f, 40f, 70f);
-        var super = column(content, 2, 3, "Super", SettingsEntries.super(), 8f, 44f, 80f);
+        column(content, 1, 3, "Match", SettingsEntries.match(), 8f, 40f, 70f);
+        var super = column(content, 2, 3, "Super", SettingsEntries.super(), 14f, 44f, 80f);
         bottomButton(super, "Ability bans", "Ability bans page", 62f, () => showPage(2), () => Features.bans.Value, "Disabled by the Ability bans switch");
         bottomButton(super, "Randomizer", "Randomizer page", 10f, () => showPage(1), null, null);
 
@@ -483,14 +484,9 @@ public class SettingsMenu : MonoBehaviour {
         band.offsetMin = new Vector2(0f, -top - 116f);
         band.offsetMax = new Vector2(0f, -top);
         var entries = SettingsEntries.band();
-        var slots = new int[] { 2, 1, 1, 1, 1, 1, 1, 1, 1 };
-        var used = 0;
         for (var i = 0; i < entries.Length; i++) {
-            var row = used / 5;
-            var from = (used % 5) / 5f;
-            var to = from + slots[i] / 5f;
-            used += slots[i];
-            var cell = line(band, entries[i].label, 10f + row * 52f, from, to);
+            var from = (i % bandColumns) / (float)bandColumns;
+            var cell = line(band, entries[i].label, 10f + i / bandColumns * 52f, from, from + 1f / bandColumns);
             cell.offsetMin = new Vector2(cell.offsetMin.x + 20f, cell.offsetMin.y);
             refreshers.Add(Controls.build(switchAt(cell, 0f), entries[i]));
             nav.add(cell, entries[i], null);

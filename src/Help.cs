@@ -67,7 +67,7 @@ public static class Help {
         add("Unique blackholes", "Rolls a separate scale for each black hole", null);
         add("Unique hide", "Rolls hiding separately for each ability slot", "uniquehide.png", 300f);
         add("Unique scales", "Rolls a separate scale for each player", null);
-        add("Randomize abilities after use", "Turns an ability into another random ability after it is used", null);
+        add("Randomizer Randomize abilities after use","Turns an ability into another random ability after it is used", null);
         add("Gust", "Randomizes the push strength of gust", null);
         add("Dash", "Randomizes the length of dash and the speed kept after it", null);
         add("Engine", "Randomizes the push strength and lifespan of engine", null);
