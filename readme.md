@@ -1,11 +1,20 @@
+<p align="center"><img src="showcase.png" alt="SuperBoplBattle"/></p>
+<p align="center"><img src="showcase2.png" alt="SuperBoplBattle randomizer"/></p>
+
 # SuperBoplBattle
 
 BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random rolls, the random ability in every slot of newly joined characters, ability slots for 1 and 2 abilities, a settings menu, a confirmation based pause menu, extra match options and a randomizer for match rules.
 
 # Installation
+## Mod manager
+1. In r2modman or Thunderstore Mod Manager, select Bopl Battle and install SuperBoplBattle. BepInEx is installed with it.
+2. Start the game from the mod manager.
+
+## Manual
 1. Extract `BepInEx_win_x64_5.4.23.5.zip` into the game folder so that `winhttp.dll` is next to `BoplBattle.exe`.
-2. Copy `SuperBoplBattle.dll` into `BepInEx\plugins`. With r2modman, copy it into the profile's `BepInEx\plugins` instead.
-3. Start the game.
+2. Download `SuperBoplBattle.zip` from the [releases page](https://github.com/SuperStas0/SuperBoplBattle/releases).
+3. Extract `SuperBoplBattle.dll` from it into `BepInEx\plugins` of the game folder.
+4. Start the game.
 
 # Usage
 Open the settings with the button in the top right corner, `Settings` in the main menu, `Tab` or `LT` + `RT`.

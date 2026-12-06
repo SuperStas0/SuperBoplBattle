@@ -9,22 +9,15 @@ set "package=!root!release\SuperBoplBattle.zip"
 set "stage=!root!obj\package"
 set "tar=%SystemRoot%\System32\tar.exe"
 set /a "fc=0, fi=0, fr=0, fn=0, fh=0"
+set "bad="
+set "badarg="
 
 for %%a in (%*) do (
     set "arg=%%~a"
-    if not "!arg:~0,1!"=="-" (
-        echo Unknown argument: %%~a. Use -h.
-        exit /b 1
-    )
-    set "flags=!arg:~1!"
-    if "!flags!"=="" (
-        echo Unknown argument: %%~a. Use -h.
-        exit /b 1
-    )
-    if not "!flags:~16!"=="" (
-        echo Unknown argument: %%~a. Use -h.
-        exit /b 1
-    )
+    set "flags="
+    if "!arg:~0,1!"=="-" set "flags=!arg:~1!"
+    if "!flags!"=="" if not defined badarg set "badarg=%%~a"
+    if not "!flags:~16!"=="" if not defined badarg set "badarg=%%~a"
     for /l %%i in (0,1,15) do (
         set "ch=!flags:~%%i,1!"
         if not "!ch!"=="" (
@@ -34,12 +27,17 @@ for %%a in (%*) do (
             if /i "!ch!"=="r" (set "fr=1" & set "known=1")
             if /i "!ch!"=="n" (set "fn=1" & set "known=1")
             if /i "!ch!"=="h" (set "fh=1" & set "known=1")
-            if not defined known (
-                echo Unknown flag: -!ch!. Use -h.
-                exit /b 1
-            )
+            if not defined known if not defined bad set "bad=!ch!"
         )
     )
+)
+if defined badarg (
+    echo Unknown argument: !badarg!. Use -h.
+    exit /b 1
+)
+if defined bad (
+    echo Unknown flag: -!bad!. Use -h.
+    exit /b 1
 )
 
 if "!fh!"=="1" (
@@ -126,8 +124,8 @@ if "!fr!"=="1" (
         echo {
         echo     "name": "SuperBoplBattle",
         echo     "version_number": "!version!",
-        echo     "website_url": "https://git.superstas0.fun/SuperStas0/SuperBoplBattle",
-        echo     "description": "Settings menu with presets, extended pause menu, ability bans, player memory, extra match options and a match randomizer.",
+        echo     "website_url": "https://github.com/SuperStas0/SuperBoplBattle",
+        echo     "description": "QoL mod with extended settings and randomizer",
         echo     "dependencies": [
         echo         "BepInEx-BepInExPack-5.4.2305"
         echo     ]
