@@ -10,6 +10,7 @@ public static class KeyboardAim {
     private class State {
         public bool keys;
         public int held;
+        public int fresh;
         public bool aiming;
         public Vector2 mouse;
         public Vector2 direction = Vector2.right;
@@ -32,17 +33,19 @@ public static class KeyboardAim {
         var moved = (mouse - state.mouse).sqrMagnitude > mouseMoved;
         state.mouse = mouse;
         var mask = (up ? 1 : 0) | (left ? 2 : 0) | (down ? 4 : 0) | (right ? 8 : 0);
-        var anyKey = mask != 0;
         var anyAbility = ability0 || ability1 || ability2;
-        var pressed = (mask & ~state.held) != 0;
+        var pressed = mask & ~state.held;
         var started = anyAbility && !state.aiming;
+        if (started) state.fresh = 0;
+        if (anyAbility) state.fresh |= pressed;
+        state.fresh &= mask;
         state.held = mask;
         state.aiming = anyAbility;
-        if (pressed && anyAbility) state.keys = true;
-        else if (state.keys && !anyKey && (moved || started)) state.keys = false;
+        if (pressed != 0 && anyAbility) state.keys = true;
+        else if (state.keys && state.fresh == 0 && (moved || started)) state.keys = false;
         if (!state.keys) return;
-        var x = (right ? 1f : 0f) - (left ? 1f : 0f);
-        var y = (up ? 1f : 0f) - (down ? 1f : 0f);
+        var x = ((state.fresh & 8) != 0 ? 1f : 0f) - ((state.fresh & 2) != 0 ? 1f : 0f);
+        var y = ((state.fresh & 1) != 0 ? 1f : 0f) - ((state.fresh & 4) != 0 ? 1f : 0f);
         if (x != 0f || y != 0f) state.direction = new Vector2(x, y).normalized;
         angle = (byte)angleByte.Invoke(null, new object[] { (Vec2)state.direction });
     }

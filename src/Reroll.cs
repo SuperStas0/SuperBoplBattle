@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using BoplFixedMath;
 using HarmonyLib;
@@ -14,10 +15,62 @@ public static class Reroll {
         public int count;
     }
 
+    private class Waiting {
+        public SlimeController slime;
+        public AbilityMonoBehaviour ability;
+        public HookshotInstant hook;
+    }
+
     private const int sparkUses = 2;
 
     private static readonly ConditionalWeakTable<SlimeController, Used> slots = new ConditionalWeakTable<SlimeController, Used>();
     private static readonly ConditionalWeakTable<AbilityMonoBehaviour, Uses> uses = new ConditionalWeakTable<AbilityMonoBehaviour, Uses>();
+    private static readonly List<Waiting> waiting = new List<Waiting>();
+    private static readonly AccessTools.FieldRef<HookshotInstant, bool> cooldownSet = AccessTools.FieldRefAccess<HookshotInstant, bool>("hasHadCooldownSet");
+    private static readonly Fix invisibleCooldown = (Fix)10000L;
+
+    public static void clear() {
+        waiting.Clear();
+    }
+
+    public static void wait(SlimeController slime, int index, AbilityMonoBehaviour ability, Fix[] timers) {
+        var instant = ability as InstantAbility;
+        if (instant == null || (!instant.isHookshot && !instant.isInvisibilty)) return;
+        HookshotInstant hook = null;
+        if (instant.isHookshot) {
+            hook = ability.GetComponent<HookshotInstant>();
+            if (hook == null) return;
+            if (cooldownSet(hook)) {
+                replace(slime, index, timers);
+                return;
+            }
+        }
+        foreach (var item in waiting) {
+            if (item.ability == ability) return;
+        }
+        var entry = new Waiting();
+        entry.slime = slime;
+        entry.ability = ability;
+        entry.hook = hook;
+        waiting.Add(entry);
+    }
+
+    public static void finish(SlimeController slime, Fix[] timers) {
+        if (waiting.Count == 0) return;
+        for (var i = waiting.Count - 1; i >= 0; i--) {
+            var item = waiting[i];
+            if (item.slime != slime) continue;
+            if (item.ability == null || item.ability.IsDestroyed) {
+                waiting.RemoveAt(i);
+                continue;
+            }
+            var done = item.hook != null ? cooldownSet(item.hook) : item.ability.GetCooldown() != invisibleCooldown;
+            if (!done) continue;
+            waiting.RemoveAt(i);
+            var index = slime.abilities == null ? -1 : slime.abilities.IndexOf(item.ability);
+            if (index >= 0 && Round.rerollActive) replace(slime, index, timers);
+        }
+    }
 
     public static void remember(SlimeController slime, int index) {
         slots.GetOrCreateValue(slime).index = index;
@@ -91,8 +144,25 @@ public static class RerollEnterPatch {
         var list = __instance.abilities;
         if (list == null || abilityIndex >= list.Count) return;
         var ability = list[abilityIndex];
-        if (ability == null || !ability.IsInstant() || !Reroll.ready(ability)) return;
-        Reroll.replace(__instance, abilityIndex, ___abilityCooldownTimers);
+        if (ability == null || !ability.IsInstant()) return;
+        if (Reroll.ready(ability)) Reroll.replace(__instance, abilityIndex, ___abilityCooldownTimers);
+        else Reroll.wait(__instance, abilityIndex, ability, ___abilityCooldownTimers);
+    }
+}
+
+[HarmonyPatch(typeof(SlimeController), nameof(SlimeController.UpdateSim))]
+public static class RerollWaitPatch {
+    [HarmonyPostfix]
+    private static void postfix(SlimeController __instance, Fix[] ___abilityCooldownTimers) {
+        Reroll.finish(__instance, ___abilityCooldownTimers);
+    }
+}
+
+[HarmonyPatch(typeof(GameSessionHandler), "SpawnPlayers")]
+public static class RerollClearPatch {
+    [HarmonyPrefix]
+    private static void prefix() {
+        Reroll.clear();
     }
 }
 
