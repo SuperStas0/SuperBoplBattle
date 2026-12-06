@@ -15,6 +15,8 @@ public class PresetsPopup {
     private const float rowStep = 52f;
     private const float rowHeight = 44f;
     private const float top = 66f;
+    private const float slotsTop = 100f;
+    private const float columnGap = 20f;
 
     private const string emptyReason = "The selected slot is empty";
     private const string includeReason = "Nothing is included";
@@ -60,6 +62,11 @@ public class PresetsPopup {
         var area = fill.rectTransform;
         var title = UiKit.label(area, "Presets", 32f, UiKit.yellow, TextAlignmentOptions.Center);
         place(title.rectTransform, 0f, width, 12f, 44f);
+        columnHeader(area, "Built-in", 0);
+        columnHeader(area, "Custom", 1);
+        var divider = UiKit.rect("Divider", area);
+        place(divider, side + columnWidth() + columnGap * 0.5f - 1f, 2f, top, slotsTop - top + (slotRows - 1) * rowStep + rowHeight);
+        UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.6f));
         for (var i = 0; i < Presets.slots; i++) {
             slotButton(area, i);
         }
@@ -169,24 +176,35 @@ public class PresetsPopup {
         item.sizeDelta = new Vector2(size, tall);
     }
 
+    private static float columnWidth() {
+        return (split - side - columnGap) / 2f;
+    }
+
+    private static void columnHeader(RectTransform area, string label, int column) {
+        var header = UiKit.label(area, label, 24f, UiKit.yellow, TextAlignmentOptions.Center);
+        place(header.rectTransform, side + column * (columnWidth() + columnGap), columnWidth(), top, slotsTop - top - 6f);
+    }
+
     private void slotButton(RectTransform area, int index) {
         var item = UiKit.button(area, "Slot " + (index + 1), "", 22f, () => selected = index);
-        var columnWidth = (split - side - 10f) / 2f;
-        place(item, side + (index / slotRows) * (columnWidth + 10f), columnWidth, top + (index % slotRows) * rowStep, rowHeight);
+        place(item, side + (index / slotRows) * (columnWidth() + columnGap), columnWidth(), slotsTop + (index % slotRows) * rowStep, rowHeight);
         var text = item.GetComponentInChildren<TextMeshProUGUI>();
         text.margin = new Vector4(10f, 0f, 10f, 0f);
         UiKit.fit(text, 12f, 22f);
         var button = item.GetComponent<Button>();
         var shownTint = -1;
+        var focus = nav.addButton(item, () => selected = index, "Preset slot", null, null, null);
         refreshers.Add(() => {
             var label = Presets.empty(index) ? Presets.defaultName(index) + " (empty)" : Presets.name(index);
             if (text.text != label) text.text = label;
+            var original = Presets.builtIn(index) && !Presets.modified(index);
+            focus.key = original ? "Preset " + Presets.defaultName(index) : "Preset slot";
+            focus.title = original ? Presets.defaultName(index) : null;
             var tint = selected == index ? 1 : 0;
             if (tint == shownTint) return;
             shownTint = tint;
             UiKit.tint(button, tint == 1 ? UiKit.yellow : UiKit.pillFill);
         });
-        nav.addButton(item, () => selected = index, "Preset slot", null, null);
     }
 
     private void includeRow(RectTransform area, int part, float fromTop) {

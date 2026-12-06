@@ -77,6 +77,11 @@ public static class Help {
         add("Beam", "Randomizes the rotation speed and duration of beam", null);
         add("Unique properties", "Rolls the ability properties again on every use instead of once per round", null);
         add("Preset slot", "Selects this preset slot", null);
+        add("Preset Competitive", "Skill-focused rules: everyone gets the same random abilities, nothing drops from the sky, sudden death comes early and some abilities are banned", null);
+        add("Preset Relaxed", "Casual rules: abilities drop from the sky, cooldowns and casts are faster, randomization is mild and nothing is banned", null);
+        add("Preset Explosions", "Mostly explosive and projectile abilities with short cooldowns, large fast projectiles and abilities that change after every use", null);
+        add("Preset Secrets", "Hidden abilities that change after every use, slow cooldowns and casts, and the rolled values stay hidden", null);
+        add("Preset Chaos", "Every randomizer option is on at almost its full range", null);
         add("Include Match", "Includes match settings when saving and loading", null);
         add("Include Randomizer", "Includes randomizer settings when saving and loading", null);
         add("Include Ability bans", "Includes ability bans when saving and loading", null);
