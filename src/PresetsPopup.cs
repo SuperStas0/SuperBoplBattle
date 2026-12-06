@@ -18,9 +18,12 @@ public class PresetsPopup {
 
     private const string emptyReason = "The selected slot is empty";
     private const string includeReason = "Nothing is included";
+    private const string originalReason = "The preset has its original values";
 
     private static readonly Color deleteColor = new Color(0.85f, 0.27f, 0.27f, 1f);
     private static readonly string[] partNames = new string[] { "Match", "Randomizer", "Ability bans" };
+    private static readonly string[] shortNames = new string[] { "Match", "Randomizer", "Bans" };
+    private static readonly Color missingColor = new Color(1f, 1f, 1f, 0.35f);
 
     private readonly PadNav nav;
     private readonly GameObject blocker;
@@ -29,6 +32,7 @@ public class PresetsPopup {
     private readonly bool[] include = new bool[] { true, true, true };
     private readonly TMP_InputField nameField;
     private readonly TextMeshProUGUI contents;
+    private readonly TextMeshProUGUI[] parts = new TextMeshProUGUI[3];
     private TextMeshProUGUI saveText;
     private TextMeshProUGUI deleteText;
     private int selected;
@@ -63,9 +67,15 @@ public class PresetsPopup {
         place(nameLabel.rectTransform, split + side, 80f, top, rowHeight);
         nameField = input(area);
         place((RectTransform)nameField.transform, split + side + 80f, width - split - 2f * side - 80f, top, rowHeight);
-        contents = UiKit.label(area, "", 22f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
-        place(contents.rectTransform, split + side, width - split - 2f * side, top + rowStep, rowHeight);
+        var contentsWidth = width - split - 2f * side;
+        contents = UiKit.label(area, "Empty slot", 22f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
+        place(contents.rectTransform, split + side, contentsWidth, top + rowStep, rowHeight);
         UiKit.fit(contents, 12f, 22f);
+        for (var i = 0; i < parts.Length; i++) {
+            parts[i] = UiKit.label(area, shortNames[i], 22f, UiKit.yellow, TextAlignmentOptions.Center);
+            place(parts[i].rectTransform, split + side + i * contentsWidth / parts.Length, contentsWidth / parts.Length, top + rowStep, rowHeight);
+            UiKit.fit(parts[i], 12f, 22f);
+        }
         for (var i = 0; i < partNames.Length; i++) {
             includeRow(area, i, top + (i + 2) * rowStep);
         }
@@ -76,9 +86,9 @@ public class PresetsPopup {
             armed = 0;
         }, () => !Presets.empty(selected) && anyIncluded(), () => Presets.empty(selected) ? emptyReason : includeReason);
         var save = action(area, "Save", null, split + side + buttonWidth + 10f, buttonWidth, buttonsTop, "Save preset", pressSave, () => anyIncluded(), () => includeReason);
-        saveText = save.GetComponentInChildren<TextMeshProUGUI>();
-        var delete = action(area, "Delete", deleteColor, split + side + 2f * (buttonWidth + 10f), buttonWidth, buttonsTop, "Delete preset", pressDelete, () => !Presets.empty(selected), () => emptyReason);
-        deleteText = delete.GetComponentInChildren<TextMeshProUGUI>();
+        saveText = save.rect.GetComponentInChildren<TextMeshProUGUI>();
+        var delete = action(area, "Delete", deleteColor, split + side + 2f * (buttonWidth + 10f), buttonWidth, buttonsTop, "Delete preset", pressDelete, () => Presets.builtIn(selected) ? Presets.modified(selected) : !Presets.empty(selected), () => Presets.builtIn(selected) ? originalReason : emptyReason);
+        deleteText = delete.rect.GetComponentInChildren<TextMeshProUGUI>();
         refreshers.Add(() => {
             if (shownSlot != selected) {
                 shownSlot = selected;
@@ -86,8 +96,15 @@ public class PresetsPopup {
                 if (!nameField.isFocused) nameField.text = Presets.name(selected);
             }
             saveText.text = armed == 1 ? "Overwrite?" : "Save";
-            deleteText.text = armed == 2 ? "Delete?" : "Delete";
-            contents.text = describe(selected);
+            var builtIn = Presets.builtIn(selected);
+            deleteText.text = builtIn ? (armed == 2 ? "Reset?" : "Reset") : armed == 2 ? "Delete?" : "Delete";
+            delete.key = builtIn ? "Reset preset" : "Delete preset";
+            var empty = Presets.empty(selected);
+            contents.gameObject.SetActive(empty);
+            for (var i = 0; i < parts.Length; i++) {
+                parts[i].gameObject.SetActive(!empty);
+                parts[i].color = Presets.contains(selected, i) ? UiKit.yellow : missingColor;
+            }
         });
         blocker.SetActive(false);
         panel.gameObject.SetActive(false);
@@ -136,22 +153,14 @@ public class PresetsPopup {
             armed = 2;
             return;
         }
-        Presets.delete(selected);
+        if (Presets.builtIn(selected)) Presets.reset(selected);
+        else Presets.delete(selected);
         nameField.text = Presets.name(selected);
         armed = 0;
     }
 
     private bool anyIncluded() {
         return include[0] || include[1] || include[2];
-    }
-
-    private static string describe(int slot) {
-        if (Presets.empty(slot)) return "Empty slot";
-        var parts = new List<string>();
-        for (var i = 0; i < partNames.Length; i++) {
-            if (Presets.contains(slot, i)) parts.Add(partNames[i]);
-        }
-        return "Contains: " + string.Join(", ", parts);
     }
 
     private static void place(RectTransform item, float left, float size, float fromTop, float tall) {
@@ -170,7 +179,7 @@ public class PresetsPopup {
         var button = item.GetComponent<Button>();
         var shownTint = -1;
         refreshers.Add(() => {
-            var label = Presets.empty(index) ? "Slot " + (index + 1) + " (empty)" : Presets.name(index);
+            var label = Presets.empty(index) ? Presets.defaultName(index) + " (empty)" : Presets.name(index);
             if (text.text != label) text.text = label;
             var tint = selected == index ? 1 : 0;
             if (tint == shownTint) return;
@@ -201,11 +210,11 @@ public class PresetsPopup {
         UiKit.fit(label, 12f, 22f);
     }
 
-    private RectTransform action(RectTransform area, string label, Color? color, float left, float size, float fromTop, string key, Action press, Func<bool> enabled, Func<string> reason) {
+    private Focus action(RectTransform area, string label, Color? color, float left, float size, float fromTop, string key, Action press, Func<bool> enabled, Func<string> reason) {
         var item = color.HasValue ? UiKit.colorButton(area, label, label, 24f, color.Value, () => press()) : UiKit.button(area, label, label, 24f, () => press());
         place(item, left, size, fromTop, rowHeight);
         UiKit.fit(item.GetComponentInChildren<TextMeshProUGUI>(), 12f, 24f);
-        nav.addButton(item, press, key, null, enabled, reason);
+        var focus = nav.addButton(item, press, key, null, enabled, reason);
         var group = item.gameObject.AddComponent<CanvasGroup>();
         var fade = item.gameObject.AddComponent<FlatFade>();
         fade.background = UiKit.cardFill;
@@ -219,7 +228,7 @@ public class PresetsPopup {
             group.interactable = on;
             group.blocksRaycasts = on;
         });
-        return item;
+        return focus;
     }
 
     private TMP_InputField input(RectTransform area) {

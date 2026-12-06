@@ -11,7 +11,7 @@ BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random r
 Open the settings with the button in the top right corner, `Settings` in the main menu, `Tab` or `LT` + `RT`.
 
 Quality of life features:
-- Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Explosions and Secrets)
+- Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Explosions, Secrets and Chaos)
 - Enhanced pause menu, every player confirms leaving
 - Sudden death timer
 - Ability bans for random rolls and ability bubbles

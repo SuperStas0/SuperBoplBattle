@@ -83,6 +83,7 @@ public static class Help {
         add("Load preset", "Applies the selected preset", null);
         add("Save preset", "Saves the current settings into the selected slot", null);
         add("Delete preset", "Deletes the selected preset", null);
+        add("Reset preset", "Restores the original values of the selected built-in preset", null);
     }
 
     private static void add(string key, string text, string image) {
@@ -135,9 +136,10 @@ public class HelpPopup {
     private const float dwellSeconds = 0.3f;
     private const float maxPictureWidth = 812f;
     private const float maxPictureHeight = 525f;
-    private const float reasonHeight = 26f;
+    private const float titleHeight = 40f;
+    private const float reasonHeight = 34f;
 
-    private static readonly Color reasonColor = new Color(0.9f, 0.15f, 0.15f, 1f);
+    private static readonly Color reasonColor = new Color32(92, 10, 27, 255);
 
     private readonly RectTransform root;
     private readonly RectTransform box;
@@ -163,10 +165,12 @@ public class HelpPopup {
         group.interactable = false;
         group.blocksRaycasts = false;
         group.alpha = 0f;
-        title = UiKit.label(fill.transform, "", 26f, UiKit.yellow, TextAlignmentOptions.TopLeft);
-        top(title.rectTransform, 14f, 34f);
-        reason = UiKit.label(fill.transform, "", 18f, reasonColor, TextAlignmentOptions.TopLeft);
-        top(reason.rectTransform, 14f + 34f + 2f, 24f);
+        title = UiKit.label(fill.transform, "", 32f, UiKit.yellow, TextAlignmentOptions.Top);
+        top(title.rectTransform, 14f, titleHeight);
+        UiKit.fit(title, 18f, 32f);
+        reason = UiKit.label(fill.transform, "", 26f, reasonColor, TextAlignmentOptions.Top);
+        top(reason.rectTransform, 14f + titleHeight + 2f, reasonHeight - 2f);
+        UiKit.fit(reason, 14f, 26f);
         body = UiKit.label(fill.transform, "", 22f, Color.white, TextAlignmentOptions.TopLeft);
         body.enableWordWrapping = true;
         var frame = UiKit.rect("Picture", fill.transform);
@@ -232,8 +236,8 @@ public class HelpPopup {
         var shift = blocked ? reasonHeight : 0f;
         body.text = entry.text;
         var bodyHeight = body.GetPreferredValues(entry.text, inner, 0f).y;
-        top(body.rectTransform, 14f + 34f + 6f + shift, bodyHeight);
-        var height = 14f + 34f + 6f + shift + bodyHeight + pad;
+        top(body.rectTransform, 14f + titleHeight + 6f + shift, bodyHeight);
+        var height = 14f + titleHeight + 6f + shift + bodyHeight + pad;
         picture.gameObject.SetActive(image != null);
         if (image != null) {
             picture.texture = image;

@@ -104,7 +104,7 @@ public class PadNav {
         addButton(rect, press, key, caption, enabled, null);
     }
 
-    public void addButton(RectTransform rect, Action press, string key, string caption, Func<bool> enabled, Func<string> reason) {
+    public Focus addButton(RectTransform rect, Action press, string key, string caption, Func<bool> enabled, Func<string> reason) {
         var item = new Focus();
         item.reason = reason;
         item.rect = rect;
@@ -113,6 +113,7 @@ public class PadNav {
         item.caption = caption;
         item.enabled = enabled;
         items.Add(item);
+        return item;
     }
 
     public void build(RectTransform parent) {
