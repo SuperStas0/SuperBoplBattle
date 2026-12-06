@@ -29,7 +29,7 @@ public static class Features {
         fixHeldLeave = config.Bind("Features", "FixHeldLeaveButton", true, "Score screen: a leave button (Esc, B, Select) that was already held before the screen accepted input does not trigger until it is released.");
         suddenTimer = config.Bind("Features", "SuddenDeathTimer", true, "Shows the time left before sudden death at the top of the screen during a match. It turns red for the last 10 seconds and fades out after sudden death starts.");
         autoContinue = config.Bind("Features", "AutoContinue", false, "Local games: the score screen continues to the next level as soon as players can use it. It waits while the settings or the leave menu are open.");
-        playerMemory = config.Bind("Features", "PlayerMemory", false, "Local games: remembers the color, team and loadout of every input device on match start and applies them when the device joins character select. The loadout is not applied while Auto random is on.");
+        playerMemory = config.Bind("Features", "PlayerMemory", true, "Local games: remembers the color, team and loadout of every input device on match start and applies them when the device joins character select. The loadout is not applied while Auto random is on.");
         help = config.Bind("Features", "HelpPopups", true, "Settings menu: shows a popup with an explanation next to the hovered or selected setting.");
         preventSwap = config.Bind("Match", "PreventAbilitySwap", false, "Local games: removes the option to edit the ability loadout when dead and on the score screen.");
         hideAbilities = config.Bind("Match", "HideAbilities", false, "Shows the random ability icon above players instead of their abilities. Cooldown display and fading still work.");
