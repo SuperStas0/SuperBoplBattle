@@ -13,25 +13,34 @@ public class HelpEntry {
 }
 
 public static class Help {
-    private const string missing = "Help text for this setting is not written yet.";
+    private const string missing = "";
 
     private static readonly Dictionary<string, HelpEntry> entries = new Dictionary<string, HelpEntry>();
     private static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
 
     static Help() {
-        add("Ability cooldown multiplier", "Scales every ability cooldown from 0.1x to 2x. 1x is the default. Local games only.", null);
-        add("Cast time multiplier", "Scales the wind-up between pressing the ability button and the ability firing from 0.1x to 2x. 1x is the default. Local games only.", null);
-        add("Guarantee offensive weapon", "If a player starts with at least one random ability slot and none of the starting abilities is offensive, the last random slot is rolled again until it is offensive.", null);
-        add("Player scale", "Initial size of the players in ray hits from -2 to +2 in 0.1 steps. Positive values are growth ray hits, negative values shrink ray hits. 0 is the default size. Local games only.", null);
-        add("Unique scales", "Off: one size is rolled per round for all players. On: every player rolls their own size.", null);
-        add("Presets", "Opens the presets popup. Presets save and load the Match options, the randomizer and the ability bans.", null);
-        add("Preset slot", "Selects this preset slot. The name field and the contents line show the selected slot.", null);
-        add("Include Match", "Save stores the Match options and Load applies them.", null);
-        add("Include Randomizer", "Save stores the randomizer and Load applies it.", null);
-        add("Include Ability bans", "Save stores the ability bans and Load applies them.", null);
-        add("Load preset", "Applies the included parts that the selected preset contains.", null);
-        add("Save preset", "Saves the included parts into the selected slot under the typed name. An occupied slot asks for a second press.", null);
-        add("Delete preset", "Clears the selected slot. Asks for a second press.", null);
+        add("General", "Vanilla game settings", null);
+        add("Match", "Gameplay match settings", null);
+        add("Super", "Mod settings", null);
+        add("Abilities", "Number of abilities", null);
+        add("Hide abilities", "Masks the ability icons of players with a question mark", null);
+        add("Guarantee offensive weapon", "Guarantees every player at least 1 offensive ability at the start of a round", null);
+        add("Sudden death", "Time before sudden death", null);
+        add("Cooldown multiplier", "Multiplies the cooldowns of abilities", null);
+        add("Cast time multiplier", "Multiplies the wind-up time of abilities", null);
+        add("Black hole uses", "Number of times a black hole can be used before it becomes inactive", null);
+        add("Black hole initial scale", "Initial scale of a black hole when it is cast, in ray hits. -1 and below make a white hole", null);
+        add("Player scale", "Initial scale of players at the start of a round, in ray hits", null);
+        add("Help", "Shows help popups for all settings on hover", null);
+        add("Presets", "Opens the settings presets menu", null);
+        add("Ability bans", "Enables the ability bans feature", "bans.png");
+        add("Auto random", "Joined characters get the random ability in every slot", null);
+        add("Overwrite settings menu", "Redirects the \"Settings\" option of the main menu to this menu", null);
+        add("Overwrite pause menu", "Replaces the in-game pause menu with an extended custom one", null);
+        add("Fix held leave button", "Prevents held-over inputs from exiting the match", null);
+        add("Sudden death timer", "Adds a visual sudden death timer", "timer.png");
+        add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", null);
+        add("Auto continue", "Automatically advances the score screen", null);
     }
 
     private static void add(string key, string text, string image) {
@@ -149,7 +158,7 @@ public class HelpPopup {
     private void show(Focus target) {
         var entry = Help.find(target.key);
         var inner = width - 2f * pad - 8f;
-        title.text = target.key;
+        title.text = target.title ?? target.key;
         body.text = entry.text;
         var bodyHeight = body.GetPreferredValues(entry.text, inner, 0f).y;
         top(body.rectTransform, 14f + 34f + 6f, bodyHeight);

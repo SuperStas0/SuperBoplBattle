@@ -94,7 +94,7 @@ public class BansPage {
         });
         rect.gameObject.AddComponent<PressEffect>();
         var iconRect = UiKit.rect("Icon", fill.transform);
-        UiKit.stretch(iconRect, new Vector2(0.12f, 0.12f), new Vector2(0.88f, 0.88f));
+        UiKit.stretch(iconRect, new Vector2(-0.165f, -0.165f), new Vector2(1.165f, 1.165f));
         var icon = iconRect.gameObject.AddComponent<Image>();
         icon.sprite = sprite;
         icon.preserveAspect = true;

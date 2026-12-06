@@ -77,7 +77,7 @@ public static class Rando {
         suddenMin = bind(config, "SuddenDeathMin", 30, 0, 120, "Lowest rolled sudden death time in seconds.");
         suddenMax = bind(config, "SuddenDeathMax", 90, 0, 120, "Highest rolled sudden death time in seconds.");
         suddenExpose = bind(config, "SuddenDeathExposeTime", true, "On shows the sudden death countdown. Off shows the time passed since the round started instead.");
-        cooldownOn = bind(config, "CooldownOn", false, "Local games: rolls the ability cooldown multiplier every round.");
+        cooldownOn = bind(config, "CooldownOn", false, "Local games: rolls the cooldown multiplier every round.");
         cooldownMin = bind(config, "CooldownMinTenths", 5, 1, 20, "Lowest rolled cooldown multiplier in tenths.");
         cooldownMax = bind(config, "CooldownMaxTenths", 15, 1, 20, "Highest rolled cooldown multiplier in tenths.");
         cooldownUnique = bind(config, "CooldownUnique", false, "Off rolls one multiplier per round. On rolls one per ability slot, shared by all players.");

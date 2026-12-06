@@ -41,6 +41,8 @@ public class SettingsMenu : MonoBehaviour {
     private int lastMoves;
     private bool pointerMode;
     private readonly List<System.Action> refreshers = new List<System.Action>();
+    private readonly List<Focus> headers = new List<Focus>();
+    private RectTransform generalColumn;
     private readonly PadNav nav = new PadNav();
     private static bool comboLocked;
     private int checkedScene = -1;
@@ -127,8 +129,22 @@ public class SettingsMenu : MonoBehaviour {
             pointerMode = false;
         }
         var target = pointerMode && mouse != null ? nav.at(mouse.position.ReadValue()) : nav.focus;
+        if (page == 0 && !presets.open) {
+            if (pointerMode && mouse != null) {
+                var header = headerAt(mouse.position.ReadValue());
+                if (header != null) target = header;
+            }
+            if (target != null && target.rect.IsChildOf(generalColumn)) target = headers[0];
+        }
         help.update(target, Features.help.Value, pointerMode);
         if (page == 2) bans.update(target);
+    }
+
+    private Focus headerAt(Vector2 point) {
+        foreach (var header in headers) {
+            if (RectTransformUtility.RectangleContainsScreenPoint(header.rect, point, null)) return header;
+        }
+        return null;
     }
 
     private void LateUpdate() {
@@ -243,7 +259,7 @@ public class SettingsMenu : MonoBehaviour {
             divider.offsetMax = new Vector2(2f, -8f);
             UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.45f));
         }
-        column(content, 0, 3, "General", SettingsEntries.general(), 14f);
+        generalColumn = column(content, 0, 3, "General", SettingsEntries.general(), 14f);
         column(content, 1, 3, "Match", SettingsEntries.match(), 6f);
         var super = column(content, 2, 3, "Super", SettingsEntries.super(), 14f);
         bottomButton(super, "Ability bans", "Ability bans page", 62f, () => showPage(2), () => Features.bans.Value);
@@ -345,6 +361,10 @@ public class SettingsMenu : MonoBehaviour {
         header.rectTransform.pivot = new Vector2(0.5f, 1f);
         header.rectTransform.anchoredPosition = Vector2.zero;
         header.rectTransform.sizeDelta = new Vector2(0f, 48f);
+        var category = new Focus();
+        category.rect = header.rectTransform;
+        category.key = name;
+        headers.Add(category);
         var accent = UiKit.rect("Accent", column);
         accent.anchorMin = accent.anchorMax = accent.pivot = new Vector2(0.5f, 1f);
         accent.anchoredPosition = new Vector2(0f, -54f);

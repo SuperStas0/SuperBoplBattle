@@ -12,6 +12,7 @@ public class Focus {
     public Func<bool> enabled;
     public RectTransform hover;
     public string key;
+    public string title;
     public string caption;
 }
 
@@ -61,7 +62,8 @@ public class PadNav {
                 var part = new Focus();
                 part.rect = entry.parts[i];
                 part.hover = rect;
-                part.key = entry.label;
+                part.key = entry.helpKey ?? entry.label;
+                part.title = entry.label;
                 part.enabled = enabled;
                 if (entry.kind == EntryKind.Choice) part.press = () => entry.set(index);
                 else part.press = () => step(entry, index == 0 ? -1 : 1);
@@ -72,7 +74,8 @@ public class PadNav {
         var item = new Focus();
         item.rect = rect;
         item.entry = entry;
-        item.key = entry.label;
+        item.key = entry.helpKey ?? entry.label;
+        item.title = entry.label;
         item.enabled = enabled;
         items.Add(item);
     }

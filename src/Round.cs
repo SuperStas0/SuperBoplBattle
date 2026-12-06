@@ -229,9 +229,9 @@ public static class Round {
                 for (var i = 0; i < count; i++) {
                     values[i] = cooldowns[i];
                 }
-                rows.Add(row(count > 1 ? "Ability cooldowns" : "Ability cooldown", low, high, false, values));
+                rows.Add(row(count > 1 ? "Cooldowns" : "Cooldown", low, high, false, values));
             }
-            else rows.Add(row("Ability cooldown", low, high, false, cooldowns[0]));
+            else rows.Add(row("Cooldown", low, high, false, cooldowns[0]));
         }
         if (jumpOn) rows.Add(row("Jump height", Rando.jumpMin.Value / 10.0, Rando.jumpMax.Value / 10.0, true, jump));
         if (castOn) rows.Add(row("Cast time", Rando.castMin.Value / 10.0, Rando.castMax.Value / 10.0, false, cast));

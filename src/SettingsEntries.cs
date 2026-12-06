@@ -25,6 +25,7 @@ public class RandomRow {
 
 public class SettingsEntry {
     public string label;
+    public string helpKey;
     public EntryKind kind;
     public bool wide;
     public float share = 0.4f;
@@ -140,7 +141,7 @@ public static class SettingsEntries {
             row("Sudden death timer", Rando.suddenOn, new SettingsEntry[] {
                 rangeOf(seconds, new int[] { 30, 90 }, Rando.suddenMin, Rando.suddenMax, 0)
             }, toggle("Expose time", 0f, () => Rando.suddenExpose.Value, value => Rando.suddenExpose.Value = value), null),
-            row("Ability cooldown", Rando.cooldownOn, new SettingsEntry[] {
+            row("Cooldown", Rando.cooldownOn, new SettingsEntry[] {
                 rangeOf(cooldownNames(), new int[] { 4, 14 }, Rando.cooldownMin, Rando.cooldownMax, 1)
             }, toggle("Unique cooldowns", 0f, () => Rando.cooldownUnique.Value, value => Rando.cooldownUnique.Value = value), null),
             row("Abilities amount", Rando.amountOn, new SettingsEntry[] { amountTwo, amountOne }, null,
@@ -187,6 +188,7 @@ public static class SettingsEntries {
         var item = new RandomRow();
         item.title = title;
         item.master = toggle(title, 0f, () => master.Value, value => master.Value = value);
+        item.master.helpKey = "Randomizer " + title;
         item.sliders = sliders;
         item.sub = sub;
         item.info = info;
@@ -329,7 +331,7 @@ public static class SettingsEntries {
     }
 
     private static SettingsEntry cooldown() {
-        return track("Ability cooldown multiplier", cooldownNames(), 9, () => Features.cooldownTenths.Value - 1, index => Features.cooldownTenths.Value = index + 1);
+        return track("Cooldown multiplier", cooldownNames(), 9, () => Features.cooldownTenths.Value - 1, index => Features.cooldownTenths.Value = index + 1);
     }
 
     private static SettingsEntry castTime() {
