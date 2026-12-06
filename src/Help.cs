@@ -34,7 +34,7 @@ public static class Help {
         add("Help", "Shows help popups for all settings on hover", null);
         add("Presets", "Opens the settings presets menu", null);
         add("Ability bans", "Enables the ability bans feature", "bans.png");
-        add("Auto random", "Joined characters get the random ability in every slot", null);
+        add("Auto random", "Joined characters get the random ability in every slot", "random.png");
         add("Overwrite settings menu", "Redirects the \"Settings\" option of the main menu to this menu", null);
         add("Overwrite pause menu", "Replaces the in-game pause menu with an extended custom one", null);
         add("Fix held leave button", "Prevents held-over inputs from exiting the match", null);
