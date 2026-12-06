@@ -78,8 +78,8 @@ public static class Rando {
         suddenMax = bind(config, "SuddenDeathMax", 90, 0, 120, "Highest rolled sudden death time in seconds.");
         suddenExpose = bind(config, "SuddenDeathExposeTime", true, "On shows the sudden death countdown. Off shows the time passed since the round started instead.");
         cooldownOn = bind(config, "CooldownOn", false, "Local games: rolls the cooldown multiplier every round.");
-        cooldownMin = bind(config, "CooldownMinTenths", 5, 1, 20, "Lowest rolled cooldown multiplier in tenths.");
-        cooldownMax = bind(config, "CooldownMaxTenths", 15, 1, 20, "Highest rolled cooldown multiplier in tenths.");
+        cooldownMin = bind(config, "CooldownMinTenths", 5, 0, 20, "Lowest rolled cooldown multiplier in tenths.");
+        cooldownMax = bind(config, "CooldownMaxTenths", 15, 0, 20, "Highest rolled cooldown multiplier in tenths.");
         cooldownUnique = bind(config, "CooldownUnique", false, "Off rolls one multiplier per round. On rolls one per ability slot, shared by all players.");
         amountOn = bind(config, "AbilityAmountOn", false, "Local games: rolls the number of abilities every round, the same for all players.");
         amountTwo = bind(config, "AbilityAmountTwoChance", 20, 0, 100, "Percent chance of 2 abilities. What remains after 2 and 1 abilities is the chance of 3.");
@@ -99,8 +99,8 @@ public static class Rando {
         jumpMin = bind(config, "JumpHeightMinTenths", 5, 1, 20, "Lowest rolled jump height multiplier in tenths.");
         jumpMax = bind(config, "JumpHeightMaxTenths", 15, 1, 20, "Highest rolled jump height multiplier in tenths.");
         castOn = bind(config, "CastTimeOn", false, "Local games: rolls the ability cast time multiplier every round, the same for all players.");
-        castMin = bind(config, "CastTimeMinTenths", 5, 1, 20, "Lowest rolled cast time multiplier in tenths.");
-        castMax = bind(config, "CastTimeMaxTenths", 15, 1, 20, "Highest rolled cast time multiplier in tenths.");
+        castMin = bind(config, "CastTimeMinTenths", 5, 0, 20, "Lowest rolled cast time multiplier in tenths.");
+        castMax = bind(config, "CastTimeMaxTenths", 15, 0, 20, "Highest rolled cast time multiplier in tenths.");
         projScaleOn = bind(config, "ProjectileScaleOn", false, "Local games: rolls the projectile scale multiplier every round, the same for all players.");
         projScaleMin = bind(config, "ProjectileScaleMinTenths", 5, 1, 20, "Lowest rolled projectile scale multiplier in tenths.");
         projScaleMax = bind(config, "ProjectileScaleMaxTenths", 15, 1, 20, "Highest rolled projectile scale multiplier in tenths.");

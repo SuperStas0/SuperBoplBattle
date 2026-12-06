@@ -5,9 +5,11 @@ namespace SuperBoplBattle;
 
 public static class RollColors {
     private static readonly Color best = new Color(0f, 0.95f, 1f, 1f);
-    private static readonly Color normal = new Color(0.25f, 1f, 0.3f, 1f);
-    private static readonly Color caution = new Color(1f, 0.9f, 0.1f, 1f);
+    private static readonly Color good = new Color(0.25f, 1f, 0.3f, 1f);
+    private static readonly Color normal = new Color(1f, 0.9f, 0.1f, 1f);
+    private static readonly Color bad = new Color(1f, 0.6f, 0.15f, 1f);
     private static readonly Color worst = new Color(1f, 0.3f, 0.25f, 1f);
+    private const double floor = 0.05;
 
     public static string hex(double value, double low, double high, bool higherBetter) {
         return ColorUtility.ToHtmlStringRGB(color(value, low, high, higherBetter));
@@ -15,14 +17,15 @@ public static class RollColors {
 
     public static Color color(double value, double low, double high, bool higherBetter) {
         var t = (float)position(value, low, high, higherBetter);
-        if (t < 0.5f) return Color.Lerp(best, normal, t * 2f);
-        return t < 0.75f ? Color.Lerp(normal, caution, (t - 0.5f) * 4f) : Color.Lerp(caution, worst, (t - 0.75f) * 4f);
+        if (t < 0.25f) return Color.Lerp(best, good, t * 4f);
+        if (t < 0.5f) return Color.Lerp(good, normal, (t - 0.25f) * 4f);
+        return t < 0.75f ? Color.Lerp(normal, bad, (t - 0.5f) * 4f) : Color.Lerp(bad, worst, (t - 0.75f) * 4f);
     }
 
     private static double position(double value, double low, double high, bool higherBetter) {
-        var x = Math.Log(value);
-        var xl = Math.Log(Math.Min(low, high));
-        var xh = Math.Log(Math.Max(low, high));
+        var x = Math.Log(Math.Max(value, floor));
+        var xl = Math.Log(Math.Max(Math.Min(low, high), floor));
+        var xh = Math.Log(Math.Max(Math.Max(low, high), floor));
         var sign = higherBetter ? 1.0 : -1.0;
         var bestX = higherBetter ? xh : xl;
         var worstX = higherBetter ? xl : xh;

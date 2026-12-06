@@ -39,6 +39,7 @@ public class SettingsEntry {
     public Action<int> setHigh;
     public int[] marks;
     public Func<bool> enabled;
+    public string reason;
     public float valueMin = 0.56f;
     public TextAlignmentOptions valueAlign = TextAlignmentOptions.MidlineRight;
     public string prefix = "";
@@ -143,7 +144,7 @@ public static class SettingsEntries {
                 rangeOf(seconds, new int[] { 30, 90 }, Rando.suddenMin, Rando.suddenMax, 0)
             }, toggle("Expose time", 0f, () => Rando.suddenExpose.Value, value => Rando.suddenExpose.Value = value), null),
             row("Cooldown", Rando.cooldownOn, new SettingsEntry[] {
-                rangeOf(cooldownNames(), new int[] { 4, 14 }, Rando.cooldownMin, Rando.cooldownMax, 1)
+                rangeOf(instantNames(), new int[] { 5, 15 }, Rando.cooldownMin, Rando.cooldownMax, 0)
             }, toggle("Unique cooldowns", 0f, () => Rando.cooldownUnique.Value, value => Rando.cooldownUnique.Value = value), null),
             row("Abilities amount", Rando.amountOn, new SettingsEntry[] { amountTwo, amountOne }, null,
                 () => "3 abilities: " + Mathf.Max(0, 100 - Rando.amountTwo.Value - Rando.amountOne.Value) + "%"),
@@ -156,7 +157,9 @@ public static class SettingsEntries {
             row("Hide abilities", Rando.hideOn, new SettingsEntry[] { hideChance },
                 toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null),
             multiplierRow("Jump height", Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
-            multiplierRow("Cast time", Rando.castOn, Rando.castMin, Rando.castMax),
+            row("Cast time", Rando.castOn, new SettingsEntry[] {
+                rangeOf(instantNames(), new int[] { 5, 15 }, Rando.castMin, Rando.castMax, 0)
+            }, null, null),
             multiplierRow("Projectile scale", Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
             multiplierRow("Projectile speed", Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax),
             row("Player scale", Rando.playerScaleOn, new SettingsEntry[] {
@@ -204,6 +207,14 @@ public static class SettingsEntries {
         return names;
     }
 
+    private static string[] instantNames() {
+        var names = new string[21];
+        for (var i = 0; i < names.Length; i++) {
+            names[i] = i / 10 + "." + i % 10 + "x";
+        }
+        return names;
+    }
+
     private static string[] scaleNames() {
         var names = new string[11];
         for (var i = 0; i < names.Length; i++) {
@@ -230,6 +241,7 @@ public static class SettingsEntries {
 
     private static SettingsEntry gated(SettingsEntry entry, Func<bool> enabled) {
         entry.enabled = enabled;
+        entry.reason = "Overwritten by randomizer";
         return entry;
     }
 
@@ -333,11 +345,11 @@ public static class SettingsEntries {
     }
 
     private static SettingsEntry cooldown() {
-        return track("Cooldown multiplier", cooldownNames(), 9, () => Features.cooldownTenths.Value - 1, index => Features.cooldownTenths.Value = index + 1);
+        return track("Cooldown multiplier", instantNames(), 10, () => Features.cooldownTenths.Value, index => Features.cooldownTenths.Value = index);
     }
 
     private static SettingsEntry castTime() {
-        return track("Cast time multiplier", cooldownNames(), 9, () => Features.castTenths.Value - 1, index => Features.castTenths.Value = index + 1);
+        return track("Cast time multiplier", instantNames(), 10, () => Features.castTenths.Value, index => Features.castTenths.Value = index);
     }
 
     private static SettingsEntry choice(string label, bool wide, string[] names, Func<int> get, Action<int> set) {

@@ -32,7 +32,7 @@ public static class Cooldown {
         Slot slot;
         var multiplier = Round.cooldownMultiplier(slots.TryGetValue(ability, out slot) ? slot.index : 0);
         Fix result;
-        if (multiplier > 0.0) result = value * (Fix)multiplier;
+        if (multiplier >= 0.0) result = value * (Fix)multiplier;
         else {
             var tenths = Features.cooldownTenths.Value;
             if (tenths == 10) return value;

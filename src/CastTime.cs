@@ -15,6 +15,7 @@ public static class CastAnimation {
     private static readonly ConditionalWeakTable<SpriteAnimator, State> states = new ConditionalWeakTable<SpriteAnimator, State>();
     private static readonly Action<SpriteAnimator> step = (Action<SpriteAnimator>)Delegate.CreateDelegate(typeof(Action<SpriteAnimator>), AccessTools.Method(typeof(SpriteAnimator), "loopedAnimation"));
     private static bool stepping;
+    private const double fastest = 0.02;
 
     [HarmonyPrefix]
     private static bool prefix(SpriteAnimator __instance) {
@@ -27,7 +28,7 @@ public static class CastAnimation {
             states.Add(__instance, state);
         }
         if (!state.owned) return true;
-        state.carry += 1.0 / multiplier;
+        state.carry += 1.0 / System.Math.Max(multiplier, fastest);
         var count = (int)state.carry;
         state.carry -= count;
         if (count == 0) return false;
@@ -62,5 +63,6 @@ public static class CastCharge {
         }
         var multiplier = Round.castMultiplier;
         ___castTime = multiplier == 1.0 ? original.value : original.value * (Fix)multiplier;
+        if (___castTime <= Fix.Zero) ___castTime = (Fix)0.001;
     }
 }

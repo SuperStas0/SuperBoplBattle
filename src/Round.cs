@@ -83,6 +83,7 @@ public static class Round {
     }
 
     private static double multiplier(int minTenths, int maxTenths) {
+        if (minTenths <= 0 || maxTenths <= 0) return nextDouble(minTenths / 10.0, maxTenths / 10.0);
         return System.Math.Exp(nextDouble(System.Math.Log(minTenths / 10.0), System.Math.Log(maxTenths / 10.0)));
     }
 
@@ -173,7 +174,7 @@ public static class Round {
     }
 
     public static double cooldownMultiplier(int slot) {
-        if (!live || !cooldownOn) return 0.0;
+        if (!live || !cooldownOn) return -1.0;
         return cooldowns[Mathf.Clamp(slot, 0, 2)];
     }
 

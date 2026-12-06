@@ -132,15 +132,20 @@ public class HelpPopup {
     private const float dwellSeconds = 0.3f;
     private const float maxPictureWidth = 812f;
     private const float maxPictureHeight = 525f;
+    private const float reasonHeight = 26f;
+
+    private static readonly Color reasonColor = new Color(1f, 0.25f, 0.25f, 1f);
 
     private readonly RectTransform root;
     private readonly RectTransform box;
     private readonly CanvasGroup group;
     private readonly TextMeshProUGUI title;
+    private readonly TextMeshProUGUI reason;
     private readonly TextMeshProUGUI body;
     private readonly RawImage picture;
     private readonly Vector3[] corners = new Vector3[4];
     private Focus pending;
+    private bool shownBlocked;
     private Focus shown;
     private float hovered;
     private float alpha;
@@ -157,6 +162,8 @@ public class HelpPopup {
         group.alpha = 0f;
         title = UiKit.label(fill.transform, "", 26f, UiKit.yellow, TextAlignmentOptions.TopLeft);
         top(title.rectTransform, 14f, 34f);
+        reason = UiKit.label(fill.transform, "", 18f, reasonColor, TextAlignmentOptions.TopLeft);
+        top(reason.rectTransform, 14f + 34f + 2f, 24f);
         body = UiKit.label(fill.transform, "", 22f, Color.white, TextAlignmentOptions.TopLeft);
         body.enableWordWrapping = true;
         var frame = UiKit.rect("Picture", fill.transform);
@@ -190,7 +197,7 @@ public class HelpPopup {
         }
         else hovered += Time.unscaledDeltaTime;
         var visible = pending != null && hovered >= (delayed ? dwellSeconds : 0f);
-        if (visible && shown != pending) {
+        if (visible && (shown != pending || blockedOf(pending) != shownBlocked)) {
             shown = pending;
             show(shown);
         }
@@ -199,6 +206,10 @@ public class HelpPopup {
         var active = alpha > 0f || visible;
         if (box.gameObject.activeSelf != active) box.gameObject.SetActive(active);
         if (!active) shown = null;
+    }
+
+    private static bool blockedOf(Focus target) {
+        return target.reason != null && target.enabled != null && !target.enabled();
     }
 
     private void show(Focus target) {
@@ -211,10 +222,15 @@ public class HelpPopup {
         boxWidth = Mathf.Max(width, pictureWidth + 2f * pad + 8f);
         var inner = boxWidth - 2f * pad - 8f;
         title.text = target.title ?? target.key;
+        var blocked = blockedOf(target);
+        shownBlocked = blocked;
+        reason.gameObject.SetActive(blocked);
+        if (blocked) reason.text = target.reason();
+        var shift = blocked ? reasonHeight : 0f;
         body.text = entry.text;
         var bodyHeight = body.GetPreferredValues(entry.text, inner, 0f).y;
-        top(body.rectTransform, 14f + 34f + 6f, bodyHeight);
-        var height = 14f + 34f + 6f + bodyHeight + pad;
+        top(body.rectTransform, 14f + 34f + 6f + shift, bodyHeight);
+        var height = 14f + 34f + 6f + shift + bodyHeight + pad;
         picture.gameObject.SetActive(image != null);
         if (image != null) {
             picture.texture = image;

@@ -16,6 +16,9 @@ public class PresetsPopup {
     private const float rowHeight = 44f;
     private const float top = 66f;
 
+    private const string emptyReason = "The selected slot is empty";
+    private const string includeReason = "Nothing is included";
+
     private static readonly Color deleteColor = new Color(0.85f, 0.27f, 0.27f, 1f);
     private static readonly string[] partNames = new string[] { "Match", "Randomizer", "Ability bans" };
 
@@ -71,10 +74,10 @@ public class PresetsPopup {
         var load = action(area, "Load", UiKit.green, split + side, buttonWidth, buttonsTop, "Load preset", () => {
             Presets.load(selected, include);
             armed = 0;
-        }, () => !Presets.empty(selected) && anyIncluded());
-        var save = action(area, "Save", null, split + side + buttonWidth + 10f, buttonWidth, buttonsTop, "Save preset", pressSave, () => anyIncluded());
+        }, () => !Presets.empty(selected) && anyIncluded(), () => Presets.empty(selected) ? emptyReason : includeReason);
+        var save = action(area, "Save", null, split + side + buttonWidth + 10f, buttonWidth, buttonsTop, "Save preset", pressSave, () => anyIncluded(), () => includeReason);
         saveText = save.GetComponentInChildren<TextMeshProUGUI>();
-        var delete = action(area, "Delete", deleteColor, split + side + 2f * (buttonWidth + 10f), buttonWidth, buttonsTop, "Delete preset", pressDelete, () => !Presets.empty(selected));
+        var delete = action(area, "Delete", deleteColor, split + side + 2f * (buttonWidth + 10f), buttonWidth, buttonsTop, "Delete preset", pressDelete, () => !Presets.empty(selected), () => emptyReason);
         deleteText = delete.GetComponentInChildren<TextMeshProUGUI>();
         refreshers.Add(() => {
             if (shownSlot != selected) {
@@ -198,11 +201,11 @@ public class PresetsPopup {
         UiKit.fit(label, 12f, 22f);
     }
 
-    private RectTransform action(RectTransform area, string label, Color? color, float left, float size, float fromTop, string key, Action press, Func<bool> enabled) {
+    private RectTransform action(RectTransform area, string label, Color? color, float left, float size, float fromTop, string key, Action press, Func<bool> enabled, Func<string> reason) {
         var item = color.HasValue ? UiKit.colorButton(area, label, label, 24f, color.Value, () => press()) : UiKit.button(area, label, label, 24f, () => press());
         place(item, left, size, fromTop, rowHeight);
         UiKit.fit(item.GetComponentInChildren<TextMeshProUGUI>(), 12f, 24f);
-        nav.addButton(item, press, key, null, enabled);
+        nav.addButton(item, press, key, null, enabled, reason);
         var group = item.gameObject.AddComponent<CanvasGroup>();
         var fade = item.gameObject.AddComponent<FlatFade>();
         fade.background = UiKit.cardFill;

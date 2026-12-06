@@ -262,8 +262,8 @@ public class SettingsMenu : MonoBehaviour {
         generalColumn = column(content, 0, 3, "General", SettingsEntries.general(), 14f);
         column(content, 1, 3, "Match", SettingsEntries.match(), 6f);
         var super = column(content, 2, 3, "Super", SettingsEntries.super(), 14f);
-        bottomButton(super, "Ability bans", "Ability bans page", 62f, () => showPage(2), () => Features.bans.Value);
-        bottomButton(super, "Randomizer", "Randomizer page", 10f, () => showPage(1), null);
+        bottomButton(super, "Ability bans", "Ability bans page", 62f, () => showPage(2), () => Features.bans.Value, "Disabled by the Ability bans switch");
+        bottomButton(super, "Randomizer", "Randomizer page", 10f, () => showPage(1), null, null);
 
         var other = UiKit.rect("Randomizer", inner);
         UiKit.stretch(other, Vector2.zero, Vector2.one);
@@ -379,7 +379,7 @@ public class SettingsMenu : MonoBehaviour {
         return column;
     }
 
-    private void bottomButton(RectTransform column, string label, string key, float bottom, System.Action action, System.Func<bool> enabled) {
+    private void bottomButton(RectTransform column, string label, string key, float bottom, System.Action action, System.Func<bool> enabled, string reason) {
         var item = UiKit.button(column, label, label, 24f, () => action());
         item.anchorMin = new Vector2(0f, 0f);
         item.anchorMax = new Vector2(1f, 0f);
@@ -387,7 +387,7 @@ public class SettingsMenu : MonoBehaviour {
         item.offsetMin = new Vector2(0f, bottom);
         item.offsetMax = new Vector2(0f, bottom + 44f);
         UiKit.fit(item.GetComponentInChildren<TextMeshProUGUI>(), 14f, 24f);
-        nav.addButton(item, action, key, null, enabled);
+        nav.addButton(item, action, key, null, enabled, reason == null ? null : new System.Func<string>(() => reason));
         if (enabled != null) gate(item, enabled, UiKit.panelFill);
     }
 
@@ -540,6 +540,7 @@ public class SettingsMenu : MonoBehaviour {
         var on = new System.Func<bool>(() => item.master.get() == 1);
         var second = line(row, "Option", 49f, 0f, split);
         if (item.sub != null) {
+            item.sub.reason = masterReason;
             refreshers.Add(Controls.build(switchAt(second, 20f), item.sub));
             nav.add(second, item.sub, on);
             var label = UiKit.label(second, item.sub.label, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
@@ -574,10 +575,13 @@ public class SettingsMenu : MonoBehaviour {
             refreshers.Add(Controls.build(area, item.sliders[i]));
             item.sliders[i].helpKey = item.master.helpKey;
             item.sliders[i].helpTitle = item.title;
+            item.sliders[i].reason = masterReason;
             nav.add(area, item.sliders[i], on);
         }
         gate(middle, on, UiKit.cardFill);
     }
+
+    private const string masterReason = "Disabled by the master switch";
 
     private void setOpen(bool value) {
         if (panel == null || open == value) return;

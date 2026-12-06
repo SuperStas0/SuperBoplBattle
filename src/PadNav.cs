@@ -10,6 +10,7 @@ public class Focus {
     public SettingsEntry entry;
     public Action press;
     public Func<bool> enabled;
+    public Func<string> reason;
     public RectTransform hover;
     public string key;
     public string title;
@@ -50,9 +51,16 @@ public class PadNav {
 
     public Focus at(Vector2 point) {
         foreach (var item in items) {
-            if (valid(item) && RectTransformUtility.RectangleContainsScreenPoint(item.hover != null ? item.hover : item.rect, point, null)) return item;
+            if (valid(item) && under(item, point)) return item;
+        }
+        foreach (var item in items) {
+            if (item.reason != null && visible(item) && under(item, point)) return item;
         }
         return null;
+    }
+
+    private static bool under(Focus item, Vector2 point) {
+        return RectTransformUtility.RectangleContainsScreenPoint(item.hover != null ? item.hover : item.rect, point, null);
     }
 
     public void add(RectTransform rect, SettingsEntry entry, Func<bool> enabled) {
@@ -65,6 +73,7 @@ public class PadNav {
                 part.key = entry.helpKey ?? entry.label;
                 part.title = entry.helpTitle ?? entry.label;
                 part.enabled = enabled;
+                part.reason = reasonOf(entry);
                 if (entry.kind == EntryKind.Choice) part.press = () => entry.set(index);
                 else part.press = () => step(entry, index == 0 ? -1 : 1);
                 items.Add(part);
@@ -77,7 +86,14 @@ public class PadNav {
         item.key = entry.helpKey ?? entry.label;
         item.title = entry.helpTitle ?? entry.label;
         item.enabled = enabled;
+        item.reason = reasonOf(entry);
         items.Add(item);
+    }
+
+    private static Func<string> reasonOf(SettingsEntry entry) {
+        if (entry.reason == null) return null;
+        var text = entry.reason;
+        return () => text;
     }
 
     public void addButton(RectTransform rect, Action press) {
@@ -85,7 +101,12 @@ public class PadNav {
     }
 
     public void addButton(RectTransform rect, Action press, string key, string caption, Func<bool> enabled) {
+        addButton(rect, press, key, caption, enabled, null);
+    }
+
+    public void addButton(RectTransform rect, Action press, string key, string caption, Func<bool> enabled, Func<string> reason) {
         var item = new Focus();
+        item.reason = reason;
         item.rect = rect;
         item.press = press;
         item.key = key;
@@ -176,7 +197,11 @@ public class PadNav {
     }
 
     private bool valid(Focus item) {
-        return item.rect != null && item.rect.gameObject.activeInHierarchy && (modal == null || item.rect.IsChildOf(modal)) && (item.enabled == null || item.enabled());
+        return visible(item) && (item.enabled == null || item.enabled());
+    }
+
+    private bool visible(Focus item) {
+        return item.rect != null && item.rect.gameObject.activeInHierarchy && (modal == null || item.rect.IsChildOf(modal));
     }
 
     private static bool slider(Focus item) {
