@@ -336,8 +336,8 @@ public class SettingsMenu : MonoBehaviour {
         buttonRect = UiKit.rect("Button", root.transform);
         buttonRect.anchorMin = buttonRect.anchorMax = buttonRect.pivot = new Vector2(1f, 1f);
         buttonRect.anchoredPosition = new Vector2(-24f, -24f);
-        buttonRect.sizeDelta = new Vector2(160f, 160f);
-        UiKit.fill(buttonRect, Color.white, 36);
+        buttonRect.sizeDelta = new Vector2(96f, 96f);
+        UiKit.fill(buttonRect, Color.white, 22);
         buttonRect.gameObject.AddComponent<Mask>().showMaskGraphic = false;
         var iconRect = UiKit.rect("Icon", buttonRect);
         UiKit.stretch(iconRect, Vector2.zero, Vector2.one);
@@ -641,9 +641,9 @@ public class SettingsMenu : MonoBehaviour {
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.png")) {
             using (var memory = new MemoryStream()) {
                 stream.CopyTo(memory);
-                var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true);
                 texture.LoadImage(memory.ToArray());
-                texture.filterMode = FilterMode.Bilinear;
+                texture.filterMode = FilterMode.Trilinear;
                 texture.wrapMode = TextureWrapMode.Clamp;
                 return texture;
             }
