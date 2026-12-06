@@ -22,7 +22,7 @@ public static class Help {
         add("General", "Vanilla game settings", null);
         add("Match", "Gameplay match settings", null);
         add("Super", "Mod settings", null);
-        add("Abilities", "Number of abilities", null);
+        add("Abilities", "Number of abilities you start with and their maximum amount", null);
         add("Hide abilities", "Masks the ability icons of players with a question mark", null);
         add("Guarantee offensive weapon", "Guarantees every player at least 1 offensive ability at the start of a round", null);
         add("Sudden death", "Time before sudden death", null);
@@ -33,6 +33,10 @@ public static class Help {
         add("Player scale", "Initial scale of players at the start of a round, in ray hits", null);
         add("Help", "Shows help popups for all settings on hover", null);
         add("Presets", "Opens the settings presets menu", null);
+        add("Reset match", "Resets match settings to default values", null);
+        add("Reset randomizer", "Resets settings to default values", null);
+        add("Ability bans page", "Opens the ability bans page", null);
+        add("Randomizer page", "Opens the randomizer page", null);
         add("Ability bans", "Enables the ability bans feature", "bans.png");
         add("Auto random", "Joined characters get the random ability in every slot", "random.png");
         add("Overwrite settings menu", "Redirects the \"Settings\" option of the main menu to this menu", null);
@@ -166,9 +170,14 @@ public class HelpPopup {
         var image = Help.texture(entry.image);
         picture.gameObject.SetActive(image != null);
         if (image != null) {
-            var pictureHeight = Mathf.Min(maxPicture, inner * image.height / image.width);
+            var scale = Mathf.Min(inner / image.width, maxPicture / image.height);
+            var pictureWidth = image.width * scale;
+            var pictureHeight = image.height * scale;
             picture.texture = image;
-            top(picture.rectTransform, height - pad + 12f, pictureHeight);
+            var frame = picture.rectTransform;
+            frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(0.5f, 1f);
+            frame.anchoredPosition = new Vector2(0f, -(height - pad + 12f));
+            frame.sizeDelta = new Vector2(pictureWidth, pictureHeight);
             height += 12f + pictureHeight;
         }
         box.sizeDelta = new Vector2(width, height);
