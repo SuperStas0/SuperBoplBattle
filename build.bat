@@ -5,6 +5,9 @@ if not defined GAMEDIR set "GAMEDIR=C:\Program Files (x86)\Steam\steamapps\commo
 set "dllname=SuperBoplBattle.dll"
 set "outdir=!root!bin\Release\netstandard2.1"
 set "plugins=!GAMEDIR!\BepInEx\plugins"
+set "package=!root!release\SuperBoplBattle.zip"
+set "stage=!root!obj\package"
+set "tar=%SystemRoot%\System32\tar.exe"
 set /a "fc=0, fi=0, fr=0, fn=0, fh=0"
 
 for %%a in (%*) do (
@@ -43,12 +46,12 @@ if "!fh!"=="1" (
     echo Usage: build.bat [-c] [-i] [-r] [-n] [-h]
     echo   -c  clean: delete previous build output first
     echo   -i  install: copy the build to !plugins!
-    echo   -r  release: copy the build to !root!release
+    echo   -r  release: package the build as a Thunderstore archive into !package!
     echo   -n  nobuild: skip the build, reuse existing output ^(needs -i and/or -r, not with -c^)
     echo   -h  show this help
     echo Game folder: !GAMEDIR! ^(override with the GAMEDIR environment variable^)
     echo Build output: !outdir!\!dllname!
-    echo Release:      !root!release
+    echo Release:      !package!
     exit /b 0
 )
 
@@ -104,11 +107,39 @@ if "!fi!"=="1" (
 )
 
 if "!fr!"=="1" (
+    if not exist "!tar!" (
+        echo tar not found: !tar!
+        exit /b 1
+    )
+    set "version="
+    for /f "tokens=3 delims=<>" %%v in ('findstr /c:"<Version>" "!root!SuperBoplBattle.csproj"') do set "version=%%v"
+    if not defined version (
+        echo Version not found in SuperBoplBattle.csproj.
+        exit /b 1
+    )
+    if exist "!stage!" rmdir /s /q "!stage!"
+    mkdir "!stage!"
+    copy /y "!outdir!\!dllname!" "!stage!\!dllname!" >nul
+    copy /y "!root!readme.md" "!stage!\README.md" >nul
+    copy /y "!root!assets\icon.png" "!stage!\icon.png" >nul
+    (
+        echo {
+        echo     "name": "SuperBoplBattle",
+        echo     "version_number": "!version!",
+        echo     "website_url": "https://git.superstas0.fun/SuperStas0/SuperBoplBattle",
+        echo     "description": "Settings menu with presets, extended pause menu, ability bans, player memory, extra match options and a match randomizer.",
+        echo     "dependencies": [
+        echo         "BepInEx-BepInExPack-5.4.2305"
+        echo     ]
+        echo }
+    ) > "!stage!\manifest.json"
     if not exist "!root!release" mkdir "!root!release"
-    copy /y "!outdir!\!dllname!" "!root!release\!dllname!" >nul
+    if exist "!root!release\!dllname!" del /q "!root!release\!dllname!"
+    if exist "!package!" del /q "!package!"
+    "!tar!" -a -cf "!package!" -C "!stage!" manifest.json icon.png README.md !dllname!
     if errorlevel 1 (
         echo Release failed.
         exit /b 1
     )
-    echo Release: !root!release\!dllname!
+    echo Release: !package!
 )

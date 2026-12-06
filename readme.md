@@ -35,7 +35,7 @@ Run `build.bat [-c] [-i] [-r] [-n] [-h]`. Flags combine in any order, e.g. `buil
 | --- | --- |
 | `-c` | Clean: delete previous build output first |
 | `-i` | Install: copy the build to `BepInEx\plugins` of the game folder (run as administrator if needed) |
-| `-r` | Release: copy the build to `release\SuperBoplBattle.dll` |
+| `-r` | Release: package the build as a Thunderstore archive into `release\SuperBoplBattle.zip` (dll, `manifest.json`, `icon.png`, `README.md`) |
 | `-n` | Nobuild: skip the build and reuse the existing output (needs `-i` and/or `-r`, not with `-c`) |
 | `-h` | Show help, no build |
 
