@@ -237,12 +237,32 @@ public static class Round {
         if (castOn) rows.Add(row("Cast time", Rando.castMin.Value / 10.0, Rando.castMax.Value / 10.0, false, cast));
         if (projScaleOn) rows.Add(row("Projectile scale", Rando.projScaleMin.Value / 10.0, Rando.projScaleMax.Value / 10.0, true, projScale));
         if (projSpeedOn) rows.Add(row("Projectile speed", Rando.projSpeedMin.Value / 10.0, Rando.projSpeedMax.Value / 10.0, true, projSpeed));
+        if (playerScaleOn) {
+            var item = new RollRow();
+            var players = PlayerHandler.Get().PlayerList();
+            item.label = playerScaleUnique && players.Count > 1 ? "Player scales" : "Player scale";
+            if (playerScaleUnique) {
+                foreach (var player in players) {
+                    addScale(item, playerScale(player.Id));
+                }
+            }
+            else addScale(item, playerScaleShared);
+            rows.Add(item);
+        }
         if (!propertiesUnique) {
             for (var i = 0; i < propertyShared.Length; i++) {
                 if (propertyOn[AbilityProperties.group[i]]) rows.Add(row(AbilityProperties.names[i], AbilityProperties.low, AbilityProperties.high, AbilityProperties.higherBetter((AbilityProperty)i), propertyShared[i]));
             }
         }
         return rows;
+    }
+
+    private static void addScale(RollRow item, int tenths) {
+        var size = Mathf.Abs(tenths);
+        var text = tenths == 0 ? "0" : (tenths > 0 ? "+" : "-") + size / 10 + "." + size % 10;
+        var low = System.Math.Exp(Rando.playerScaleMin.Value / 10.0);
+        var high = System.Math.Exp(Rando.playerScaleMax.Value / 10.0);
+        item.add(text, RollColors.hex(System.Math.Exp(tenths / 10.0), low, high, true));
     }
 
     public static int holeUses {
@@ -294,7 +314,11 @@ public class RollRow {
     private readonly List<string> colors = new List<string>();
 
     public void add(double value, string color) {
-        texts.Add(value.ToString("0.00") + "x");
+        add(value.ToString("0.00") + "x", color);
+    }
+
+    public void add(string value, string color) {
+        texts.Add(value);
         colors.Add(color);
     }
 
