@@ -118,7 +118,11 @@ if "!fr!"=="1" (
     if exist "!stage!" rmdir /s /q "!stage!"
     mkdir "!stage!"
     copy /y "!outdir!\!dllname!" "!stage!\!dllname!" >nul
-    copy /y "!root!readme.md" "!stage!\README.md" >nul
+    powershell -NoProfile -Command "$text = [IO.File]::ReadAllText('!root!readme.md'); $text = $text.Replace('(LICENSE.md)', '(https://github.com/SuperStas0/SuperBoplBattle/blob/main/LICENSE.md)'); [IO.File]::WriteAllText('!stage!\README.md', $text, (New-Object Text.UTF8Encoding $false))"
+    if errorlevel 1 (
+        echo Release failed: README.md not written.
+        exit /b 1
+    )
     copy /y "!root!assets\icon.png" "!stage!\icon.png" >nul
     (
         echo {

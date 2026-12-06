@@ -3,7 +3,7 @@
 
 # SuperBoplBattle
 
-BepInEx toolkit mod for Bopl Battle. Current features: ability bans for random rolls, the random ability in every slot of newly joined characters, ability slots for 1 and 2 abilities, a settings menu, a confirmation based pause menu, extra match options and a randomizer for match rules.
+QoL mod with extended settings and randomizer
 
 # Installation
 ## Mod manager
