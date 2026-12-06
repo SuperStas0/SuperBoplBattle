@@ -47,6 +47,38 @@ public static class Help {
         add("Sudden death timer", "Adds a visual sudden death timer", "timer.png");
         add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", null);
         add("Auto continue", "Automatically advances the score screen", null);
+        add("Randomizer Sudden death timer", "Randomizes the time before sudden death every round", null);
+        add("Randomizer Cooldown", "Randomizes the cooldown multiplier every round", null);
+        add("Randomizer Abilities amount", "Randomizes the number of abilities every round", null);
+        add("Randomizer Black hole uses", "Randomizes how many times a black hole can be used every round", null);
+        add("Randomizer Black hole initial scale", "Randomizes the initial scale of black holes", null);
+        add("Randomizer Hide abilities", "Randomly masks the ability icons of players every round", null);
+        add("Randomizer Jump height", "Randomizes the jump height multiplier every round", null);
+        add("Randomizer Cast time", "Randomizes the wind-up time multiplier every round", null);
+        add("Randomizer Projectile scale", "Randomizes the size of projectiles every round", null);
+        add("Randomizer Projectile speed", "Randomizes the launch speed of projectiles every round", null);
+        add("Randomizer Player scale", "Randomizes the initial scale of players every round", null);
+        add("Expose time", "Shows the time left before sudden death. Off shows the time passed instead", null);
+        add("Unique cooldowns", "Rolls a separate cooldown multiplier for each ability slot", null);
+        add("Unique blackholes", "Rolls a separate scale for each black hole", null);
+        add("Unique hide", "Rolls hiding separately for each ability slot", null);
+        add("Unique scales", "Rolls a separate scale for each player", null);
+        add("Randomize abilities after use", "Turns an ability into another random ability after it is used", null);
+        add("Gust", "Randomizes the push strength of gust", null);
+        add("Dash", "Randomizes the length of dash and the speed kept after it", null);
+        add("Engine", "Randomizes the push strength and lifespan of engine", null);
+        add("Blink gun", "Randomizes how long objects hit by blink gun stay gone", null);
+        add("Rock", "Randomizes the duration and size of rock", null);
+        add("Meteor", "Randomizes the pushback of the meteor landing", null);
+        add("Beam", "Randomizes the rotation speed and duration of beam", null);
+        add("Unique properties", "Rolls the ability properties again on every use instead of once per round", null);
+        add("Preset slot", "Selects this preset slot", null);
+        add("Include Match", "Includes match settings when saving and loading", null);
+        add("Include Randomizer", "Includes randomizer settings when saving and loading", null);
+        add("Include Ability bans", "Includes ability bans when saving and loading", null);
+        add("Load preset", "Applies the selected preset", null);
+        add("Save preset", "Saves the current settings into the selected slot", null);
+        add("Delete preset", "Deletes the selected preset", null);
     }
 
     private static void add(string key, string text, string image) {

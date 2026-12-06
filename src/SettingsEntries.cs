@@ -26,6 +26,7 @@ public class RandomRow {
 public class SettingsEntry {
     public string label;
     public string helpKey;
+    public string helpTitle;
     public EntryKind kind;
     public bool wide;
     public float share = 0.4f;

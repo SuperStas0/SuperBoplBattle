@@ -63,7 +63,7 @@ public class PadNav {
                 part.rect = entry.parts[i];
                 part.hover = rect;
                 part.key = entry.helpKey ?? entry.label;
-                part.title = entry.label;
+                part.title = entry.helpTitle ?? entry.label;
                 part.enabled = enabled;
                 if (entry.kind == EntryKind.Choice) part.press = () => entry.set(index);
                 else part.press = () => step(entry, index == 0 ? -1 : 1);
@@ -75,7 +75,7 @@ public class PadNav {
         item.rect = rect;
         item.entry = entry;
         item.key = entry.helpKey ?? entry.label;
-        item.title = entry.label;
+        item.title = entry.helpTitle ?? entry.label;
         item.enabled = enabled;
         items.Add(item);
     }

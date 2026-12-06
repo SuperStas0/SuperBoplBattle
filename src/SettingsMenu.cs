@@ -572,6 +572,8 @@ public class SettingsMenu : MonoBehaviour {
         for (var i = 0; i < count; i++) {
             var area = stacked ? stackSlot(middle, i, count, item.sliders[i].inlineSplit) : slot(middle, i / (float)count, (i + 1) / (float)count);
             refreshers.Add(Controls.build(area, item.sliders[i]));
+            item.sliders[i].helpKey = item.master.helpKey;
+            item.sliders[i].helpTitle = item.title;
             nav.add(area, item.sliders[i], on);
         }
         gate(middle, on, UiKit.cardFill);
