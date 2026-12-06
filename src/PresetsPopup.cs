@@ -7,10 +7,11 @@ using UnityEngine.UI;
 namespace SuperBoplBattle;
 
 public class PresetsPopup {
-    private const float width = 780f;
+    private const float width = 980f;
     private const float height = 400f;
     private const float side = 24f;
-    private const float split = 372f;
+    private const float split = 572f;
+    private const int slotRows = 5;
     private const float rowStep = 52f;
     private const float rowHeight = 44f;
     private const float top = 66f;
@@ -158,7 +159,8 @@ public class PresetsPopup {
 
     private void slotButton(RectTransform area, int index) {
         var item = UiKit.button(area, "Slot " + (index + 1), "", 22f, () => selected = index);
-        place(item, side, split - side, top + index * rowStep, rowHeight);
+        var columnWidth = (split - side - 10f) / 2f;
+        place(item, side + (index / slotRows) * (columnWidth + 10f), columnWidth, top + (index % slotRows) * rowStep, rowHeight);
         var text = item.GetComponentInChildren<TextMeshProUGUI>();
         text.margin = new Vector4(10f, 0f, 10f, 0f);
         UiKit.fit(text, 12f, 22f);

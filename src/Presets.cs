@@ -5,7 +5,7 @@ using BepInEx.Configuration;
 namespace SuperBoplBattle;
 
 public static class Presets {
-    public const int slots = 6;
+    public const int slots = 10;
     public const int match = 0;
     public const int randomizer = 1;
     public const int bans = 2;
@@ -18,10 +18,14 @@ public static class Presets {
     private const string abilitiesKey = "Match.NumberOfAbilities";
 
     private static readonly ConfigEntry<string>[] stored = new ConfigEntry<string>[slots];
+    private static readonly string[] builtIn = new string[] {
+        "Competitive|MRB|Match.HideAbilities=true;Match.GuaranteeOffensiveWeapon=true;Match.BlackHoleUses=1;Match.BlackHoleScale=0;Match.AbilityCooldownTenths=10;Match.CastTimeTenths=10;Match.PlayerScaleTenths=0;Match.SuddenDeathSeconds=-2;Match.NumberOfAbilities=3;Randomizer.SuddenDeathOn=true;Randomizer.SuddenDeathMin=15;Randomizer.SuddenDeathMax=60;Randomizer.SuddenDeathExposeTime=true;Randomizer.CooldownOn=true;Randomizer.CooldownMinTenths=3;Randomizer.CooldownMaxTenths=13;Randomizer.CooldownUnique=true;Randomizer.AbilityAmountOn=true;Randomizer.AbilityAmountTwoChance=20;Randomizer.AbilityAmountOneChance=10;Randomizer.BlackHoleUsesOn=true;Randomizer.BlackHoleUsesMin=1;Randomizer.BlackHoleUsesMax=3;Randomizer.BlackHoleScaleOn=true;Randomizer.BlackHoleScaleMin=-5;Randomizer.BlackHoleScaleMax=2;Randomizer.BlackHoleScaleUnique=true;Randomizer.HideAbilitiesOn=true;Randomizer.HideAbilitiesChance=20;Randomizer.HideAbilitiesUnique=true;Randomizer.RerollAfterUseOn=false;Randomizer.JumpHeightOn=false;Randomizer.JumpHeightMinTenths=5;Randomizer.JumpHeightMaxTenths=15;Randomizer.CastTimeOn=true;Randomizer.CastTimeMinTenths=3;Randomizer.CastTimeMaxTenths=13;Randomizer.ProjectileScaleOn=true;Randomizer.ProjectileScaleMinTenths=3;Randomizer.ProjectileScaleMaxTenths=18;Randomizer.ProjectileSpeedOn=true;Randomizer.ProjectileSpeedMinTenths=3;Randomizer.ProjectileSpeedMaxTenths=18;Randomizer.GustOn=true;Randomizer.DashOn=true;Randomizer.EngineOn=true;Randomizer.BlinkGunOn=true;Randomizer.RockOn=true;Randomizer.MeteorOn=true;Randomizer.BeamOn=true;Randomizer.UniqueAbilityProperties=true;Randomizer.DisplayRandomizations=true;Randomizer.PlayerScaleOn=true;Randomizer.PlayerScaleMinTenths=-5;Randomizer.PlayerScaleMaxTenths=5;Randomizer.PlayerScaleUnique=false;Abilities.Banned=Grappling hook,Growth ray,Invisibility,Platform,Push,Revival,Shrink ray,Time stop",
+        "Relaxed|MRB|Match.HideAbilities=false;Match.GuaranteeOffensiveWeapon=true;Match.BlackHoleUses=1;Match.BlackHoleScale=0;Match.AbilityCooldownTenths=10;Match.CastTimeTenths=10;Match.PlayerScaleTenths=0;Match.SuddenDeathSeconds=-2;Match.NumberOfAbilities=3;Randomizer.SuddenDeathOn=true;Randomizer.SuddenDeathMin=30;Randomizer.SuddenDeathMax=90;Randomizer.SuddenDeathExposeTime=true;Randomizer.CooldownOn=true;Randomizer.CooldownMinTenths=3;Randomizer.CooldownMaxTenths=10;Randomizer.CooldownUnique=true;Randomizer.AbilityAmountOn=false;Randomizer.AbilityAmountTwoChance=20;Randomizer.AbilityAmountOneChance=10;Randomizer.BlackHoleUsesOn=true;Randomizer.BlackHoleUsesMin=1;Randomizer.BlackHoleUsesMax=5;Randomizer.BlackHoleScaleOn=true;Randomizer.BlackHoleScaleMin=-3;Randomizer.BlackHoleScaleMax=0;Randomizer.BlackHoleScaleUnique=true;Randomizer.HideAbilitiesOn=false;Randomizer.HideAbilitiesChance=50;Randomizer.HideAbilitiesUnique=false;Randomizer.RerollAfterUseOn=false;Randomizer.JumpHeightOn=false;Randomizer.JumpHeightMinTenths=5;Randomizer.JumpHeightMaxTenths=15;Randomizer.CastTimeOn=true;Randomizer.CastTimeMinTenths=2;Randomizer.CastTimeMaxTenths=10;Randomizer.ProjectileScaleOn=true;Randomizer.ProjectileScaleMinTenths=5;Randomizer.ProjectileScaleMaxTenths=15;Randomizer.ProjectileSpeedOn=true;Randomizer.ProjectileSpeedMinTenths=5;Randomizer.ProjectileSpeedMaxTenths=15;Randomizer.GustOn=false;Randomizer.DashOn=false;Randomizer.EngineOn=false;Randomizer.BlinkGunOn=false;Randomizer.RockOn=false;Randomizer.MeteorOn=false;Randomizer.BeamOn=false;Randomizer.UniqueAbilityProperties=false;Randomizer.DisplayRandomizations=false;Randomizer.PlayerScaleOn=true;Randomizer.PlayerScaleMinTenths=-10;Randomizer.PlayerScaleMaxTenths=10;Randomizer.PlayerScaleUnique=false;Abilities.Banned="
+    };
 
     public static void init(ConfigFile config) {
         for (var i = 0; i < slots; i++) {
-            stored[i] = config.Bind("Presets", "Slot" + (i + 1), "", "Saved preset. Written by the presets popup of the settings menu.");
+            stored[i] = config.Bind("Presets", "Slot" + (i + 1), i < builtIn.Length ? builtIn[i] : "", "Saved preset. Written by the presets popup of the settings menu.");
         }
     }
 
