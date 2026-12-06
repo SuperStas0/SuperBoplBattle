@@ -10,6 +10,7 @@ public static class KeyboardAim {
     private class State {
         public bool keys;
         public int held;
+        public bool aiming;
         public Vector2 mouse;
         public Vector2 direction = Vector2.right;
     }
@@ -34,9 +35,11 @@ public static class KeyboardAim {
         var anyKey = mask != 0;
         var anyAbility = ability0 || ability1 || ability2;
         var pressed = (mask & ~state.held) != 0;
+        var started = anyAbility && !state.aiming;
         state.held = mask;
+        state.aiming = anyAbility;
         if (pressed && anyAbility) state.keys = true;
-        if (state.keys && !anyKey && (moved || !anyAbility)) state.keys = false;
+        else if (state.keys && !anyKey && (moved || started)) state.keys = false;
         if (!state.keys) return;
         var x = (right ? 1f : 0f) - (left ? 1f : 0f);
         var y = (up ? 1f : 0f) - (down ? 1f : 0f);
