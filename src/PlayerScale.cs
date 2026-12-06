@@ -6,6 +6,7 @@ namespace SuperBoplBattle;
 
 [HarmonyPatch(typeof(GameSessionHandler), "SpawnPlayers")]
 public static class PlayerScale {
+    private static readonly Fix smallest = (Fix)0.1;
     private static Fix growHit = Fix.Zero;
     private static Fix shrinkHit = Fix.Zero;
     private static bool found;
@@ -43,7 +44,8 @@ public static class PlayerScale {
             if (tenths == 0) continue;
             if (!found && attempts < 3) look();
             var change = tenths > 0 ? growHit : shrinkHit;
-            player.Scale = Fix.One + change * (Fix)(long)Mathf.Abs(tenths) / (Fix)10L;
+            var scale = Fix.One + change * (Fix)(long)Mathf.Abs(tenths) / (Fix)10L;
+            player.Scale = scale < smallest ? smallest : scale;
         }
     }
 }

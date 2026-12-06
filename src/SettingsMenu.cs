@@ -78,6 +78,7 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void Update() {
+        Persist.tick(open && pointerHeld());
         if (failed) return;
         var combo = comboPressed();
         if (restoreMap && !backHeld()) {
@@ -108,7 +109,6 @@ public class SettingsMenu : MonoBehaviour {
             setOpen(false);
             return;
         }
-        if (Persist.dirty && !pointerHeld()) Persist.write();
         if (closePressed()) {
             if (presets.open) presets.close();
             else if (page != 0) showPage(0);
@@ -175,6 +175,10 @@ public class SettingsMenu : MonoBehaviour {
             if (pad.bButton.wasPressedThisFrame) return true;
         }
         return false;
+    }
+
+    private void OnApplicationQuit() {
+        Persist.flush();
     }
 
     private static bool pointerHeld() {

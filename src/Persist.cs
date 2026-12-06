@@ -1,11 +1,45 @@
+using BepInEx.Configuration;
 using UnityEngine;
 
 namespace SuperBoplBattle;
 
 public static class Persist {
+    private const float interval = 1f;
+
     public static bool dirty;
 
+    private static bool configDirty;
+    private static float lastWrite = -interval;
+
+    public static void init(ConfigFile config) {
+        config.SaveOnConfigSet = false;
+        config.SettingChanged += (sender, args) => configDirty = true;
+    }
+
+    public static void tick(bool held) {
+        if (held || Time.unscaledTime - lastWrite < interval) return;
+        flush();
+    }
+
+    public static void flush() {
+        if (!dirty && !configDirty) return;
+        lastWrite = Time.unscaledTime;
+        if (dirty) writePrefs();
+        if (configDirty) saveConfig();
+    }
+
     public static void write() {
+        lastWrite = Time.unscaledTime;
+        writePrefs();
+        saveConfig();
+    }
+
+    public static void saveConfig() {
+        configDirty = false;
+        if (Plugin.config != null) Plugin.config.Save();
+    }
+
+    private static void writePrefs() {
         dirty = false;
         var settings = Settings.Get();
         if (settings == null) return;
@@ -20,6 +54,5 @@ public static class Persist {
         PlayerPrefs.SetInt("FullScreen", settings.FullScreen);
         PlayerPrefs.SetInt("Hide", settings.Hide);
         PlayerPrefs.Save();
-        if (Plugin.config != null) Plugin.config.Save();
     }
 }

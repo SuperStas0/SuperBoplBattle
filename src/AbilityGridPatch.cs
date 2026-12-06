@@ -36,17 +36,35 @@ public static class AbilityGridEntryPatch {
 
 [HarmonyPatch(typeof(AbilityGrid), "Update")]
 public static class AbilityGridUpdatePatch {
+    private static readonly ConditionalWeakTable<AbilityGrid, ClickHandler[]> handlers = new ConditionalWeakTable<AbilityGrid, ClickHandler[]>();
+
     [HarmonyPostfix]
     private static void postfix(AbilityGrid __instance, AbilityGridEntry[] ___grid) {
         var enabled = Features.bans.Value;
         BanLayout layout;
         if (AbilityGridButtonsPatch.layouts.TryGetValue(__instance, out layout) && layout.bans != enabled) AbilityGridButtonsPatch.apply(__instance, ___grid, layout, enabled);
         var border = __instance.borderImage.color;
+        var clicks = handlersOf(__instance, ___grid);
         for (var i = 1; i < ___grid.Length; i++) {
             var banned = enabled && BannedAbilities.contains(__instance.abilityIcons.sprites[i + 1].name);
             ___grid[i].SetColor(banned ? Color.red : border);
-            ___grid[i].GetComponent<ClickHandler>().setFaded(banned);
+            if (clicks[i] != null) clicks[i].setFaded(banned);
         }
+    }
+
+    private static ClickHandler[] handlersOf(AbilityGrid grid, AbilityGridEntry[] entries) {
+        ClickHandler[] cached;
+        if (handlers.TryGetValue(grid, out cached) && cached.Length == entries.Length) return cached;
+        var found = new ClickHandler[entries.Length];
+        var complete = true;
+        for (var i = 1; i < entries.Length; i++) {
+            found[i] = entries[i].GetComponent<ClickHandler>();
+            if (found[i] == null) complete = false;
+        }
+        if (!complete) return found;
+        handlers.Remove(grid);
+        handlers.Add(grid, found);
+        return found;
     }
 }
 
@@ -103,7 +121,7 @@ public static class AbilityGridButtonsPatch {
     public static void apply(AbilityGrid grid, AbilityGridEntry[] entries, BanLayout layout, bool bans) {
         layout.bans = bans;
         var positions = bans ? layout.shrunk : layout.original;
-        for (var i = 0; i < entries.Length; i++) {
+        for (var i = 1; i < entries.Length; i++) {
             entries[i].rectTrans.anchoredPosition = positions[i];
         }
         Traverse.Create(grid).Field("entrySize").SetValue(bans ? layout.shrunkSize : layout.originalSize);

@@ -24,8 +24,9 @@ public static class RollDisplay {
             return;
         }
         if (root == null) {
-            if (shownFor == __instance || !build()) return;
+            if (shownFor == __instance || Settings.Get() == null || LocalizedText.localizationTable == null) return;
             shownFor = __instance;
+            if (!build()) return;
             startTime = Time.unscaledTime;
         }
         var age = Time.unscaledTime - startTime;
@@ -38,7 +39,6 @@ public static class RollDisplay {
     }
 
     private static bool build() {
-        if (Settings.Get() == null || LocalizedText.localizationTable == null) return false;
         UiKit.font = LocalizedText.localizationTable.GetFont(Settings.Get().Language, false);
         var lines = Round.rolledRows();
         if (lines.Count == 0) return false;

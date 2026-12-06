@@ -54,7 +54,7 @@ public static class PlayerMemory {
             parts.Add(pair.Key + "|" + pair.Value.color + "|" + pair.Value.team + "|" + string.Join(",", names));
         }
         stored.Value = string.Join(";", parts);
-        Plugin.config.Save();
+        Persist.saveConfig();
     }
 
     private static string clean(string text) {
@@ -236,10 +236,13 @@ public static class PlayerMemory {
     [HarmonyPatch(typeof(CharacterSelectHandler), "TryStartGame_inner")]
     private static class StartGame {
         [HarmonyPrefix]
-        private static void prefix() {
-            if (!Features.playerMemory.Value || !local()) return;
-            if (!CharacterSelectHandler.startButtonAvailable || !(bool)allReady.GetValue(null)) return;
-            save();
+        private static void prefix(out bool __state) {
+            __state = Features.playerMemory.Value && local() && CharacterSelectHandler.startButtonAvailable && (bool)allReady.GetValue(null);
+        }
+
+        [HarmonyPostfix]
+        private static void postfix(bool __state) {
+            if (__state && !CharacterSelectHandler.startButtonAvailable) save();
         }
     }
 }

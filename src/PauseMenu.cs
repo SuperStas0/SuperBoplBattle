@@ -261,7 +261,8 @@ public class PauseMenu : MonoBehaviour {
         Time.timeScale = 1f;
         if (mode == PauseMode.match) {
             releaseInputs();
-            AudioManager.Get()?.OnMatchEnded(true);
+            var audio = AudioManager.Get();
+            if (audio != null) audio.OnMatchEnded(true);
             GameTime.PlayerTimeScale = Fix.Zero;
             GameSessionHandler.GameIsPaused = true;
             GameSessionHandler.LoadAbilitySelectScene();

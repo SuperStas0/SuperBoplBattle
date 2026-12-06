@@ -17,6 +17,7 @@ public partial class Plugin : BaseUnityPlugin {
     private void Awake() {
         log = Logger;
         config = Config;
+        Persist.init(Config);
         BannedAbilities.init(Config);
         Features.init(Config);
         Rando.init(Config);
