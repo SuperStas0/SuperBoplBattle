@@ -54,11 +54,11 @@ Build output: `bin\Release\netstandard2.1\SuperBoplBattle.dll`
 
 # License
 - [MIT](LICENSE.md)
-- Ideas taken from these mods:
-  - [SuddenDeathTimer](https://old.thunderstore.io/c/bopl-battle/p/Antimality/SuddenDeathTimer/) by Antimality
-  - [SetDeathTimer](https://old.thunderstore.io/c/bopl-battle/p/Pirre/SetDeathTimer/) by Pirre
-  - [Disable Abilities Mod](https://old.thunderstore.io/c/bopl-battle/p/Hofinga/Disable_Abilities_Mod/) by Hofinga
-  - [SlightCooldowns](https://old.thunderstore.io/c/bopl-battle/p/AbstractMelon/SlightCooldowns/) by AbstractMelon
-  - [InfiniteBlackHoles](https://old.thunderstore.io/c/bopl-battle/p/Antimality/InfiniteBlackHoles/) by Antimality
-  - [Whiteholes](https://old.thunderstore.io/c/bopl-battle/p/Pufikas/Whiteholes/) by Pufikas
-  - [NoAbilitySpawn](https://old.thunderstore.io/c/bopl-battle/p/000Diggity000/NoAbilitySpawn/) by 000Diggity000
+- Inspired by these mods:
+  - [SuddenDeathTimer](https://thunderstore.io/c/bopl-battle/p/Antimality/SuddenDeathTimer/) by Antimality
+  - [SetDeathTimer](https://thunderstore.io/c/bopl-battle/p/Pirre/SetDeathTimer/) by Pirre
+  - [Disable Abilities Mod](https://thunderstore.io/c/bopl-battle/p/Hofinga/Disable_Abilities_Mod/) by Hofinga
+  - [SlightCooldowns](https://thunderstore.io/c/bopl-battle/p/AbstractMelon/SlightCooldowns/) by AbstractMelon
+  - [InfiniteBlackHoles](https://thunderstore.io/c/bopl-battle/p/Antimality/InfiniteBlackHoles/) by Antimality
+  - [Whiteholes](https://thunderstore.io/c/bopl-battle/p/Pufikas/Whiteholes/) by Pufikas
+  - [NoAbilitySpawn](https://thunderstore.io/c/bopl-battle/p/000Diggity000/NoAbilitySpawn/) by 000Diggity000
