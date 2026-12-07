@@ -34,7 +34,7 @@ Quality of life features:
 - Fix for a held leave button on the score screen
 - Auto continue on the score screen
 - Fair draw: winners dying before the score screen appears make the round a draw
-- Timer bars above players for rock duration and time stop wind-up
+- Timer bars below players for rock, time stop wind-up, time stop and beam durations
 - Working ability slots with 1 and 2 abilities
 
 Match settings and randomizer options are in the settings menu, each with a help popup.

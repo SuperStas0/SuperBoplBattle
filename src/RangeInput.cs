@@ -11,6 +11,7 @@ public class RangeInput : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoi
     public Func<int> getHigh;
     public Action<int> setLow;
     public Action<int> setHigh;
+    public Action release;
     private int active = -1;
 
     public void OnPointerDown(PointerEventData data) {
@@ -24,6 +25,7 @@ public class RangeInput : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoi
 
     public void OnPointerUp(PointerEventData data) {
         active = -1;
+        release();
     }
 
     private void apply(PointerEventData data) {

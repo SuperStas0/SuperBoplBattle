@@ -10,6 +10,7 @@ public class ValueLabel : MonoBehaviour {
     private const float seconds = 2f;
     private const float baseOffset = 0.075f;
     private const float stackOffset = 0.04f;
+    private const float barGap = 6f;
 
     public Transform target;
     public RectTransform rootRect;
@@ -31,7 +32,10 @@ public class ValueLabel : MonoBehaviour {
         Vector2 screen = camera.WorldToScreenPoint(target.position);
         screen.y -= Screen.height * (baseOffset + stack * stackOffset);
         Vector2 local;
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRect, screen, null, out local)) rect.anchoredPosition = local;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRect, screen, null, out local)) return;
+        float bottom;
+        if (TimerBars.bottom(player, out bottom)) local.y = Mathf.Min(local.y, bottom - barGap - rect.sizeDelta.y * 0.5f - stack * stackOffset * rootRect.rect.height);
+        rect.anchoredPosition = local;
     }
 }
 
@@ -40,15 +44,20 @@ public static class ValueLabels {
     private static readonly List<ValueLabel> active = new List<ValueLabel>();
     private static GameObject root;
 
-    private static Transform find(int playerId) {
+    public static SlimeController slime(int playerId) {
         var handler = Round.current;
         if (handler == null) return null;
         var list = slimes(handler);
         if (list == null) return null;
-        foreach (var slime in list) {
-            if (slime != null && slime.playerNumber == playerId) return slime.transform;
+        foreach (var item in list) {
+            if (item != null && item.playerNumber == playerId) return item;
         }
         return null;
+    }
+
+    private static Transform find(int playerId) {
+        var item = slime(playerId);
+        return item == null ? null : item.transform;
     }
 
     private static bool ready() {

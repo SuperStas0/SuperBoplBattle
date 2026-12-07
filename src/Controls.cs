@@ -257,6 +257,7 @@ public static class Controls {
 
     private static void editable(TextMeshProUGUI label, SettingsEntry entry, Func<bool> high) {
         label.raycastTarget = true;
+        label.fontStyle |= FontStyles.Underline;
         var click = label.gameObject.AddComponent<ValueClick>();
         click.label = label;
         click.press = () => {
@@ -324,6 +325,7 @@ public static class Controls {
         input.getHigh = entry.getHigh;
         input.setLow = entry.set;
         input.setHigh = entry.setHigh;
+        input.release = entry.normalize;
         var fill = bar(travel);
         ticks(travel, entry.marks, count);
         Image lowFill;
@@ -333,8 +335,8 @@ public static class Controls {
         TextMeshProUGUI left;
         TextMeshProUGUI right;
         rangeLabels(area, entry, out left, out right);
-        editable(left, entry, () => entry.swapped);
-        editable(right, entry, () => !entry.swapped);
+        editable(left, entry, null);
+        editable(right, entry, () => true);
         var shownFirst = double.NaN;
         var shownSecond = double.NaN;
         var shownState = -1;
@@ -361,8 +363,8 @@ public static class Controls {
             place(high, fractionSecond);
             lowFill.color = marked(entry.marks, atFirst) ? UiKit.yellow : Color.white;
             highFill.color = marked(entry.marks, atSecond) ? UiKit.yellow : Color.white;
-            left.text = entry.format(swapped ? second : first);
-            right.text = entry.format(swapped ? first : second);
+            left.text = entry.format(first);
+            right.text = entry.format(second);
         };
     }
 }

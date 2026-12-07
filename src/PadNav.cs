@@ -415,7 +415,9 @@ public class PadNav {
             if (target == index) return;
             if (first) entry.set(target);
             else entry.setHigh(target);
-            entry.highActive = first == entry.swapped;
+            var right = first == entry.swapped;
+            entry.normalize();
+            entry.highActive = right;
             return;
         }
         entry.set(Mathf.Clamp(entry.get() + direction, 0, entry.max));
