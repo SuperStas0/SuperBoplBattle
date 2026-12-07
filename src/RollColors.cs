@@ -16,7 +16,10 @@ public static class RollColors {
     }
 
     public static Color color(double value, double low, double high, bool higherBetter) {
-        var t = (float)position(value, low, high, higherBetter);
+        return at((float)position(value, low, high, higherBetter));
+    }
+
+    public static Color at(float t) {
         if (t < 0.25f) return Color.Lerp(best, good, t * 4f);
         if (t < 0.5f) return Color.Lerp(good, normal, (t - 0.25f) * 4f);
         return t < 0.75f ? Color.Lerp(normal, bad, (t - 0.5f) * 4f) : Color.Lerp(bad, worst, (t - 0.75f) * 4f);

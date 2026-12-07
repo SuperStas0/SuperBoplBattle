@@ -48,7 +48,8 @@ public static class Help {
         add("Sudden death timer", "Adds a visual sudden death timer", "timer.png");
         add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", "swap.png", 500f);
         add("Auto continue", "Automatically advances the score screen", null);
-        add("Fair draw", "Last players dying within half a second of each other is a draw", null);
+        add("Display timers", "Shows a bar above players that shrinks while a rock lasts or a time stop winds up", null);
+        add("Fair draw", "Winners dying before the score screen appears make the round a draw with every player who died shortly before", null);
         add("8-directional keyboard aiming", "Movement keys pressed while aiming snap the aim to 8 directions, like on a gamepad", null);
         add("Natural ability spawning", "Abilities drop from the sky during a match", null);
         add("Random mirroring", "Random ability slots in the same position get the same ability for every player", null);
@@ -146,8 +147,6 @@ public class HelpPopup {
     private const float titleHeight = 40f;
     private const float reasonHeight = 34f;
 
-    private static readonly Color reasonColor = new Color32(92, 10, 27, 255);
-
     private readonly RectTransform root;
     private readonly RectTransform box;
     private readonly CanvasGroup group;
@@ -175,7 +174,7 @@ public class HelpPopup {
         title = UiKit.label(fill.transform, "", 32f, UiKit.yellow, TextAlignmentOptions.Top);
         top(title.rectTransform, 14f, titleHeight);
         UiKit.fit(title, 18f, 32f);
-        reason = UiKit.label(fill.transform, "", 26f, reasonColor, TextAlignmentOptions.Top);
+        reason = UiKit.label(fill.transform, "", 26f, BansPage.bannedText, TextAlignmentOptions.Top);
         top(reason.rectTransform, 14f + titleHeight + 2f, reasonHeight - 2f);
         UiKit.fit(reason, 14f, 26f);
         body = UiKit.label(fill.transform, "", 22f, Color.white, TextAlignmentOptions.TopLeft);

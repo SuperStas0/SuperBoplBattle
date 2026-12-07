@@ -15,7 +15,7 @@ public class BansPage {
     private const string hint = "Click or press A to ban or unban";
 
     private static readonly Color bannedBorder = new Color(0.85f, 0.27f, 0.27f, 1f);
-    private static readonly Color bannedText = new Color(0.72f, 0.06f, 0.1f, 1f);
+    public static readonly Color bannedText = new Color(0.72f, 0.06f, 0.1f, 1f);
     private static readonly Color bannedIcon = new Color(0.45f, 0.45f, 0.45f, 0.6f);
 
     private class Tile {
