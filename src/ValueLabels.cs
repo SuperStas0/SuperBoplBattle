@@ -75,11 +75,7 @@ public static class ValueLabels {
         return true;
     }
 
-    public static void show(int playerId, params double[] values) {
-        show(playerId, null, values);
-    }
-
-    public static void show(int playerId, bool[] better, params double[] values) {
+    public static void show(int playerId, AbilityProperty first, params double[] values) {
         if (!Rando.display.Value || values.Length == 0 || !ready()) return;
         var target = find(playerId);
         if (target == null) return;
@@ -91,8 +87,8 @@ public static class ValueLabels {
         var text = "";
         for (var i = 0; i < values.Length; i++) {
             if (text.Length > 0) text += " ";
-            var higher = better == null || i >= better.Length || better[i];
-            text += "<color=#" + RollColors.hex(values[i], AbilityProperties.low, AbilityProperties.high, higher) + ">" + values[i].ToString("0.00") + "x</color>";
+            var setting = AbilitySettings.specific[(int)first + i];
+            text += "<color=#" + RollColors.hex(values[i], setting.min.Value / 10.0, setting.max.Value / 10.0, setting.higherBetter) + ">" + values[i].ToString("0.00") + "x</color>";
         }
         var holder = new GameObject("Label", typeof(RectTransform), typeof(CanvasGroup), typeof(ValueLabel));
         holder.transform.SetParent(root.transform, false);

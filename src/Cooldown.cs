@@ -31,13 +31,12 @@ public static class Cooldown {
         if (value <= Fix.Zero || value >= (Fix)1000L) return value;
         Slot slot;
         var multiplier = Round.cooldownMultiplier(slots.TryGetValue(ability, out slot) ? slot.index : 0);
-        Fix result;
+        var result = value;
         if (multiplier >= 0.0) result = value * (Fix)multiplier;
-        else {
-            var tenths = Features.cooldownTenths.Value;
-            if (tenths == 10.0) return value;
-            result = value * (Fix)(tenths / 10.0);
-        }
+        else if (Features.cooldownTenths.Value != 10.0) result = value * (Fix)(Features.cooldownTenths.Value / 10.0);
+        var own = Round.ownCooldown(ability);
+        if (own != 1.0) result = result * (Fix)own;
+        if (result == value) return value;
         if (result <= Fix.Zero) return (Fix)0.001;
         return result;
     }

@@ -236,11 +236,14 @@ public static class Controls {
 
     private static void rangeLabels(RectTransform area, SettingsEntry entry, out TextMeshProUGUI left, out TextMeshProUGUI right) {
         var holder = UiKit.rect("Values", area.parent);
-        holder.anchorMin = new Vector2(entry.valueMin, 1f);
-        holder.anchorMax = new Vector2(1f, 1f);
-        holder.pivot = new Vector2(0.5f, 1f);
-        holder.anchoredPosition = Vector2.zero;
-        holder.sizeDelta = new Vector2(0f, 32f);
+        if (entry.inline) UiKit.stretch(holder, Vector2.zero, new Vector2(entry.inlineSplit - 0.02f, 1f));
+        else {
+            holder.anchorMin = new Vector2(entry.valueMin, 1f);
+            holder.anchorMax = new Vector2(1f, 1f);
+            holder.pivot = new Vector2(0.5f, 1f);
+            holder.anchoredPosition = Vector2.zero;
+            holder.sizeDelta = new Vector2(0f, 32f);
+        }
         left = UiKit.label(holder, "", 22f, UiKit.yellow, TextAlignmentOptions.MidlineRight);
         UiKit.stretch(left.rectTransform, Vector2.zero, new Vector2(0.5f, 1f));
         left.rectTransform.offsetMax = new Vector2(-14f, 0f);

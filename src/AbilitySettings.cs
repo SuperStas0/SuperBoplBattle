@@ -1,0 +1,162 @@
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using BepInEx.Configuration;
+
+namespace SuperBoplBattle;
+
+public class PropertySetting {
+    public string ability;
+    public string label;
+    public string title;
+    public string helpKey;
+    public bool higherBetter;
+    public bool cooldown;
+    public ConfigEntry<double> tenths;
+    public ConfigEntry<bool> random;
+    public ConfigEntry<double> min;
+    public ConfigEntry<double> max;
+    public bool rolledOn;
+    public double rolled = 1.0;
+}
+
+public class AbilityInfo {
+    public string name;
+    public readonly List<PropertySetting> properties = new List<PropertySetting>();
+    public PropertySetting cooldown;
+}
+
+public static class AbilitySettings {
+    private const string section = "Abilities";
+
+    public static readonly string[] vanilla = new string[] {
+        "Dash", "Grenade", "Bow", "Engine", "Blink gun", "Gust", "Growth ray", "Rock", "Missile", "Spike",
+        "Time stop", "Smoke", "Platform", "Revival", "Roll", "Shrink ray", "Black hole", "Invisibility", "Meteor", "Throw",
+        "Push", "Tesla coil", "Mine", "Teleport", "Drill", "Grappling hook", "Beam", "Duplicator", "Magnet gun"
+    };
+
+    public static ConfigEntry<int> holeUses;
+    public static ConfigEntry<bool> holeUsesRandom;
+    public static ConfigEntry<int> holeUsesMin;
+    public static ConfigEntry<int> holeUsesMax;
+    public static ConfigEntry<int> holeScale;
+    public static ConfigEntry<bool> holeScaleRandom;
+    public static ConfigEntry<int> holeScaleMin;
+    public static ConfigEntry<int> holeScaleMax;
+    public static ConfigEntry<bool> holeScaleUnique;
+    public static ConfigEntry<bool> uniqueProperties;
+
+    public static readonly PropertySetting[] specific = new PropertySetting[11];
+    public static readonly List<PropertySetting> settings = new List<PropertySetting>();
+
+    private class Named {
+        public string name;
+    }
+
+    private static readonly Dictionary<string, AbilityInfo> infos = new Dictionary<string, AbilityInfo>();
+    private static readonly List<ConfigEntryBase> entries = new List<ConfigEntryBase>();
+    private static readonly ConditionalWeakTable<AbilityMonoBehaviour, Named> names = new ConditionalWeakTable<AbilityMonoBehaviour, Named>();
+
+    public static List<ConfigEntryBase> all {
+        get {
+            return entries;
+        }
+    }
+
+    private static ConfigEntry<T> bind<T>(ConfigFile config, string key, T value, AcceptableValueBase range, string description) {
+        var entry = config.Bind(section, key, value, new ConfigDescription(description, range));
+        entries.Add(entry);
+        return entry;
+    }
+
+    private static string id(string name) {
+        var result = "";
+        foreach (var word in name.Split(' ')) {
+            if (word.Length > 0) result += char.ToUpperInvariant(word[0]) + word.Substring(1);
+        }
+        return result;
+    }
+
+    private static PropertySetting property(ConfigFile config, string ability, string label, string key, bool higherBetter, bool cooldown, double low, double high, string text) {
+        var setting = new PropertySetting();
+        setting.ability = ability;
+        setting.label = label;
+        setting.title = ability + " " + label.ToLowerInvariant();
+        setting.helpKey = cooldown ? "Ability cooldown" : setting.title;
+        setting.higherBetter = higherBetter;
+        setting.cooldown = cooldown;
+        setting.tenths = bind(config, key + "Tenths", 10.0, new AtLeast<double>(0.0), "Local games: " + text + " multiplier in tenths. 10 is 1x.");
+        setting.random = bind(config, key + "Random", false, null, "Local games: rolls the " + text + " multiplier every round.");
+        setting.min = bind(config, key + "MinTenths", low, new AtLeast<double>(0.0), "Lowest rolled " + text + " multiplier in tenths.");
+        setting.max = bind(config, key + "MaxTenths", high, new AtLeast<double>(0.0), "Highest rolled " + text + " multiplier in tenths.");
+        settings.Add(setting);
+        AbilityInfo info;
+        if (!infos.TryGetValue(ability, out info)) {
+            info = new AbilityInfo();
+            info.name = ability;
+            infos[ability] = info;
+        }
+        if (cooldown) info.cooldown = setting;
+        else info.properties.Add(setting);
+        return setting;
+    }
+
+    private static void define(ConfigFile config, AbilityProperty value, string ability, string label, string key, bool higherBetter, string text) {
+        specific[(int)value] = property(config, ability, label, key, higherBetter, false, 5.0, 20.0, text);
+    }
+
+    public static void init(ConfigFile config) {
+        holeUses = bind(config, "BlackHoleUseCount", 1, new AtLeast<int>(0), "Local games: black hole casts per round. 0 is unlimited.");
+        holeUsesRandom = bind(config, "BlackHoleUseCountRandom", false, null, "Local games: rolls the black hole uses every round, the same for all players.");
+        holeUsesMin = bind(config, "BlackHoleUseCountMin", 1, new AtLeast<int>(0), "Lowest rolled black hole uses. 0 is unlimited.");
+        holeUsesMax = bind(config, "BlackHoleUseCountMax", 0, new AtLeast<int>(0), "Highest rolled black hole uses. 0 is unlimited.");
+        holeScale = bind(config, "BlackHoleScale", 0, null, "Local games: initial black hole size in growth ray steps. 0 is the smallest black hole, -1 the smallest white hole.");
+        holeScaleRandom = bind(config, "BlackHoleScaleRandom", false, null, "Local games: rolls the initial black hole size.");
+        holeScaleMin = bind(config, "BlackHoleScaleMin", -5, null, "Lowest rolled initial black hole size.");
+        holeScaleMax = bind(config, "BlackHoleScaleMax", 5, null, "Highest rolled initial black hole size.");
+        holeScaleUnique = bind(config, "BlackHoleScaleUnique", false, null, "Off rolls one size per round for all black holes. On rolls for every black hole.");
+        uniqueProperties = bind(config, "UniqueProperties", false, null, "On: randomized ability properties are rolled again on every use. Off: rolled once per round, the same for all players. Cooldowns are always rolled once per round.");
+        define(config, AbilityProperty.GustPower, "Gust", "Power", "GustPower", true, "gust power");
+        define(config, AbilityProperty.DashLength, "Dash", "Length", "DashLength", true, "dash length");
+        define(config, AbilityProperty.DashSpeed, "Dash", "Speed", "DashSpeed", true, "dash speed");
+        define(config, AbilityProperty.EnginePower, "Engine", "Power", "EnginePower", true, "engine power");
+        define(config, AbilityProperty.EngineLifespan, "Engine", "Lifespan", "EngineLifespan", true, "engine lifespan");
+        define(config, AbilityProperty.BlinkDuration, "Blink gun", "Duration", "BlinkGunDuration", true, "blink gun duration");
+        define(config, AbilityProperty.RockDuration, "Rock", "Duration", "RockDuration", false, "rock duration");
+        define(config, AbilityProperty.RockScale, "Rock", "Scale", "RockScale", true, "rock scale");
+        define(config, AbilityProperty.MeteorPower, "Meteor", "Power", "MeteorPower", true, "meteor power");
+        define(config, AbilityProperty.BeamSpeed, "Beam", "Rotation speed", "BeamRotationSpeed", true, "beam rotation speed");
+        define(config, AbilityProperty.BeamDuration, "Beam", "Duration", "BeamDuration", true, "beam duration");
+        foreach (var name in vanilla) {
+            property(config, name, "Cooldown", id(name) + "Cooldown", false, true, 5.0, 15.0, name.ToLowerInvariant() + " cooldown");
+        }
+    }
+
+    public static AbilityInfo find(string name) {
+        AbilityInfo info;
+        return name != null && infos.TryGetValue(name, out info) ? info : null;
+    }
+
+    public static string nameOf(AbilityMonoBehaviour ability) {
+        Named named;
+        if (names.TryGetValue(ability, out named)) return named.name;
+        named = new Named();
+        var prefab = ability.gameObject.name;
+        if (prefab.EndsWith("(Clone)")) prefab = prefab.Substring(0, prefab.Length - 7);
+        if (SteamManager.instance != null && SteamManager.instance.abilityIcons != null) {
+            foreach (var entry in SteamManager.instance.abilityIcons.sprites) {
+                if (entry.associatedGameObject == null || entry.associatedGameObject.name != prefab) continue;
+                named.name = entry.name;
+                break;
+            }
+        }
+        names.Add(ability, named);
+        return named.name;
+    }
+
+    public static void reset() {
+        foreach (var entry in entries) {
+            entry.BoxedValue = entry.DefaultValue;
+        }
+        Persist.dirty = true;
+    }
+}

@@ -17,7 +17,7 @@ public static class Round {
     private static bool scaleOn;
     private static bool scaleUnique;
     private static bool hideOn;
-    private static bool rerollOn;
+    private static bool reroll;
     private static bool jumpOn;
     private static bool castOn;
     private static bool projScaleOn;
@@ -26,8 +26,6 @@ public static class Round {
     private static double cast = 1.0;
     private static double projScale = 1.0;
     private static double projSpeed = 1.0;
-    private static readonly bool[] propertyOn = new bool[7];
-    private static readonly double[] propertyShared = new double[11];
     private static bool propertiesUnique;
     private static readonly double[] cooldowns = new double[3];
     private static readonly bool[] hidden = new bool[3];
@@ -87,14 +85,20 @@ public static class Round {
         return min + random.NextDouble() * (max - min);
     }
 
-    private static double factor() {
-        return System.Math.Pow(2.0, nextDouble(-1.0, 1.0));
+    public static double property(PropertySetting setting) {
+        if (!live || !local) return 1.0;
+        if (!setting.rolledOn) return setting.tenths.Value / 10.0;
+        return propertiesUnique && !setting.cooldown ? multiplier(setting.min.Value, setting.max.Value) : setting.rolled;
     }
 
     public static double property(AbilityProperty value) {
-        var index = (int)value;
-        if (!live || !propertyOn[AbilityProperties.group[index]]) return 1.0;
-        return propertiesUnique ? factor() : propertyShared[index];
+        return property(AbilitySettings.specific[(int)value]);
+    }
+
+    public static double ownCooldown(AbilityMonoBehaviour ability) {
+        if (!live || !local) return 1.0;
+        var info = AbilitySettings.find(AbilitySettings.nameOf(ability));
+        return info == null || info.cooldown == null ? 1.0 : property(info.cooldown);
     }
 
     private static double multiplier(double minTenths, double maxTenths) {
@@ -103,7 +107,7 @@ public static class Round {
     }
 
     public static bool labelled(AbilityProperty value) {
-        return live && propertiesUnique && propertyOn[AbilityProperties.group[(int)value]] && Rando.display.Value;
+        return live && propertiesUnique && AbilitySettings.specific[(int)value].rolledOn && Rando.display.Value;
     }
 
     public static void roll(GameSessionHandler handler) {
@@ -113,21 +117,15 @@ public static class Round {
         var enabled = local;
         cooldownOn = enabled && Rando.cooldownOn.Value;
         amountOn = enabled && Rando.amountOn.Value;
-        usesOn = enabled && Rando.usesOn.Value;
-        scaleOn = enabled && Rando.scaleOn.Value;
-        scaleUnique = Rando.scaleUnique.Value;
+        usesOn = enabled && AbilitySettings.holeUsesRandom.Value;
+        scaleOn = enabled && AbilitySettings.holeScaleRandom.Value;
+        scaleUnique = AbilitySettings.holeScaleUnique.Value;
         hideOn = enabled && Rando.hideOn.Value;
-        rerollOn = enabled && Rando.rerollOn.Value;
-        propertyOn[0] = enabled && Rando.gustOn.Value;
-        propertyOn[1] = enabled && Rando.dashOn.Value;
-        propertyOn[2] = enabled && Rando.engineOn.Value;
-        propertyOn[3] = enabled && Rando.blinkOn.Value;
-        propertyOn[4] = enabled && Rando.rockOn.Value;
-        propertyOn[5] = enabled && Rando.meteorOn.Value;
-        propertyOn[6] = enabled && Rando.beamOn.Value;
-        propertiesUnique = Rando.propertiesUnique.Value;
-        for (var i = 0; i < propertyShared.Length; i++) {
-            propertyShared[i] = factor();
+        reroll = enabled && (Rando.rerollOn.Value ? chance(Rando.rerollChance.Value) : Features.rerollAfterUse.Value);
+        propertiesUnique = AbilitySettings.uniqueProperties.Value;
+        foreach (var setting in AbilitySettings.settings) {
+            setting.rolledOn = enabled && setting.random.Value;
+            setting.rolled = setting.rolledOn ? multiplier(setting.min.Value, setting.max.Value) : 1.0;
         }
         jumpOn = enabled && Rando.jumpOn.Value;
         castOn = enabled && Rando.castOn.Value;
@@ -147,8 +145,8 @@ public static class Round {
             var value = random.NextDouble() * 100.0;
             count = value < Rando.amountOne.Value ? 1 : value < Rando.amountOne.Value + Rando.amountTwo.Value ? 2 : 3;
         }
-        if (usesOn) uses = rollUses(Rando.usesMin.Value, Rando.usesMax.Value);
-        if (scaleOn) scale = next(Rando.scaleMin.Value, Rando.scaleMax.Value);
+        if (usesOn) uses = rollUses(AbilitySettings.holeUsesMin.Value, AbilitySettings.holeUsesMax.Value);
+        if (scaleOn) scale = next(AbilitySettings.holeScaleMin.Value, AbilitySettings.holeScaleMax.Value);
         playerScaleOn = enabled && Rando.playerScaleOn.Value;
         playerScaleUnique = Rando.playerScaleUnique.Value;
         playerScales.Clear();
@@ -195,13 +193,14 @@ public static class Round {
 
     public static bool rerollActive {
         get {
-            return live && rerollOn;
+            return live && reroll;
         }
     }
 
     public static double jumpMultiplier {
         get {
-            return live && jumpOn ? jump : 1.0;
+            if (live && jumpOn) return jump;
+            return local ? Features.jumpTenths.Value / 10.0 : 1.0;
         }
     }
 
@@ -214,13 +213,15 @@ public static class Round {
 
     public static double projectileScale {
         get {
-            return live && projScaleOn ? projScale : 1.0;
+            if (live && projScaleOn) return projScale;
+            return local ? Features.projScaleTenths.Value / 10.0 : 1.0;
         }
     }
 
     public static double projectileSpeed {
         get {
-            return live && projSpeedOn ? projSpeed : 1.0;
+            if (live && projSpeedOn) return projSpeed;
+            return local ? Features.projSpeedTenths.Value / 10.0 : 1.0;
         }
     }
 
@@ -265,10 +266,8 @@ public static class Round {
             else addScale(item, playerScaleShared);
             rows.Add(item);
         }
-        if (!propertiesUnique) {
-            for (var i = 0; i < propertyShared.Length; i++) {
-                if (propertyOn[AbilityProperties.group[i]]) rows.Add(row(AbilityProperties.names[i], AbilityProperties.low, AbilityProperties.high, AbilityProperties.higherBetter((AbilityProperty)i), propertyShared[i]));
-            }
+        foreach (var setting in AbilitySettings.settings) {
+            if (setting.rolledOn && (!propertiesUnique || setting.cooldown)) rows.Add(row(setting.title, setting.min.Value / 10.0, setting.max.Value / 10.0, setting.higherBetter, setting.rolled));
         }
         return rows;
     }
@@ -285,14 +284,14 @@ public static class Round {
     public static int holeUses {
         get {
             if (live && usesOn) return uses;
-            return Features.holeUses.Value;
+            return AbilitySettings.holeUses.Value;
         }
     }
 
     public static int holeScale {
         get {
-            if (!live || !scaleOn) return Features.holeScale.Value;
-            return scaleUnique ? next(Rando.scaleMin.Value, Rando.scaleMax.Value) : scale;
+            if (!live || !scaleOn) return AbilitySettings.holeScale.Value;
+            return scaleUnique ? next(AbilitySettings.holeScaleMin.Value, AbilitySettings.holeScaleMax.Value) : scale;
         }
     }
 

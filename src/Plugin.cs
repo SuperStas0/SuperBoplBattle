@@ -21,6 +21,7 @@ public partial class Plugin : BaseUnityPlugin {
         BannedAbilities.init(Config);
         Features.init(Config);
         Rando.init(Config);
+        AbilitySettings.init(Config);
         SuddenDeath.init(Config);
         OldKeys.migrate(Config);
         Presets.init(Config);

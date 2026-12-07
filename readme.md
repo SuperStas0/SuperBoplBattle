@@ -27,7 +27,7 @@ Quality of life features:
 - Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Mayhem, Secrets and Chaos)
 - Enhanced pause menu, every player confirms leaving
 - Sudden death timer
-- Ability bans for random rolls and ability bubbles
+- Ability bans for random rolls and ability bubbles, modded abilities included
 - Random ability in every slot of newly joined characters
 - Player memory: color, team and loadout per input device
 - 8-directional keyboard aiming
@@ -37,7 +37,13 @@ Quality of life features:
 - Timer bars below players for rock, time stop wind-up, time stop and beam durations
 - Working ability slots with 1 and 2 abilities
 
-Match settings and randomizer options are in the settings menu, each with a help popup.
+| Page | Contents |
+| --- | --- |
+| General | Vanilla game settings and mod features |
+| Match | Match settings, each fixed or randomized every round in a set range |
+| Abilities | Ability bans and per-ability properties (cooldown for every ability, plus values such as dash length or beam duration), fixed or randomized. Modded abilities only have bans |
+
+On the Abilities page, click or `A` selects an ability, right click or `X` bans it.
 
 # Building
 Requirements:

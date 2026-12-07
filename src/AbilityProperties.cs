@@ -21,26 +21,12 @@ public enum AbilityProperty {
 }
 
 public static class AbilityProperties {
-    public static readonly int[] group = new int[] { 0, 1, 1, 2, 2, 3, 4, 4, 5, 6, 6 };
-
-    public static readonly string[] names = new string[] {
-        "Gust power", "Dash length", "Dash speed", "Engine power", "Engine lifespan", "Blink gun duration",
-        "Rock duration", "Rock scale", "Meteor power", "Beam rotation speed", "Beam duration"
-    };
-
-    public const double low = 0.5;
-    public const double high = 2.0;
-
     public static double enginePower = 1.0;
 
     public class Base {
         public Fix first;
         public Fix second;
         public Fix third;
-    }
-
-    public static bool higherBetter(AbilityProperty value) {
-        return value != AbilityProperty.RockDuration;
     }
 
     public static Fix times(Fix original, double multiplier) {
@@ -65,7 +51,7 @@ public static class GustPower {
     public static void flush(Pending item) {
         if (!item.rolled || item.owner < 0) return;
         item.rolled = false;
-        ValueLabels.show(item.owner, item.value);
+        ValueLabels.show(item.owner, AbilityProperty.GustPower, item.value);
     }
 
     [HarmonyPrefix]
@@ -100,7 +86,7 @@ public static class MeteorPower {
     [HarmonyPostfix]
     private static void postfix(Shockwave __instance) {
         var multiplier = Round.property(AbilityProperty.MeteorPower);
-        if (Round.labelled(AbilityProperty.MeteorPower)) ValueLabels.show(__instance.GetPlayerId(), multiplier);
+        if (Round.labelled(AbilityProperty.MeteorPower)) ValueLabels.show(__instance.GetPlayerId(), AbilityProperty.MeteorPower, multiplier);
         if (multiplier == 1.0) return;
         __instance.platformForce = __instance.platformForce * (Fix)multiplier;
         __instance.defaultForce = __instance.defaultForce * (Fix)multiplier;
@@ -124,7 +110,7 @@ public static class DashValues {
         var speed = Round.property(AbilityProperty.DashSpeed);
         __instance.dashLength = AbilityProperties.times(original.first, length);
         __instance.leaveSpeed = AbilityProperties.times(original.second, speed);
-        if (Round.labelled(AbilityProperty.DashLength)) ValueLabels.show(___ability.GetPlayerInfo().playerId, length, speed);
+        if (Round.labelled(AbilityProperty.DashLength)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.DashLength, length, speed);
     }
 }
 
@@ -142,7 +128,7 @@ public static class EngineRoll {
         var rolled = rolls.GetOrCreateValue(__instance);
         rolled.power = Round.property(AbilityProperty.EnginePower);
         rolled.life = Round.property(AbilityProperty.EngineLifespan);
-        if (Round.labelled(AbilityProperty.EnginePower)) ValueLabels.show(playerId, rolled.power, rolled.life);
+        if (Round.labelled(AbilityProperty.EnginePower)) ValueLabels.show(playerId, AbilityProperty.EnginePower, rolled.power, rolled.life);
     }
 }
 
@@ -215,7 +201,7 @@ public static class BlinkDuration {
         if (Round.labelled(AbilityProperty.BlinkDuration)) {
             BlinkDelayed.Owner owner;
             var id = BlinkCaster.current >= 0 ? BlinkCaster.current : BlinkDelayed.owners.TryGetValue(__instance, out owner) ? owner.id : -1;
-            if (id >= 0) ValueLabels.show(id, multiplier);
+            if (id >= 0) ValueLabels.show(id, AbilityProperty.BlinkDuration, multiplier);
         }
         lifeSpan = AbilityProperties.times(lifeSpan, multiplier);
     }
@@ -230,7 +216,6 @@ public static class RockStart {
     }
 
     public static readonly ConditionalWeakTable<BounceBall, Rolled> rolls = new ConditionalWeakTable<BounceBall, Rolled>();
-    private static readonly bool[] better = new bool[] { false, true };
 
     [HarmonyPrefix]
     private static void prefix(BounceBall __instance, Ability ___ability) {
@@ -243,7 +228,7 @@ public static class RockStart {
         __instance.maxDuration = AbilityProperties.times(rolled.duration, duration);
         rolled.scale = Round.property(AbilityProperty.RockScale);
         RockSize.begin(__instance);
-        if (Round.labelled(AbilityProperty.RockDuration)) ValueLabels.show(___ability.GetPlayerInfo().playerId, better, duration, rolled.scale);
+        if (Round.labelled(AbilityProperty.RockDuration)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.RockDuration, duration, rolled.scale);
     }
 }
 
@@ -322,7 +307,7 @@ public static class BeamValues {
         var speed = Round.property(AbilityProperty.BeamSpeed);
         var duration = Round.property(AbilityProperty.BeamDuration);
         __instance.angularAimSpeed = AbilityProperties.times(original.first, speed);
-        if (Round.labelled(AbilityProperty.BeamSpeed)) ValueLabels.show(___ability.GetPlayerInfo().playerId, speed, duration);
+        if (Round.labelled(AbilityProperty.BeamSpeed)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.BeamSpeed, speed, duration);
         __instance.maxTime = duration == 1.0 ? original.second : original.second * (Fix)duration;
         __instance.maxTimeAir = duration == 1.0 ? original.third : original.third * (Fix)duration;
     }

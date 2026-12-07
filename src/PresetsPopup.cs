@@ -23,18 +23,17 @@ public class PresetsPopup {
     private const string originalReason = "The preset has its original values";
 
     private static readonly Color deleteColor = new Color(0.85f, 0.27f, 0.27f, 1f);
-    private static readonly string[] partNames = new string[] { "Match", "Randomizer", "Ability bans" };
-    private static readonly string[] shortNames = new string[] { "Match", "Randomizer", "Bans" };
+    private static readonly string[] partNames = new string[] { "Match", "Abilities" };
     private static readonly Color missingColor = new Color(1f, 1f, 1f, 0.35f);
 
     private readonly PadNav nav;
     private readonly GameObject blocker;
     private readonly RectTransform panel;
     private readonly List<Action> refreshers = new List<Action>();
-    private readonly bool[] include = new bool[] { true, true, true };
+    private readonly bool[] include = new bool[] { true, true };
     private readonly TMP_InputField nameField;
     private readonly TextMeshProUGUI contents;
-    private readonly TextMeshProUGUI[] parts = new TextMeshProUGUI[3];
+    private readonly TextMeshProUGUI[] parts = new TextMeshProUGUI[2];
     private TextMeshProUGUI saveText;
     private TextMeshProUGUI deleteText;
     private int selected;
@@ -79,7 +78,7 @@ public class PresetsPopup {
         place(contents.rectTransform, split + side, contentsWidth, top + rowStep, rowHeight);
         UiKit.fit(contents, 12f, 22f);
         for (var i = 0; i < parts.Length; i++) {
-            parts[i] = UiKit.label(area, shortNames[i], 22f, UiKit.yellow, TextAlignmentOptions.Center);
+            parts[i] = UiKit.label(area, partNames[i], 22f, UiKit.yellow, TextAlignmentOptions.Center);
             place(parts[i].rectTransform, split + side + i * contentsWidth / parts.Length, contentsWidth / parts.Length, top + rowStep, rowHeight);
             UiKit.fit(parts[i], 12f, 22f);
         }
@@ -167,7 +166,7 @@ public class PresetsPopup {
     }
 
     private bool anyIncluded() {
-        return include[0] || include[1] || include[2];
+        return include[0] || include[1];
     }
 
     private static void place(RectTransform item, float left, float size, float fromTop, float tall) {

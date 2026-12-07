@@ -15,12 +15,16 @@ public enum EntryKind {
     Range
 }
 
-public class RandomRow {
+public class SettingCard {
     public string title;
-    public SettingsEntry master;
-    public SettingsEntry[] sliders;
+    public string helpKey;
+    public string helpTitle;
+    public string randomKey;
+    public SettingsEntry random;
+    public SettingsEntry[] fixedEntries;
+    public SettingsEntry[] randomEntries;
     public SettingsEntry sub;
-    public System.Func<string> info;
+    public Func<string> info;
 }
 
 public class SettingsEntry {
@@ -131,23 +135,6 @@ public static class SettingsEntries {
         };
     }
 
-    public static SettingsEntry[] match() {
-        var settings = Settings.Get();
-        return new SettingsEntry[] {
-            gated(choice("Abilities", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1), () => !Rando.amountOn.Value),
-            gated(suddenDeath(), () => !Rando.suddenOn.Value),
-            toggle("Natural ability spawning", 0.7f, () => Features.naturalSpawns.Value, value => Features.naturalSpawns.Value = value),
-            toggle("Guarantee offensive weapon", 0.7f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value),
-            toggle("Random mirroring", 0.7f, () => Features.randomMirror.Value, value => Features.randomMirror.Value = value),
-            gated(toggle("Hide abilities", 0.7f, () => Features.hideAbilities.Value, value => Features.hideAbilities.Value = value), () => !Rando.hideOn.Value),
-            gated(cooldown(), () => !Rando.cooldownOn.Value),
-            gated(castTime(), () => !Rando.castOn.Value),
-            gated(playerScale(), () => !Rando.playerScaleOn.Value),
-            gated(holeUses(), () => !Rando.usesOn.Value),
-            gated(holeScale(), () => !Rando.scaleOn.Value)
-        };
-    }
-
     public static SettingsEntry display() {
         return toggle("Display randomizations", 0f, () => Rando.display.Value, value => Rando.display.Value = value);
     }
@@ -161,84 +148,133 @@ public static class SettingsEntries {
         return toggle(label, 0.4f, () => state, value => state = value);
     }
 
-    public static RandomRow[] randomizer() {
-        var percents = new string[101];
-        for (var i = 0; i < percents.Length; i++) {
-            percents[i] = i + "%";
+    private static string[] numbered(int count, string suffix) {
+        var names = new string[count];
+        for (var i = 0; i < count; i++) {
+            names[i] = i + suffix;
         }
-        var seconds = new string[121];
-        for (var i = 0; i < seconds.Length; i++) {
-            seconds[i] = i + "s";
-        }
-        var amountTwo = slider("", percents, 20, percentScale, () => Rando.amountTwo.Value, value => {
+        return names;
+    }
+
+    private static SettingsEntry chance(string prefix, int mark, ConfigEntry<double> value) {
+        var entry = slider("", numbered(101, "%"), mark, percentScale, () => value.Value, number => value.Value = number);
+        entry.prefix = prefix;
+        return entry;
+    }
+
+    public static SettingCard[] matchCards() {
+        var settings = Settings.Get();
+        var amountTwo = slider("", numbered(101, "%"), 20, percentScale, () => Rando.amountTwo.Value, value => {
             Rando.amountTwo.Value = value;
             if (value + Rando.amountOne.Value > 100.0) Rando.amountOne.Value = 100.0 - value;
         });
         amountTwo.prefix = "2 abilities: ";
-        inline(amountTwo);
-        var amountOne = slider("", percents, 10, percentScale, () => Rando.amountOne.Value, value => {
+        var amountOne = slider("", numbered(101, "%"), 10, percentScale, () => Rando.amountOne.Value, value => {
             Rando.amountOne.Value = value;
             if (value + Rando.amountTwo.Value > 100.0) Rando.amountTwo.Value = 100.0 - value;
         });
         amountOne.prefix = "1 ability: ";
-        inline(amountOne);
-        var hideChance = slider("", percents, -1, percentScale, () => Rando.hideChance.Value, value => Rando.hideChance.Value = value);
-        var usesRange = range(useNames(), null, () => Rando.usesMin.Value, value => Rando.usesMin.Value = Numbers.whole(value), () => Rando.usesMax.Value, value => Rando.usesMax.Value = Numbers.whole(value));
-        uses(usesRange);
-        hideChance.prefix = "Chance: ";
-        return new RandomRow[] {
-            row("Sudden death timer", Rando.suddenOn, new SettingsEntry[] {
-                rangeOf(seconds, new int[] { 30, 90 }, Rando.suddenMin, Rando.suddenMax, secondsScale)
-            }, toggle("Expose time", 0f, () => Rando.suddenExpose.Value, value => Rando.suddenExpose.Value = value), null),
-            row("Abilities amount", Rando.amountOn, new SettingsEntry[] { amountTwo, amountOne }, null,
+        return new SettingCard[] {
+            card("Abilities amount", Rando.amountOn, new SettingsEntry[] {
+                choice("Abilities amount", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1)
+            }, new SettingsEntry[] { amountTwo, amountOne }, null,
                 () => "3 abilities: " + Numbers.text(Math.Max(0.0, 100.0 - Rando.amountTwo.Value - Rando.amountOne.Value), 1.0) + "%"),
-            row("Hide abilities", Rando.hideOn, new SettingsEntry[] { hideChance },
-                toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null),
-            row("Randomize abilities after use", Rando.rerollOn, new SettingsEntry[0], null, null),
-            row("Cooldown", Rando.cooldownOn, new SettingsEntry[] {
+            card("Sudden death", Rando.suddenOn, new SettingsEntry[] { suddenDeath() }, new SettingsEntry[] {
+                rangeOf(numbered(121, "s"), new int[] { 30, 90 }, Rando.suddenMin, Rando.suddenMax, secondsScale)
+            }, toggle("Expose time", 0f, () => Rando.suddenExpose.Value, value => Rando.suddenExpose.Value = value), null),
+            card("Hide abilities", Rando.hideOn, new SettingsEntry[] {
+                toggle("Hide abilities", 0f, () => Features.hideAbilities.Value, value => Features.hideAbilities.Value = value)
+            }, new SettingsEntry[] { chance("Chance: ", -1, Rando.hideChance) }, toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null),
+            card("Randomize abilities after use", Rando.rerollOn, new SettingsEntry[] {
+                toggle("Randomize abilities after use", 0f, () => Features.rerollAfterUse.Value, value => Features.rerollAfterUse.Value = value)
+            }, new SettingsEntry[] { chance("Chance: ", -1, Rando.rerollChance) }, null, null),
+            card("Cooldown multiplier", Rando.cooldownOn, new SettingsEntry[] { cooldown() }, new SettingsEntry[] {
                 rangeOf(instantNames(), new int[] { 5, 15 }, Rando.cooldownMin, Rando.cooldownMax, instantScale)
             }, toggle("Unique cooldowns", 0f, () => Rando.cooldownUnique.Value, value => Rando.cooldownUnique.Value = value), null),
-            row("Cast time", Rando.castOn, new SettingsEntry[] {
+            card("Cast time multiplier", Rando.castOn, new SettingsEntry[] { castTime() }, new SettingsEntry[] {
                 rangeOf(instantNames(), new int[] { 5, 15 }, Rando.castMin, Rando.castMax, instantScale)
             }, null, null),
-            multiplierRow("Jump height", Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
-            row("Player scale", Rando.playerScaleOn, new SettingsEntry[] {
+            multiplierCard("Jump height", Features.jumpTenths, Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
+            card("Player scale", Rando.playerScaleOn, new SettingsEntry[] { playerScale() }, new SettingsEntry[] {
                 rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, playerScaleTenths)
             }, toggle("Unique scales", 0f, () => Rando.playerScaleUnique.Value, value => Rando.playerScaleUnique.Value = value), null),
-            multiplierRow("Projectile scale", Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
-            multiplierRow("Projectile speed", Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax),
-            row("Black hole uses", Rando.usesOn, new SettingsEntry[] { usesRange }, null, null),
-            row("Black hole initial scale", Rando.scaleOn, new SettingsEntry[] {
-                rangeOf(scaleNames(), null, Rando.scaleMin, Rando.scaleMax, holeScaleSteps)
-            }, toggle("Unique blackholes", 0f, () => Rando.scaleUnique.Value, value => Rando.scaleUnique.Value = value), null)
+            multiplierCard("Projectile scale", Features.projScaleTenths, Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
+            multiplierCard("Projectile speed", Features.projSpeedTenths, Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax)
         };
     }
 
-    public static SettingsEntry[] band() {
+    public static SettingsEntry[] matchBand() {
         return new SettingsEntry[] {
-            toggle("Gust", 0f, () => Rando.gustOn.Value, value => Rando.gustOn.Value = value),
-            toggle("Dash", 0f, () => Rando.dashOn.Value, value => Rando.dashOn.Value = value),
-            toggle("Engine", 0f, () => Rando.engineOn.Value, value => Rando.engineOn.Value = value),
-            toggle("Blink gun", 0f, () => Rando.blinkOn.Value, value => Rando.blinkOn.Value = value),
-            toggle("Rock", 0f, () => Rando.rockOn.Value, value => Rando.rockOn.Value = value),
-            toggle("Meteor", 0f, () => Rando.meteorOn.Value, value => Rando.meteorOn.Value = value),
-            toggle("Beam", 0f, () => Rando.beamOn.Value, value => Rando.beamOn.Value = value),
-            toggle("Unique properties", 0f, () => Rando.propertiesUnique.Value, value => Rando.propertiesUnique.Value = value)
+            toggle("Natural ability spawning", 0f, () => Features.naturalSpawns.Value, value => Features.naturalSpawns.Value = value),
+            toggle("Guarantee offensive weapon", 0f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value),
+            toggle("Random mirroring", 0f, () => Features.randomMirror.Value, value => Features.randomMirror.Value = value),
+            display()
         };
     }
 
-    private static RandomRow multiplierRow(string title, ConfigEntry<bool> master, ConfigEntry<double> low, ConfigEntry<double> high) {
-        return row(title, master, new SettingsEntry[] {
-            rangeOf(cooldownNames(), new int[] { 4, 14 }, low, high, multiplierScale)
-        }, null, null);
+    public static SettingCard[] abilityCards(AbilityInfo info) {
+        var list = new List<SettingCard>();
+        if (info.name == "Black hole") {
+            var usesRange = range(useNames(), null, () => AbilitySettings.holeUsesMin.Value, value => AbilitySettings.holeUsesMin.Value = Numbers.whole(value), () => AbilitySettings.holeUsesMax.Value, value => AbilitySettings.holeUsesMax.Value = Numbers.whole(value));
+            uses(usesRange);
+            var usesCard = card("Uses", AbilitySettings.holeUsesRandom, new SettingsEntry[] { holeUses() }, new SettingsEntry[] { usesRange }, null, null);
+            usesCard.helpKey = "Black hole uses";
+            usesCard.helpTitle = usesCard.helpKey;
+            usesCard.randomKey = "Random Black hole uses";
+            list.Add(usesCard);
+            var scaleCard = card("Initial scale", AbilitySettings.holeScaleRandom, new SettingsEntry[] { holeScale() }, new SettingsEntry[] {
+                rangeOf(scaleNames(), null, AbilitySettings.holeScaleMin, AbilitySettings.holeScaleMax, holeScaleSteps)
+            }, toggle("Unique blackholes", 0f, () => AbilitySettings.holeScaleUnique.Value, value => AbilitySettings.holeScaleUnique.Value = value), null);
+            scaleCard.helpKey = "Black hole initial scale";
+            scaleCard.helpTitle = scaleCard.helpKey;
+            scaleCard.randomKey = "Random Black hole initial scale";
+            list.Add(scaleCard);
+        }
+        foreach (var setting in info.properties) {
+            list.Add(propertyCard(setting));
+        }
+        if (info.cooldown != null) list.Add(propertyCard(info.cooldown));
+        return list.ToArray();
     }
 
-    private static RandomRow row(string title, ConfigEntry<bool> master, SettingsEntry[] sliders, SettingsEntry sub, Func<string> info) {
-        var item = new RandomRow();
+    public static SettingsEntry uniqueProperties() {
+        return toggle("Unique properties", 0f, () => AbilitySettings.uniqueProperties.Value, value => AbilitySettings.uniqueProperties.Value = value);
+    }
+
+    public static SettingsEntry banned(Func<string> name) {
+        return toggle("Banned", 0f, () => BannedAbilities.contains(name()), value => {
+            if (name() != null && value != BannedAbilities.contains(name())) BannedAbilities.toggle(name());
+        });
+    }
+
+    private static SettingCard propertyCard(PropertySetting setting) {
+        var names = setting.cooldown ? instantNames() : cooldownNames();
+        var scale = setting.cooldown ? instantScale : multiplierScale;
+        var marks = setting.cooldown ? new int[] { 5, 15 } : new int[] { 4, 19 };
+        var item = card(setting.label, setting.random, new SettingsEntry[] {
+            dial(setting.title, names, setting.cooldown ? 10 : 9, scale, () => setting.tenths.Value, value => setting.tenths.Value = value)
+        }, new SettingsEntry[] { rangeOf(names, marks, setting.min, setting.max, scale) }, null, null);
+        item.helpKey = setting.helpKey;
+        item.helpTitle = setting.title;
+        item.randomKey = "Random ability property";
+        return item;
+    }
+
+    private static SettingCard multiplierCard(string title, ConfigEntry<double> value, ConfigEntry<bool> random, ConfigEntry<double> low, ConfigEntry<double> high) {
+        return card(title, random, new SettingsEntry[] {
+            dial(title, cooldownNames(), 9, multiplierScale, () => value.Value, number => value.Value = number)
+        }, new SettingsEntry[] { rangeOf(cooldownNames(), new int[] { 4, 14 }, low, high, multiplierScale) }, null, null);
+    }
+
+    private static SettingCard card(string title, ConfigEntry<bool> random, SettingsEntry[] fixedEntries, SettingsEntry[] randomEntries, SettingsEntry sub, Func<string> info) {
+        var item = new SettingCard();
         item.title = title;
-        item.master = toggle(title, 0f, () => master.Value, value => master.Value = value);
-        item.master.helpKey = "Randomizer " + title;
-        item.sliders = sliders;
+        item.helpKey = title;
+        item.helpTitle = title;
+        item.randomKey = "Random " + title;
+        item.random = toggle("Random", 0f, () => random.Value, value => random.Value = value);
+        item.fixedEntries = fixedEntries;
+        item.randomEntries = randomEntries;
         item.sub = sub;
         item.info = info;
         return item;
@@ -280,18 +316,6 @@ public static class SettingsEntries {
             names[i] = tenths == 0 ? "0" : tenths > 0 ? "+" + text : "-" + text;
         }
         return names;
-    }
-
-    private static void inline(SettingsEntry entry) {
-        entry.inline = true;
-        entry.arrow = 38f;
-        entry.valueAlign = TextAlignmentOptions.MidlineLeft;
-    }
-
-    private static SettingsEntry gated(SettingsEntry entry, Func<bool> enabled) {
-        entry.enabled = enabled;
-        entry.reason = "Overwritten by randomizer";
-        return entry;
     }
 
     private static SettingsEntry slider(string label, string[] names, int mark, Scale scale, Func<double> value, Action<double> store) {
@@ -374,13 +398,13 @@ public static class SettingsEntries {
     }
 
     private static SettingsEntry holeUses() {
-        var entry = track("Black hole uses", useNames(), 0, () => Features.holeUses.Value, value => Features.holeUses.Value = Numbers.whole(value));
+        var entry = track("Black hole uses", useNames(), 0, () => AbilitySettings.holeUses.Value, value => AbilitySettings.holeUses.Value = Numbers.whole(value));
         uses(entry);
         return entry;
     }
 
     private static SettingsEntry holeScale() {
-        return dial("Black hole initial scale", scaleNames(), 5, holeScaleSteps, () => Features.holeScale.Value, value => Features.holeScale.Value = Numbers.whole(value));
+        return dial("Black hole initial scale", scaleNames(), 5, holeScaleSteps, () => AbilitySettings.holeScale.Value, value => AbilitySettings.holeScale.Value = Numbers.whole(value));
     }
 
     private static SettingsEntry playerScale() {

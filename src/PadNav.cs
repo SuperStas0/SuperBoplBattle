@@ -9,6 +9,7 @@ public class Focus {
     public RectTransform rect;
     public SettingsEntry entry;
     public Action press;
+    public Action alternate;
     public Func<bool> enabled;
     public Func<string> reason;
     public RectTransform hover;
@@ -161,11 +162,13 @@ public class PadNav {
         var confirm = false;
         var previous = false;
         var next = false;
+        var alternate = false;
         foreach (var pad in Gamepad.all) {
             hold |= pad.buttonSouth.isPressed;
             confirm |= pad.buttonSouth.wasPressedThisFrame;
             previous |= pad.leftShoulder.wasPressedThisFrame;
             next |= pad.rightShoulder.wasPressedThisFrame;
+            alternate |= pad.buttonWest.wasPressedThisFrame;
         }
         if (key != heldKey) {
             heldKey = key;
@@ -194,6 +197,7 @@ public class PadNav {
         if (moveRepeat.step(!hold && !suppress && key != 0)) move(dx, dy);
         if (previous != next && current != null) jump(next ? 1 : -1);
         if (confirm && current != null) press(current);
+        if (alternate && current != null && current.alternate != null && valid(current)) current.alternate();
         if (current != null) place();
     }
 
