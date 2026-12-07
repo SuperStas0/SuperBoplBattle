@@ -113,7 +113,9 @@ public static class TimerBars {
             UnityEngine.Object.Destroy(bar.gameObject);
             bars.RemoveAt(i);
         }
-        var camera = Camera.main;
+        var canvas = WinnerTriangleCanvas.instance;
+        var scores = canvas != null && canvas.charStatsList != null && canvas.charStatsList.isActiveAndEnabled;
+        var camera = scores ? null : Camera.main;
         var handler = PlayerHandler.Get();
         var done = new HashSet<int>();
         foreach (var first in bars) {
