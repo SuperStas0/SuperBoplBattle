@@ -252,6 +252,7 @@ public static class SettingsEntries {
         foreach (var setting in info.properties) {
             list.Add(propertyCard(setting));
         }
+        if (info.cast != null && AbilitySettings.baseCast(info.name) > 0.0) list.Add(propertyCard(info.cast));
         if (info.cooldown != null) list.Add(propertyCard(info.cooldown));
         return list.ToArray();
     }
@@ -267,14 +268,16 @@ public static class SettingsEntries {
     }
 
     private static SettingCard propertyCard(PropertySetting setting) {
-        var names = setting.cooldown ? instantNames() : cooldownNames();
-        var scale = setting.cooldown ? instantScale : multiplierScale;
-        var marks = setting.cooldown ? new int[] { 5, 15 } : new int[] { 4, 19 };
-        var fixedEntry = defaults(dial(setting.title, names, setting.cooldown ? 10 : 9, scale, () => setting.tenths.Value, value => setting.tenths.Value = value), setting.tenths, null);
+        var names = setting.perRound ? instantNames() : cooldownNames();
+        var scale = setting.perRound ? instantScale : multiplierScale;
+        var marks = setting.perRound ? new int[] { 5, 15 } : new int[] { 4, 19 };
+        var fixedEntry = defaults(dial(setting.title, names, setting.perRound ? 10 : 9, scale, () => setting.tenths.Value, value => setting.tenths.Value = value), setting.tenths, null);
         var rangeEntry = rangeOf(names, marks, setting.min, setting.max, scale);
-        if (setting.cooldown) {
-            seconds(fixedEntry, setting.ability);
-            seconds(rangeEntry, setting.ability);
+        if (setting.perRound) {
+            var ability = setting.ability;
+            var full = setting.cast ? new Func<double>(() => AbilitySettings.baseCast(ability)) : () => AbilitySettings.baseCooldown(ability);
+            seconds(fixedEntry, full);
+            seconds(rangeEntry, full);
         }
         var item = card(setting.label, setting.random, new SettingsEntry[] { fixedEntry }, new SettingsEntry[] { rangeEntry }, null, null);
         item.helpKey = setting.helpKey;
@@ -283,16 +286,16 @@ public static class SettingsEntries {
         return item;
     }
 
-    private static void seconds(SettingsEntry entry, string ability) {
+    private static void seconds(SettingsEntry entry, Func<double> whole) {
         var multiplierText = entry.format;
         var multiplierValue = entry.parse;
         entry.format = tenths => {
-            var full = AbilitySettings.baseCooldown(ability);
+            var full = whole();
             if (full < 0.0) return multiplierText(tenths);
             return Numbers.text(Math.Round(full * tenths / 10.0, 2), 1.0) + "s";
         };
         entry.parse = text => {
-            var full = AbilitySettings.baseCooldown(ability);
+            var full = whole();
             if (full <= 0.0) return multiplierValue(text);
             double number;
             if (!Numbers.read(text, 1.0, out number)) return null;

@@ -260,9 +260,9 @@ public static class Controls {
 
     private static void editable(TextMeshProUGUI label, SettingsEntry entry, Func<bool> high) {
         label.raycastTarget = true;
-        label.fontStyle |= FontStyles.Underline;
         var click = label.gameObject.AddComponent<ValueClick>();
         click.label = label;
+        click.box = ValueBox.attach(label);
         click.reset = () => entry.restore(high != null && high());
         click.press = () => {
             var useHigh = high != null && high();

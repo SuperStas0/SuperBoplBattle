@@ -42,8 +42,8 @@ Quality of life features:
 | Page | Contents |
 | --- | --- |
 | General | Vanilla game settings and mod features |
-| Match | Match settings, each fixed or randomized every round in a set range |
-| Abilities | Ability bans and per-ability properties (cooldown for every ability, plus values such as dash length or beam duration), fixed or randomized. Modded abilities only have bans |
+| Match | Match settings, each fixed or randomized every round in a set range with the dice button |
+| Abilities | Ability bans and per-ability properties (cooldown for every ability, cast time for abilities with a wind-up, plus values such as dash length or beam duration), fixed or randomized. Modded abilities only have bans |
 
 On the Abilities page, click or `A` selects an ability, right click or `X` bans it.
 

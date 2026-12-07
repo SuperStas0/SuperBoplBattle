@@ -25,8 +25,10 @@ public class AbilitiesPage {
     private const float panelGap = 24f;
     private const float headerHeight = 96f;
     private const float cardGap = 12f;
-    private const string hint = "Click or A to select, right click or X to ban";
-    private const string selectHint = "Click or A to select";
+    private const string hint = "Click or {A} to select, right click or {X} to ban";
+    private const string selectHint = "Click or {A} to select";
+    private readonly string hintText;
+    private readonly string selectText;
     private const string bansReason = "Disabled by the Ability bans switch";
 
     private static readonly Color bannedBorder = new Color(0.85f, 0.27f, 0.27f, 1f);
@@ -65,7 +67,10 @@ public class AbilitiesPage {
         grid = UiKit.rect("Grid", page);
         UiKit.stretch(grid, Vector2.zero, new Vector2(0.5f, 1f));
         grid.offsetMax = new Vector2(-panelGap * 0.5f, 0f);
-        caption = UiKit.label(grid, hint, 26f, Color.white, TextAlignmentOptions.MidlineLeft);
+        caption = UiKit.label(grid, "", 26f, Color.white, TextAlignmentOptions.MidlineLeft);
+        hintText = Badges.format(caption, hint);
+        selectText = Badges.format(caption, selectHint);
+        caption.text = hintText;
         caption.rectTransform.anchorMin = Vector2.zero;
         caption.rectTransform.anchorMax = new Vector2(1f, 0f);
         caption.rectTransform.offsetMin = new Vector2(8f, 4f);
@@ -280,7 +285,7 @@ public class AbilitiesPage {
             tile.border.color = state >= 2 ? UiKit.yellow : banned ? bannedBorder : UiKit.border;
             tile.icon.color = banned ? bannedIcon : Color.white;
         }
-        var text = bans ? hint : selectHint;
+        var text = bans ? hintText : selectText;
         var red = false;
         if (target != null && target.caption != null) {
             text = target.caption;

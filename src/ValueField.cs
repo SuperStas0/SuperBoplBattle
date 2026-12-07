@@ -24,8 +24,8 @@ public static class ValueField {
         close();
         var source = label.rectTransform;
         Image inner;
-        var outer = UiKit.frame(source, "Value field", Color.white, 3f, out inner);
-        inner.color = UiKit.pillFill;
+        var outer = UiKit.frame(source, "Value field", UiKit.yellow, 3f, out inner);
+        inner.color = Color.white;
         outer.gameObject.SetActive(false);
         var side = label.alignment == TextAlignmentOptions.MidlineRight ? 1f : label.alignment == TextAlignmentOptions.MidlineLeft ? 0f : 0.5f;
         outer.anchorMin = outer.anchorMax = outer.pivot = new Vector2(side, 0.5f);
@@ -74,8 +74,44 @@ public static class ValueField {
     }
 }
 
+public class ValueBox : MonoBehaviour {
+    private const float padding = 10f;
+    private const float minimumWidth = 40f;
+    private const float boxHeight = 34f;
+    public static readonly Color idle = new Color(0.04f, 0.28f, 0.5f, 1f);
+    public static readonly Color lit = new Color(0.09f, 0.4f, 0.7f, 1f);
+
+    public TextMeshProUGUI label;
+    public RectTransform box;
+    public Image image;
+
+    public static Image attach(TextMeshProUGUI label) {
+        var box = UiKit.rect("Value box", label.rectTransform.parent);
+        box.SetSiblingIndex(label.rectTransform.GetSiblingIndex());
+        box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
+        var image = UiKit.fill(box, idle, 8);
+        var item = label.gameObject.AddComponent<ValueBox>();
+        item.label = label;
+        item.box = box;
+        item.image = image;
+        return image;
+    }
+
+    private void LateUpdate() {
+        var visible = label.enabled && label.text.Length > 0;
+        if (image.enabled != visible) image.enabled = visible;
+        if (!visible) return;
+        var bounds = label.textBounds;
+        if (bounds.size.x <= 0f) return;
+        var target = label.rectTransform;
+        box.localPosition = target.localPosition + new Vector3(bounds.center.x, bounds.center.y, 0f);
+        box.sizeDelta = new Vector2(Mathf.Max(minimumWidth, bounds.size.x + 2f * padding), Mathf.Min(boxHeight, target.rect.height));
+    }
+}
+
 public class ValueClick : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler {
     public TextMeshProUGUI label;
+    public Image box;
     public Action press;
     public Action reset;
     private Color normal;
@@ -109,5 +145,6 @@ public class ValueClick : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
         lit = value;
         if (value) normal = label.color;
         label.color = value ? Color.white : normal;
+        if (box != null) box.color = value ? ValueBox.lit : ValueBox.idle;
     }
 }

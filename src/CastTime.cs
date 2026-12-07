@@ -8,7 +8,7 @@ namespace SuperBoplBattle;
 [HarmonyPatch(typeof(SpriteAnimator), "loopedAnimation")]
 public static class CastAnimation {
     private class State {
-        public bool owned;
+        public AbilityMonoBehaviour ability;
         public double carry;
     }
 
@@ -19,15 +19,16 @@ public static class CastAnimation {
 
     [HarmonyPrefix]
     private static bool prefix(SpriteAnimator __instance) {
-        var multiplier = Round.castMultiplier;
-        if (multiplier == 1.0 || stepping) return true;
+        if (stepping) return true;
         State state;
         if (!states.TryGetValue(__instance, out state)) {
             state = new State();
-            state.owned = __instance.GetComponent<AbilityMonoBehaviour>() != null;
+            state.ability = __instance.GetComponent<AbilityMonoBehaviour>();
             states.Add(__instance, state);
         }
-        if (!state.owned) return true;
+        if (state.ability == null) return true;
+        var multiplier = Round.castMultiplier * Round.ownCast(state.ability);
+        if (multiplier == 1.0) return true;
         state.carry += 1.0 / System.Math.Max(multiplier, fastest);
         var count = (int)state.carry;
         state.carry -= count;
@@ -61,7 +62,7 @@ public static class CastCharge {
             original.value = ___castTime;
             originals.Add(__instance, original);
         }
-        var multiplier = Round.castMultiplier;
+        var multiplier = Round.castMultiplier * Round.ownCast(__instance.GetComponent<AbilityMonoBehaviour>());
         ___castTime = multiplier == 1.0 ? original.value : original.value * (Fix)multiplier;
         if (___castTime <= Fix.Zero) ___castTime = (Fix)0.001;
     }

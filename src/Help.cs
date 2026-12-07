@@ -87,8 +87,9 @@ public static class Help {
         add("Beam rotation speed", "Multiplies the rotation speed of beam", null);
         add("Beam duration", "Multiplies how long beam lasts", null);
         add("Ability cooldown", "Cooldown of this ability in seconds. The cooldown multiplier of the match page applies on top", null);
+        add("Ability cast time", "Wind-up time of this ability in seconds. Its animations play faster or slower to fit it. The cast time multiplier of the match page applies on top", null);
         add("Random ability property", "Rolls the multiplier in the set range every round", null);
-        add("Unique properties", "Rolls randomized ability properties again on every use instead of once per round. Cooldowns are rolled once per round", null);
+        add("Unique properties", "Rolls randomized ability properties again on every use instead of once per round. Cooldowns and cast times are rolled once per round", null);
         add("Preset slot", "Selects this preset slot", null);
         add("Preset Competitive", "Skill-focused gameplay in equal conditions", null);
         add("Preset Relaxed", "Laid-back gameplay with mild randomization", null);
@@ -268,15 +269,42 @@ public class HelpPopup {
 
     private void place(Focus target, float height) {
         var anchor = target.hover != null ? target.hover : target.rect;
-        anchor.GetWorldCorners(corners);
-        var low = root.InverseTransformPoint(corners[0]);
-        var high = root.InverseTransformPoint(corners[2]);
+        var card = anchor.GetComponentInParent<CardFrame>();
+        var avoid = card != null ? (RectTransform)card.transform : anchor;
+        Vector2 low;
+        Vector2 high;
+        extent(avoid, out low, out high);
+        Vector2 anchorLow;
+        Vector2 anchorHigh;
+        extent(anchor, out anchorLow, out anchorHigh);
         var bounds = root.rect;
-        var half = boxWidth * 0.5f;
-        var x = high.x + gap + half;
-        if (x + half > bounds.xMax - margin) x = low.x - gap - half;
-        x = Mathf.Clamp(x, bounds.xMin + margin + half, bounds.xMax - margin - half);
-        var y = Mathf.Clamp((low.y + high.y) * 0.5f, bounds.yMin + margin + height * 0.5f, bounds.yMax - margin - height * 0.5f);
-        box.anchoredPosition = new Vector2(x, y);
+        var half = new Vector2(boxWidth * 0.5f, height * 0.5f);
+        var middle = (anchorLow + anchorHigh) * 0.5f;
+        var spots = new Vector2[] {
+            new Vector2(high.x + gap + half.x, middle.y),
+            new Vector2(low.x - gap - half.x, middle.y),
+            new Vector2(middle.x, low.y - gap - half.y),
+            new Vector2(middle.x, high.y + gap + half.y)
+        };
+        foreach (var spot in spots) {
+            var clamped = clamp(spot, bounds, half);
+            if (clamped.x - half.x >= high.x || clamped.x + half.x <= low.x || clamped.y - half.y >= high.y || clamped.y + half.y <= low.y) {
+                box.anchoredPosition = clamped;
+                return;
+            }
+        }
+        box.anchoredPosition = clamp(spots[0], bounds, half);
+    }
+
+    private void extent(RectTransform item, out Vector2 low, out Vector2 high) {
+        item.GetWorldCorners(corners);
+        low = root.InverseTransformPoint(corners[0]);
+        high = root.InverseTransformPoint(corners[2]);
+    }
+
+    private static Vector2 clamp(Vector2 spot, Rect bounds, Vector2 half) {
+        var x = Mathf.Clamp(spot.x, bounds.xMin + margin + half.x, bounds.xMax - margin - half.x);
+        var y = Mathf.Clamp(spot.y, bounds.yMin + margin + half.y, bounds.yMax - margin - half.y);
+        return new Vector2(x, y);
     }
 }

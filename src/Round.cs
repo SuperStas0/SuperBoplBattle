@@ -88,7 +88,7 @@ public static class Round {
     public static double property(PropertySetting setting) {
         if (!live || !local) return 1.0;
         if (!setting.rolledOn) return setting.tenths.Value / 10.0;
-        return propertiesUnique && !setting.cooldown ? multiplier(setting.min.Value, setting.max.Value) : setting.rolled;
+        return propertiesUnique && !setting.perRound ? multiplier(setting.min.Value, setting.max.Value) : setting.rolled;
     }
 
     public static double property(AbilityProperty value) {
@@ -99,6 +99,12 @@ public static class Round {
         if (!live || !local) return 1.0;
         var info = AbilitySettings.find(AbilitySettings.nameOf(ability));
         return info == null || info.cooldown == null ? 1.0 : property(info.cooldown);
+    }
+
+    public static double ownCast(AbilityMonoBehaviour ability) {
+        if (!live || !local || ability == null) return 1.0;
+        var info = AbilitySettings.find(AbilitySettings.nameOf(ability));
+        return info == null || info.cast == null ? 1.0 : property(info.cast);
     }
 
     private static double multiplier(double minTenths, double maxTenths) {
@@ -267,7 +273,7 @@ public static class Round {
             rows.Add(item);
         }
         foreach (var setting in AbilitySettings.settings) {
-            if (setting.rolledOn && (!propertiesUnique || setting.cooldown)) rows.Add(row(setting.title, setting.min.Value / 10.0, setting.max.Value / 10.0, setting.higherBetter, setting.rolled));
+            if (setting.rolledOn && (!propertiesUnique || setting.perRound)) rows.Add(row(setting.title, setting.min.Value / 10.0, setting.max.Value / 10.0, setting.higherBetter, setting.rolled));
         }
         return rows;
     }
