@@ -193,8 +193,12 @@ public static class Controls {
         }
     }
 
-    private static bool marked(int[] marks, int index) {
-        return marks != null && Array.IndexOf(marks, index) >= 0;
+    private static bool marked(int[] marks, float at) {
+        if (marks == null) return false;
+        foreach (var mark in marks) {
+            if (Mathf.Abs(at - mark) < 0.001f) return true;
+        }
+        return false;
     }
 
     private static RectTransform knob(RectTransform travel, out Image inner) {
@@ -230,6 +234,44 @@ public static class Controls {
         return value;
     }
 
+    private static void rangeLabels(RectTransform area, SettingsEntry entry, out TextMeshProUGUI left, out TextMeshProUGUI right) {
+        var holder = UiKit.rect("Values", area.parent);
+        holder.anchorMin = new Vector2(entry.valueMin, 1f);
+        holder.anchorMax = new Vector2(1f, 1f);
+        holder.pivot = new Vector2(0.5f, 1f);
+        holder.anchoredPosition = Vector2.zero;
+        holder.sizeDelta = new Vector2(0f, 32f);
+        left = UiKit.label(holder, "", 22f, UiKit.yellow, TextAlignmentOptions.MidlineRight);
+        UiKit.stretch(left.rectTransform, Vector2.zero, new Vector2(0.5f, 1f));
+        left.rectTransform.offsetMax = new Vector2(-14f, 0f);
+        UiKit.fit(left, 12f, 22f);
+        var dash = UiKit.label(holder, "-", 22f, UiKit.yellow, TextAlignmentOptions.Center);
+        dash.rectTransform.anchorMin = dash.rectTransform.anchorMax = dash.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        dash.rectTransform.anchoredPosition = Vector2.zero;
+        dash.rectTransform.sizeDelta = new Vector2(28f, 32f);
+        right = UiKit.label(holder, "", 22f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
+        UiKit.stretch(right.rectTransform, new Vector2(0.5f, 0f), Vector2.one);
+        right.rectTransform.offsetMin = new Vector2(14f, 0f);
+        UiKit.fit(right, 12f, 22f);
+    }
+
+    private static void editable(TextMeshProUGUI label, SettingsEntry entry, Func<bool> high) {
+        label.raycastTarget = true;
+        var click = label.gameObject.AddComponent<ValueClick>();
+        click.label = label;
+        click.press = () => {
+            var useHigh = high != null && high();
+            var current = useHigh ? entry.valueHigh() : entry.value();
+            ValueField.open(label, entry.format(current), text => {
+                var parsed = entry.parse(text);
+                if (!parsed.HasValue) return;
+                if (useHigh) entry.storeHigh(parsed.Value);
+                else entry.store(parsed.Value);
+                Persist.dirty = true;
+            });
+        };
+    }
+
     private static Action track(RectTransform area, SettingsEntry entry) {
         var count = entry.max + 1;
         var previous = UiKit.repeatButton(area, "Previous", "<", 28f, () => entry.set(Mathf.Clamp(entry.get() - 1, 0, entry.max)));
@@ -253,19 +295,21 @@ public static class Controls {
         Image knobFill;
         var knob = Controls.knob(travel, out knobFill);
         var value = valueLabel(area, entry);
-        var shown = -1;
+        editable(value, entry, null);
+        var shown = double.NaN;
         return () => {
-            var index = Mathf.Clamp(entry.get(), 0, count - 1);
-            if (index == shown) return;
-            shown = index;
-            var fraction = index / (float)(count - 1);
+            var number = entry.value();
+            if (number == shown) return;
+            shown = number;
+            var at = entry.position(number);
+            var fraction = at / (count - 1);
             fill.anchorMin = new Vector2(0f, 0.5f);
             fill.anchorMax = new Vector2(fraction, 0.5f);
             fill.offsetMin = new Vector2(-travelInset + railBorder, -railInner);
             fill.offsetMax = new Vector2(0f, railInner);
             place(knob, fraction);
-            knobFill.color = marked(marks, index) ? UiKit.yellow : Color.white;
-            value.text = entry.prefix + entry.names[index];
+            knobFill.color = marked(marks, at) ? UiKit.yellow : Color.white;
+            value.text = entry.prefix + entry.format(number);
         };
     }
 
@@ -286,31 +330,39 @@ public static class Controls {
         Image highFill;
         var low = Controls.knob(travel, out lowFill);
         var high = Controls.knob(travel, out highFill);
-        var value = valueLabel(area, entry);
-        var shownLow = -1;
-        var shownHigh = -1;
+        TextMeshProUGUI left;
+        TextMeshProUGUI right;
+        rangeLabels(area, entry, out left, out right);
+        editable(left, entry, () => entry.swapped);
+        editable(right, entry, () => !entry.swapped);
+        var shownFirst = double.NaN;
+        var shownSecond = double.NaN;
         var shownState = -1;
         return () => {
-            var first = Mathf.Clamp(entry.get(), 0, count - 1);
-            var second = Mathf.Clamp(entry.getHigh(), first, count - 1);
-            var state = (entry.focused ? 1 : 0) + (entry.highActive ? 2 : 0);
-            if (first == shownLow && second == shownHigh && state == shownState) return;
-            shownLow = first;
-            shownHigh = second;
+            var first = entry.value();
+            var second = entry.valueHigh();
+            var swapped = entry.swapped;
+            var state = (entry.focused ? 1 : 0) + (entry.highActive ? 2 : 0) + (swapped ? 4 : 0);
+            if (first == shownFirst && second == shownSecond && state == shownState) return;
+            shownFirst = first;
+            shownSecond = second;
             shownState = state;
-            low.localScale = state == 1 ? Vector3.one * activeScale : Vector3.one;
-            high.localScale = state == 3 ? Vector3.one * activeScale : Vector3.one;
-            var fractionLow = first / (float)(count - 1);
-            var fractionHigh = second / (float)(count - 1);
-            fill.anchorMin = new Vector2(fractionLow, 0.5f);
-            fill.anchorMax = new Vector2(fractionHigh, 0.5f);
+            low.localScale = entry.focused && entry.highActive == swapped ? Vector3.one * activeScale : Vector3.one;
+            high.localScale = entry.focused && entry.highActive != swapped ? Vector3.one * activeScale : Vector3.one;
+            var atFirst = entry.position(first);
+            var atSecond = entry.position(second);
+            var fractionFirst = atFirst / (count - 1);
+            var fractionSecond = atSecond / (count - 1);
+            fill.anchorMin = new Vector2(Mathf.Min(fractionFirst, fractionSecond), 0.5f);
+            fill.anchorMax = new Vector2(Mathf.Max(fractionFirst, fractionSecond), 0.5f);
             fill.offsetMin = new Vector2(0f, -railInner);
             fill.offsetMax = new Vector2(0f, railInner);
-            place(low, fractionLow);
-            place(high, fractionHigh);
-            lowFill.color = marked(entry.marks, first) ? UiKit.yellow : Color.white;
-            highFill.color = marked(entry.marks, second) ? UiKit.yellow : Color.white;
-            value.text = entry.names[first] + " - " + entry.names[second];
+            place(low, fractionFirst);
+            place(high, fractionSecond);
+            lowFill.color = marked(entry.marks, atFirst) ? UiKit.yellow : Color.white;
+            highFill.color = marked(entry.marks, atSecond) ? UiKit.yellow : Color.white;
+            left.text = entry.format(swapped ? second : first);
+            right.text = entry.format(swapped ? first : second);
         };
     }
 }

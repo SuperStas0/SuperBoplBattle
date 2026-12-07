@@ -5,7 +5,8 @@ using UnityEngine;
 namespace SuperBoplBattle;
 
 public static class Round {
-    public const int unlimited = 6;
+    public const int unlimited = 0;
+    public const int highestUses = 5;
 
     private static readonly System.Random random = new System.Random();
     private static GameSessionHandler owner;
@@ -35,8 +36,8 @@ public static class Round {
     private static int scale;
     private static bool playerScaleOn;
     private static bool playerScaleUnique;
-    private static int playerScaleShared;
-    private static readonly Dictionary<int, int> playerScales = new Dictionary<int, int>();
+    private static double playerScaleShared;
+    private static readonly Dictionary<int, double> playerScales = new Dictionary<int, double>();
 
     public static int rollCount;
 
@@ -63,8 +64,22 @@ public static class Round {
         return random.Next(min, max + 1);
     }
 
-    private static bool chance(int percent) {
-        return random.Next(100) < percent;
+    public static double roll(double min, double max) {
+        var whole = min == System.Math.Floor(min) && max == System.Math.Floor(max) && System.Math.Abs(min) < int.MaxValue && System.Math.Abs(max) < int.MaxValue;
+        return whole ? next((int)min, (int)max) : nextDouble(min, max);
+    }
+
+    private static int rollUses(int first, int second) {
+        if (first != unlimited && second != unlimited) return next(first, second);
+        var low = first == unlimited ? second : first;
+        if (low == unlimited) return unlimited;
+        var top = System.Math.Max(low, highestUses) + 1;
+        var value = next(low, top);
+        return value == top ? unlimited : value;
+    }
+
+    private static bool chance(double percent) {
+        return random.NextDouble() * 100.0 < percent;
     }
 
     private static double nextDouble(double min, double max) {
@@ -82,7 +97,7 @@ public static class Round {
         return propertiesUnique ? factor() : propertyShared[index];
     }
 
-    private static double multiplier(int minTenths, int maxTenths) {
+    private static double multiplier(double minTenths, double maxTenths) {
         if (minTenths <= 0 || maxTenths <= 0) return nextDouble(minTenths / 10.0, maxTenths / 10.0);
         return System.Math.Exp(nextDouble(System.Math.Log(minTenths / 10.0), System.Math.Log(maxTenths / 10.0)));
     }
@@ -129,15 +144,15 @@ public static class Round {
             }
         }
         if (amountOn) {
-            var value = random.Next(100);
+            var value = random.NextDouble() * 100.0;
             count = value < Rando.amountOne.Value ? 1 : value < Rando.amountOne.Value + Rando.amountTwo.Value ? 2 : 3;
         }
-        if (usesOn) uses = next(Rando.usesMin.Value, Rando.usesMax.Value);
+        if (usesOn) uses = rollUses(Rando.usesMin.Value, Rando.usesMax.Value);
         if (scaleOn) scale = next(Rando.scaleMin.Value, Rando.scaleMax.Value);
         playerScaleOn = enabled && Rando.playerScaleOn.Value;
         playerScaleUnique = Rando.playerScaleUnique.Value;
         playerScales.Clear();
-        if (playerScaleOn) playerScaleShared = next(Rando.playerScaleMin.Value, Rando.playerScaleMax.Value);
+        if (playerScaleOn) playerScaleShared = roll(Rando.playerScaleMin.Value, Rando.playerScaleMax.Value);
         if (hideOn) {
             var shared = chance(Rando.hideChance.Value);
             for (var i = 0; i < hidden.Length; i++) {
@@ -162,12 +177,12 @@ public static class Round {
         }
     }
 
-    public static int playerScale(int id) {
-        if (!live || !playerScaleOn) return local ? Features.playerScale.Value : 0;
+    public static double playerScale(int id) {
+        if (!live || !playerScaleOn) return local ? Features.playerScale.Value : 0.0;
         if (!playerScaleUnique) return playerScaleShared;
-        int value;
+        double value;
         if (!playerScales.TryGetValue(id, out value)) {
-            value = next(Rando.playerScaleMin.Value, Rando.playerScaleMax.Value);
+            value = roll(Rando.playerScaleMin.Value, Rando.playerScaleMax.Value);
             playerScales[id] = value;
         }
         return value;
@@ -258,9 +273,10 @@ public static class Round {
         return rows;
     }
 
-    private static void addScale(RollRow item, int tenths) {
-        var size = Mathf.Abs(tenths);
-        var text = tenths == 0 ? "0" : (tenths > 0 ? "+" : "-") + size / 10 + "." + size % 10;
+    private static void addScale(RollRow item, double tenths) {
+        var size = System.Math.Abs(tenths);
+        var digits = size == System.Math.Floor(size) && size < int.MaxValue ? (int)size / 10 + "." + (int)size % 10 : Numbers.text(size, 10.0);
+        var text = tenths == 0.0 ? "0" : (tenths > 0.0 ? "+" : "-") + digits;
         var low = System.Math.Exp(Rando.playerScaleMin.Value / 10.0);
         var high = System.Math.Exp(Rando.playerScaleMax.Value / 10.0);
         item.add(text, RollColors.hex(System.Math.Exp(tenths / 10.0), low, high, true));

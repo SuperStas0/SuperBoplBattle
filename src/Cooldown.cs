@@ -35,8 +35,8 @@ public static class Cooldown {
         if (multiplier >= 0.0) result = value * (Fix)multiplier;
         else {
             var tenths = Features.cooldownTenths.Value;
-            if (tenths == 10) return value;
-            result = value * (Fix)(long)tenths / (Fix)10L;
+            if (tenths == 10.0) return value;
+            result = value * (Fix)(tenths / 10.0);
         }
         if (result <= Fix.Zero) return (Fix)0.001;
         return result;

@@ -49,10 +49,53 @@ public class SettingsEntry {
     public bool focused;
     public bool highActive;
     public RectTransform[] parts;
+    public Func<double> value;
+    public Action<double> store;
+    public Func<double> valueHigh;
+    public Action<double> storeHigh;
+    public Func<double, float> position;
+    public Func<int, double> valueAt;
+    public Func<double, string> format;
+    public Func<string, double?> parse;
+    public Func<double, double> rank;
+
+    public int index(double number) {
+        return Mathf.Clamp(Mathf.RoundToInt(position(number)), 0, max);
+    }
+
+    public bool swapped {
+        get {
+            return rank(value()) > rank(valueHigh());
+        }
+    }
+
+    public void normalize() {
+        if (!swapped) return;
+        var first = value();
+        store(valueHigh());
+        storeHigh(first);
+        Persist.dirty = true;
+    }
+}
+
+public class Scale {
+    public double origin;
+    public double unit = 1.0;
+    public string suffix = "";
+    public bool signed;
+    public bool whole;
+    public double floor = double.NegativeInfinity;
+    public double ceiling = double.PositiveInfinity;
 }
 
 public static class SettingsEntries {
     private static readonly string[] offOn = new string[] { "OFF", "ON" };
+    private static readonly Scale secondsScale = new Scale { suffix = "s", floor = 0.0 };
+    private static readonly Scale percentScale = new Scale { suffix = "%", floor = 0.0, ceiling = 100.0 };
+    private static readonly Scale instantScale = new Scale { unit = 10.0, suffix = "x", floor = 0.0 };
+    private static readonly Scale multiplierScale = new Scale { origin = 1.0, unit = 10.0, suffix = "x", floor = 0.0 };
+    private static readonly Scale holeScaleSteps = new Scale { origin = -5.0, signed = true, whole = true };
+    private static readonly Scale playerScaleTenths = new Scale { origin = -20.0, unit = 10.0, signed = true };
 
     public static SettingsEntry[] general() {
         var settings = Settings.Get();
@@ -127,46 +170,46 @@ public static class SettingsEntries {
         for (var i = 0; i < seconds.Length; i++) {
             seconds[i] = i + "s";
         }
-        var amountTwo = slider("", percents, 20, () => Rando.amountTwo.Value, value => {
+        var amountTwo = slider("", percents, 20, percentScale, () => Rando.amountTwo.Value, value => {
             Rando.amountTwo.Value = value;
-            if (value + Rando.amountOne.Value > 100) Rando.amountOne.Value = 100 - value;
+            if (value + Rando.amountOne.Value > 100.0) Rando.amountOne.Value = 100.0 - value;
         });
         amountTwo.prefix = "2 abilities: ";
         inline(amountTwo);
-        var amountOne = slider("", percents, 10, () => Rando.amountOne.Value, value => {
+        var amountOne = slider("", percents, 10, percentScale, () => Rando.amountOne.Value, value => {
             Rando.amountOne.Value = value;
-            if (value + Rando.amountTwo.Value > 100) Rando.amountTwo.Value = 100 - value;
+            if (value + Rando.amountTwo.Value > 100.0) Rando.amountTwo.Value = 100.0 - value;
         });
         amountOne.prefix = "1 ability: ";
         inline(amountOne);
-        var hideChance = slider("", percents, -1, () => Rando.hideChance.Value, value => Rando.hideChance.Value = value);
+        var hideChance = slider("", percents, -1, percentScale, () => Rando.hideChance.Value, value => Rando.hideChance.Value = value);
+        var usesRange = range(useNames(), null, () => Rando.usesMin.Value, value => Rando.usesMin.Value = Numbers.whole(value), () => Rando.usesMax.Value, value => Rando.usesMax.Value = Numbers.whole(value));
+        uses(usesRange);
         hideChance.prefix = "Chance: ";
         return new RandomRow[] {
             row("Sudden death timer", Rando.suddenOn, new SettingsEntry[] {
-                rangeOf(seconds, new int[] { 30, 90 }, Rando.suddenMin, Rando.suddenMax, 0)
+                rangeOf(seconds, new int[] { 30, 90 }, Rando.suddenMin, Rando.suddenMax, secondsScale)
             }, toggle("Expose time", 0f, () => Rando.suddenExpose.Value, value => Rando.suddenExpose.Value = value), null),
             row("Abilities amount", Rando.amountOn, new SettingsEntry[] { amountTwo, amountOne }, null,
-                () => "3 abilities: " + Mathf.Max(0, 100 - Rando.amountTwo.Value - Rando.amountOne.Value) + "%"),
+                () => "3 abilities: " + Numbers.text(Math.Max(0.0, 100.0 - Rando.amountTwo.Value - Rando.amountOne.Value), 1.0) + "%"),
             row("Hide abilities", Rando.hideOn, new SettingsEntry[] { hideChance },
                 toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null),
             row("Randomize abilities after use", Rando.rerollOn, new SettingsEntry[0], null, null),
             row("Cooldown", Rando.cooldownOn, new SettingsEntry[] {
-                rangeOf(instantNames(), new int[] { 5, 15 }, Rando.cooldownMin, Rando.cooldownMax, 0)
+                rangeOf(instantNames(), new int[] { 5, 15 }, Rando.cooldownMin, Rando.cooldownMax, instantScale)
             }, toggle("Unique cooldowns", 0f, () => Rando.cooldownUnique.Value, value => Rando.cooldownUnique.Value = value), null),
             row("Cast time", Rando.castOn, new SettingsEntry[] {
-                rangeOf(instantNames(), new int[] { 5, 15 }, Rando.castMin, Rando.castMax, 0)
+                rangeOf(instantNames(), new int[] { 5, 15 }, Rando.castMin, Rando.castMax, instantScale)
             }, null, null),
             multiplierRow("Jump height", Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
             row("Player scale", Rando.playerScaleOn, new SettingsEntry[] {
-                rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, -20)
+                rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, playerScaleTenths)
             }, toggle("Unique scales", 0f, () => Rando.playerScaleUnique.Value, value => Rando.playerScaleUnique.Value = value), null),
             multiplierRow("Projectile scale", Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
             multiplierRow("Projectile speed", Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax),
-            row("Black hole uses", Rando.usesOn, new SettingsEntry[] {
-                rangeOf(new string[] { "1", "2", "3", "4", "5", UiKit.infinity() }, null, Rando.usesMin, Rando.usesMax, 1)
-            }, null, null),
+            row("Black hole uses", Rando.usesOn, new SettingsEntry[] { usesRange }, null, null),
             row("Black hole initial scale", Rando.scaleOn, new SettingsEntry[] {
-                rangeOf(scaleNames(), null, Rando.scaleMin, Rando.scaleMax, -5)
+                rangeOf(scaleNames(), null, Rando.scaleMin, Rando.scaleMax, holeScaleSteps)
             }, toggle("Unique blackholes", 0f, () => Rando.scaleUnique.Value, value => Rando.scaleUnique.Value = value), null)
         };
     }
@@ -184,9 +227,9 @@ public static class SettingsEntries {
         };
     }
 
-    private static RandomRow multiplierRow(string title, ConfigEntry<bool> master, ConfigEntry<int> low, ConfigEntry<int> high) {
+    private static RandomRow multiplierRow(string title, ConfigEntry<bool> master, ConfigEntry<double> low, ConfigEntry<double> high) {
         return row(title, master, new SettingsEntry[] {
-            rangeOf(cooldownNames(), new int[] { 4, 14 }, low, high, 1)
+            rangeOf(cooldownNames(), new int[] { 4, 14 }, low, high, multiplierScale)
         }, null, null);
     }
 
@@ -199,6 +242,10 @@ public static class SettingsEntries {
         item.sub = sub;
         item.info = info;
         return item;
+    }
+
+    private static string[] useNames() {
+        return new string[] { "1", "2", "3", "4", "5", UiKit.infinity() };
     }
 
     private static string[] cooldownNames() {
@@ -247,37 +294,97 @@ public static class SettingsEntries {
         return entry;
     }
 
-    private static SettingsEntry slider(string label, string[] names, int mark, Func<int> get, Action<int> set) {
-        var entry = track(label, names, mark, get, set);
+    private static SettingsEntry slider(string label, string[] names, int mark, Scale scale, Func<double> value, Action<double> store) {
+        var entry = dial(label, names, mark, scale, value, store);
         entry.wide = false;
         entry.valueMin = 0f;
         entry.valueAlign = TextAlignmentOptions.Center;
         return entry;
     }
 
-    private static SettingsEntry rangeOf(string[] names, int[] marks, ConfigEntry<int> low, ConfigEntry<int> high, int offset) {
-        var entry = make("", EntryKind.Range, false, names, names.Length - 1, () => Mathf.Min(low.Value, high.Value) - offset, value => low.Value = Mathf.Min(value + offset, high.Value), null);
-        entry.getHigh = () => Mathf.Max(low.Value, high.Value) - offset;
-        entry.setHigh = value => {
-            high.Value = Mathf.Max(Mathf.Clamp(value, 0, entry.max) + offset, low.Value);
-            Persist.dirty = true;
-        };
-        entry.marks = marks;
-        entry.valueMin = 0f;
-        entry.valueAlign = TextAlignmentOptions.Center;
+    private static SettingsEntry rangeOf(string[] names, int[] marks, ConfigEntry<double> low, ConfigEntry<double> high, Scale scale) {
+        var entry = range(names, marks, () => low.Value, value => low.Value = value, () => high.Value, value => high.Value = value);
+        linear(entry, scale);
         return entry;
     }
 
+    private static SettingsEntry rangeOf(string[] names, int[] marks, ConfigEntry<int> low, ConfigEntry<int> high, Scale scale) {
+        var entry = range(names, marks, () => low.Value, value => low.Value = Numbers.whole(value), () => high.Value, value => high.Value = Numbers.whole(value));
+        linear(entry, scale);
+        return entry;
+    }
+
+    private static SettingsEntry range(string[] names, int[] marks, Func<double> first, Action<double> storeFirst, Func<double> second, Action<double> storeSecond) {
+        var entry = make("", EntryKind.Range, false, names, names.Length - 1, null, null, null);
+        entry.value = first;
+        entry.store = storeFirst;
+        entry.valueHigh = second;
+        entry.storeHigh = storeSecond;
+        entry.marks = marks;
+        entry.valueMin = 0f;
+        entry.valueAlign = TextAlignmentOptions.Center;
+        return numeric(entry);
+    }
+
+    private static SettingsEntry numeric(SettingsEntry entry) {
+        entry.get = () => entry.index(entry.value());
+        entry.set = index => {
+            entry.store(entry.valueAt(Mathf.Clamp(index, 0, entry.max)));
+            Persist.dirty = true;
+        };
+        if (entry.kind != EntryKind.Range) return entry;
+        entry.getHigh = () => entry.index(entry.valueHigh());
+        entry.setHigh = index => {
+            entry.storeHigh(entry.valueAt(Mathf.Clamp(index, 0, entry.max)));
+            Persist.dirty = true;
+        };
+        return entry;
+    }
+
+    private static void linear(SettingsEntry entry, Scale scale) {
+        entry.position = number => (float)Math.Max(0.0, Math.Min(entry.max, number - scale.origin));
+        entry.valueAt = index => scale.origin + index;
+        entry.format = number => {
+            var offset = number - scale.origin;
+            if (offset >= 0.0 && offset <= entry.max && offset == Math.Floor(offset)) return entry.names[(int)offset];
+            return (scale.signed ? Numbers.signed(number, scale.unit) : Numbers.text(number, scale.unit)) + scale.suffix;
+        };
+        entry.parse = text => {
+            double number;
+            if (!Numbers.read(text, scale.unit, out number)) return null;
+            if (scale.whole) number = Math.Round(number, MidpointRounding.AwayFromZero);
+            return Math.Max(scale.floor, Math.Min(scale.ceiling, number));
+        };
+        entry.rank = number => number;
+    }
+
+    private static void uses(SettingsEntry entry) {
+        entry.position = number => number <= Round.unlimited ? entry.max : (float)Math.Max(0.0, Math.Min(Round.highestUses - 1, number - 1.0));
+        entry.valueAt = index => index >= entry.max ? Round.unlimited : index + 1;
+        entry.format = number => number <= Round.unlimited ? UiKit.infinity() : Numbers.text(number, 1.0);
+        entry.parse = text => {
+            var clean = text.Trim().ToLowerInvariant();
+            if (clean == "inf" || clean == "infinity" || clean == "\u221e") return Round.unlimited;
+            double number;
+            if (!Numbers.read(text, 1.0, out number)) return null;
+            if (number == 0.0) return Round.unlimited;
+            return Math.Max(1.0, Math.Round(number, MidpointRounding.AwayFromZero));
+        };
+        entry.rank = number => number <= Round.unlimited ? double.PositiveInfinity : number;
+    }
+
     private static SettingsEntry holeUses() {
-        return track("Black hole uses", new string[] { "1", "2", "3", "4", "5", UiKit.infinity() }, 0, () => Features.holeUses.Value - 1, index => Features.holeUses.Value = index + 1);
+        var entry = track("Black hole uses", useNames(), 0, () => Features.holeUses.Value, value => Features.holeUses.Value = Numbers.whole(value));
+        uses(entry);
+        return entry;
     }
 
     private static SettingsEntry holeScale() {
-        return track("Black hole initial scale", scaleNames(), 5, () => Features.holeScale.Value + 5, index => Features.holeScale.Value = index - 5);
+        return dial("Black hole initial scale", scaleNames(), 5, holeScaleSteps, () => Features.holeScale.Value, value => Features.holeScale.Value = Numbers.whole(value));
     }
 
     private static SettingsEntry playerScale() {
-        return track("Player scale", playerScaleNames(), 20, () => Features.playerScale.Value + 20, index => Features.playerScale.Value = index - 20);
+        return dial("Player scale", playerScaleNames(), 20, playerScaleTenths, () => Features.playerScale.Value, value => Features.playerScale.Value = value);
     }
 
     public static SettingsEntry[] super() {
@@ -304,6 +411,7 @@ public static class SettingsEntries {
         entry.names = names;
         entry.max = max;
         entry.get = get;
+        if (set == null) return entry;
         entry.set = value => {
             set(Mathf.Clamp(value, 0, max));
             if (apply != null) apply();
@@ -322,9 +430,17 @@ public static class SettingsEntries {
         return entry;
     }
 
-    private static SettingsEntry track(string label, string[] names, int mark, Func<int> get, Action<int> set) {
-        var entry = make(label, EntryKind.Track, true, names, names.Length - 1, get, set, null);
+    private static SettingsEntry track(string label, string[] names, int mark, Func<double> value, Action<double> store) {
+        var entry = make(label, EntryKind.Track, true, names, names.Length - 1, null, null, null);
         entry.mark = mark;
+        entry.value = value;
+        entry.store = store;
+        return numeric(entry);
+    }
+
+    private static SettingsEntry dial(string label, string[] names, int mark, Scale scale, Func<double> value, Action<double> store) {
+        var entry = track(label, names, mark, value, store);
+        linear(entry, scale);
         return entry;
     }
 
@@ -336,24 +452,37 @@ public static class SettingsEntries {
             names[i + 1] = stops[i] + "s";
         }
         var mark = Array.IndexOf(stops, SuddenDeath.normalSeconds) + 1;
-        return track("Sudden death", names, mark, () => {
-            var selected = SuddenDeath.selected;
-            if (selected == SuddenDeath.off) return 0;
-            if (selected == SuddenDeath.normal) return mark;
-            var best = 0;
+        var entry = track("Sudden death", names, mark, () => SuddenDeath.selected, value => SuddenDeath.selected = value);
+        entry.position = number => {
+            if (number == SuddenDeath.off) return 0f;
+            if (number < 0.0) return mark;
             for (var i = 1; i < stops.Length; i++) {
-                if (Mathf.Abs(stops[i] - selected) < Mathf.Abs(stops[best] - selected)) best = i;
+                if (number <= stops[i]) return (float)(i + (number - stops[i - 1]) / (stops[i] - stops[i - 1]));
             }
-            return best + 1;
-        }, index => SuddenDeath.selected = index == 0 ? SuddenDeath.off : index == mark ? SuddenDeath.normal : stops[index - 1]);
+            return stops.Length;
+        };
+        entry.valueAt = index => index == 0 ? SuddenDeath.off : index == mark ? SuddenDeath.normal : stops[index - 1];
+        entry.format = number => {
+            if (number == SuddenDeath.off) return names[0];
+            if (number < 0.0) return names[mark];
+            return Numbers.text(number, 1.0) + "s";
+        };
+        entry.parse = text => {
+            if (text.Trim().ToLowerInvariant() == "off") return SuddenDeath.off;
+            double number;
+            if (!Numbers.read(text, 1.0, out number)) return null;
+            return Math.Max(0.0, number);
+        };
+        entry.rank = number => number;
+        return entry;
     }
 
     private static SettingsEntry cooldown() {
-        return track("Cooldown multiplier", instantNames(), 10, () => Features.cooldownTenths.Value, index => Features.cooldownTenths.Value = index);
+        return dial("Cooldown multiplier", instantNames(), 10, instantScale, () => Features.cooldownTenths.Value, value => Features.cooldownTenths.Value = value);
     }
 
     private static SettingsEntry castTime() {
-        return track("Cast time multiplier", instantNames(), 10, () => Features.castTenths.Value, index => Features.castTenths.Value = index);
+        return dial("Cast time multiplier", instantNames(), 10, instantScale, () => Features.castTenths.Value, value => Features.castTenths.Value = value);
     }
 
     private static SettingsEntry choice(string label, bool wide, string[] names, Func<int> get, Action<int> set) {

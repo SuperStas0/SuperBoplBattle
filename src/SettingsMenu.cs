@@ -45,6 +45,7 @@ public class SettingsMenu : MonoBehaviour {
     private int lastMoves;
     private bool pointerMode;
     private readonly List<System.Action> refreshers = new List<System.Action>();
+    private readonly List<SettingsEntry> ranges = new List<SettingsEntry>();
     private readonly List<Focus> headers = new List<Focus>();
     private RectTransform generalColumn;
     private readonly PadNav nav = new PadNav();
@@ -119,6 +120,10 @@ public class SettingsMenu : MonoBehaviour {
         var tab = (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) || combo;
         if (!open) {
             if (tab && closedFrame != Time.frameCount) setOpen(true);
+            return;
+        }
+        if (ValueField.busy) {
+            refresh();
             return;
         }
         if (tab) {
@@ -627,6 +632,7 @@ public class SettingsMenu : MonoBehaviour {
             item.sliders[i].helpKey = item.master.helpKey;
             item.sliders[i].helpTitle = item.title;
             item.sliders[i].reason = masterReason;
+            if (item.sliders[i].kind == EntryKind.Range) ranges.Add(item.sliders[i]);
             nav.add(area, item.sliders[i], on);
         }
         gate(middle, on, UiKit.cardFill);
@@ -637,6 +643,7 @@ public class SettingsMenu : MonoBehaviour {
     private void setOpen(bool value) {
         if (panel == null || open == value) return;
         open = value;
+        ValueField.close();
         presets.close();
         nav.clear();
         help.hide();
@@ -661,6 +668,10 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void showPage(int index) {
+        ValueField.close();
+        foreach (var entry in ranges) {
+            entry.normalize();
+        }
         page = index;
         nav.chapters = index == 0 ? 3 : index == 2 ? 1 : 2;
         nav.cards = index == 1;

@@ -6,13 +6,14 @@ using HarmonyLib;
 namespace SuperBoplBattle;
 
 public static class SuddenDeath {
-    public const int off = -1;
-    public const int normal = -2;
+    public const double off = -1.0;
+    public const double normal = -2.0;
+    private const double longest = 100000.0;
 
-    private static ConfigEntry<int> time;
+    private static ConfigEntry<double> time;
     private static ConfigEntry<int> detected;
 
-    public static int selected {
+    public static double selected {
         get {
             return time.Value;
         }
@@ -41,6 +42,10 @@ public static class SuddenDeath {
         detected = config.Bind("Match", "DetectedDefaultSeconds", 120, "Default sudden death time of the game, detected when a level loads. Used for the settings slider.");
     }
 
+    public static Fix seconds(double value) {
+        return (Fix)System.Math.Min(value, longest);
+    }
+
     public static int[] stops() {
         var list = new List<int>();
         for (var seconds = 0; seconds <= normalSeconds * 2; seconds += 5) {
@@ -63,11 +68,11 @@ public static class SuddenDeathPatch {
         Round.roll(__instance);
         if (GameLobby.isOnlineGame) return;
         if (Round.local && Rando.suddenOn.Value) {
-            __instance.TimeBeforeSuddenDeath = (Fix)(long)Round.next(Rando.suddenMin.Value, Rando.suddenMax.Value);
+            __instance.TimeBeforeSuddenDeath = SuddenDeath.seconds(Round.roll(Rando.suddenMin.Value, Rando.suddenMax.Value));
             return;
         }
         var selected = SuddenDeath.selected;
-        if (selected == SuddenDeath.off) __instance.TimeBeforeSuddenDeath = (Fix)100000L;
-        else if (selected >= 0) __instance.TimeBeforeSuddenDeath = (Fix)(long)selected;
+        if (selected == SuddenDeath.off) __instance.TimeBeforeSuddenDeath = SuddenDeath.seconds(double.PositiveInfinity);
+        else if (selected >= 0.0) __instance.TimeBeforeSuddenDeath = SuddenDeath.seconds(selected);
     }
 }

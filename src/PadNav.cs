@@ -409,8 +409,13 @@ public class PadNav {
 
     private static void adjust(SettingsEntry entry, int direction) {
         if (entry.kind == EntryKind.Range) {
-            if (entry.highActive) entry.setHigh(Mathf.Clamp(entry.getHigh() + direction, entry.get(), entry.max));
-            else entry.set(Mathf.Clamp(entry.get() + direction, 0, entry.getHigh()));
+            var first = entry.highActive == entry.swapped;
+            var index = first ? entry.get() : entry.getHigh();
+            var target = Mathf.Clamp(index + direction, 0, entry.max);
+            if (target == index) return;
+            if (first) entry.set(target);
+            else entry.setHigh(target);
+            entry.highActive = first == entry.swapped;
             return;
         }
         entry.set(Mathf.Clamp(entry.get() + direction, 0, entry.max));

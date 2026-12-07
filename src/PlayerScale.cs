@@ -41,10 +41,10 @@ public static class PlayerScale {
         if (!Round.local) return;
         foreach (var player in PlayerHandler.Get().PlayerList()) {
             var tenths = Round.playerScale(player.Id);
-            if (tenths == 0) continue;
+            if (tenths == 0.0) continue;
             if (!found && attempts < 3) look();
-            var change = tenths > 0 ? growHit : shrinkHit;
-            var scale = Fix.One + change * (Fix)(long)Mathf.Abs(tenths) / (Fix)10L;
+            var change = tenths > 0.0 ? growHit : shrinkHit;
+            var scale = Fix.One + change * (Fix)(System.Math.Abs(tenths) / 10.0);
             player.Scale = scale < smallest ? smallest : scale;
         }
     }

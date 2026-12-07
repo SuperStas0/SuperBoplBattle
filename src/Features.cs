@@ -21,9 +21,9 @@ public static class Features {
     public static ConfigEntry<bool> guaranteeOffense;
     public static ConfigEntry<int> holeUses;
     public static ConfigEntry<int> holeScale;
-    public static ConfigEntry<int> cooldownTenths;
-    public static ConfigEntry<int> castTenths;
-    public static ConfigEntry<int> playerScale;
+    public static ConfigEntry<double> cooldownTenths;
+    public static ConfigEntry<double> castTenths;
+    public static ConfigEntry<double> playerScale;
 
     public static void init(ConfigFile config) {
         bans = config.Bind("Features", "AbilityBans", true, "Ability bans: right click bans in the ability grid, banned abilities are skipped by random rolls and bubbles. Off hides the ban interface and ignores bans, the banned list is kept.");
@@ -42,11 +42,11 @@ public static class Features {
         guaranteeOffense = config.Bind("Match", "GuaranteeOffensiveWeapon", false, "Local games: if a player starts with at least one random slot and none of the starting abilities is offensive, the last random slot is rerolled until it is offensive. Uses the game's offensive ability flag. Banned abilities are not rolled.");
         naturalSpawns = config.Bind("Match", "NaturalAbilitySpawning", true, "Local games: abilities drop from the sky during a match. Off removes them.");
         randomMirror = config.Bind("Match", "RandomMirroring", false, "Local games: random ability slots are rolled once per slot position at round start, so every player with a random slot in that position gets the same ability. Randomize abilities after use rolls from a shared seed, so mirrored players get the same abilities after use.");
-        holeUses = config.Bind("Match", "BlackHoleUses", 1, new ConfigDescription("Local games: black hole casts per round. 6 is unlimited.", new AcceptableValueRange<int>(1, 6)));
-        holeScale = config.Bind("Match", "BlackHoleScale", 0, new ConfigDescription("Local games: initial black hole size in growth ray steps. 0 is the smallest black hole, -1 the smallest white hole.", new AcceptableValueRange<int>(-5, 5)));
-        cooldownTenths = config.Bind("Match", "AbilityCooldownTenths", 10, new ConfigDescription("Cooldown multiplier in tenths in local games. 10 is 1x, 0 is no cooldown.", new AcceptableValueRange<int>(0, 20)));
-        castTenths = config.Bind("Match", "CastTimeTenths", 10, new ConfigDescription("Ability cast time multiplier in tenths in local games. 10 is 1x, 0 is instant.", new AcceptableValueRange<int>(0, 20)));
-        playerScale = config.Bind("Match", "PlayerScaleTenths", 0, new ConfigDescription("Local games: initial player size in tenths of growth ray hits (positive) or shrink ray hits (negative). 0 is the default size.", new AcceptableValueRange<int>(-20, 20)));
+        holeUses = config.Bind("Match", "BlackHoleUseCount", 1, new ConfigDescription("Local games: black hole casts per round. 0 is unlimited.", new AtLeast<int>(0)));
+        holeScale = config.Bind("Match", "BlackHoleScale", 0, "Local games: initial black hole size in growth ray steps. 0 is the smallest black hole, -1 the smallest white hole.");
+        cooldownTenths = config.Bind("Match", "AbilityCooldownTenths", 10.0, new ConfigDescription("Cooldown multiplier in tenths in local games. 10 is 1x, 0 is no cooldown.", new AtLeast<double>(0.0)));
+        castTenths = config.Bind("Match", "CastTimeTenths", 10.0, new ConfigDescription("Ability cast time multiplier in tenths in local games. 10 is 1x, 0 is instant.", new AtLeast<double>(0.0)));
+        playerScale = config.Bind("Match", "PlayerScaleTenths", 0.0, "Local games: initial player size in tenths of growth ray hits (positive) or shrink ray hits (negative). 0 is the default size.");
     }
 
     public static ConfigEntryBase[] matchEntries() {

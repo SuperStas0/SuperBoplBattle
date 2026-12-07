@@ -22,6 +22,7 @@ public partial class Plugin : BaseUnityPlugin {
         Features.init(Config);
         Rando.init(Config);
         SuddenDeath.init(Config);
+        OldKeys.migrate(Config);
         Presets.init(Config);
         PlayerMemory.init(Config);
         new Harmony(guid).PatchAll();

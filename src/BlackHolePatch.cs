@@ -18,11 +18,11 @@ public static class BlackHoles {
         private static void postfix(Ability ___ability) {
             if (!Round.local) return;
             var uses = Round.holeUses;
-            if (uses <= 1) return;
-            if (uses >= Round.unlimited) {
+            if (uses == Round.unlimited) {
                 ___ability.isCastable = true;
                 return;
             }
+            if (uses <= 1) return;
             Casts used;
             if (!casts.TryGetValue(___ability, out used)) {
                 used = new Casts();

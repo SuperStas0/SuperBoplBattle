@@ -40,17 +40,10 @@ public class RangeInput : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoi
             var toHigh = Mathf.Abs(index - high);
             if (toLow < toHigh) active = 0;
             else if (toHigh < toLow) active = 1;
-            else if (index < low) active = 0;
-            else if (index > high) active = 1;
-            else return;
+            else if (low != high || index == low) return;
+            else active = index < low ? 0 : 1;
         }
-        if (active == 0) {
-            index = Mathf.Min(index, high);
-            if (index != low) setLow(index);
-        }
-        else {
-            index = Mathf.Max(index, low);
-            if (index != high) setHigh(index);
-        }
+        if (active == 0 && index != low) setLow(index);
+        else if (active == 1 && index != high) setHigh(index);
     }
 }
