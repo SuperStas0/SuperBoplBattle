@@ -77,10 +77,16 @@ public static class ValueField {
 public class ValueClick : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler {
     public TextMeshProUGUI label;
     public Action press;
+    public Action reset;
     private Color normal;
     private bool lit;
 
     public void OnPointerClick(PointerEventData data) {
+        if (data.button == PointerEventData.InputButton.Right && reset != null) {
+            ValueField.close();
+            reset();
+            return;
+        }
         if (data.button != PointerEventData.InputButton.Left) return;
         light(false);
         press();

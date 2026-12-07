@@ -9,8 +9,10 @@ public class TrackInput : MonoBehaviour, IPointerDownHandler, IDragHandler {
     public float inset;
     public Func<int> get;
     public Action<int> set;
+    public Action reset;
 
     public void OnPointerDown(PointerEventData data) {
+        if (data.button == PointerEventData.InputButton.Right && reset != null) reset();
         apply(data);
     }
 

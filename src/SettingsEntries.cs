@@ -62,6 +62,21 @@ public class SettingsEntry {
     public Func<double, string> format;
     public Func<string, double?> parse;
     public Func<double, double> rank;
+    public double? initial;
+    public double? initialHigh;
+
+    public void restore(bool high) {
+        var target = high ? initialHigh : initial;
+        if (!target.HasValue) return;
+        if (high) storeHigh(target.Value);
+        else store(target.Value);
+        Persist.dirty = true;
+    }
+
+    public void restoreAll() {
+        restore(false);
+        restore(true);
+    }
 
     public int index(double number) {
         return Mathf.Clamp(Mathf.RoundToInt(position(number)), 0, max);
@@ -159,6 +174,7 @@ public static class SettingsEntries {
     private static SettingsEntry chance(string prefix, int mark, ConfigEntry<double> value) {
         var entry = slider("", numbered(101, "%"), mark, percentScale, () => value.Value, number => value.Value = number);
         entry.prefix = prefix;
+        defaults(entry, value, null);
         return entry;
     }
 
@@ -169,11 +185,13 @@ public static class SettingsEntries {
             if (value + Rando.amountOne.Value > 100.0) Rando.amountOne.Value = 100.0 - value;
         });
         amountTwo.prefix = "2 abilities: ";
+        defaults(amountTwo, Rando.amountTwo, null);
         var amountOne = slider("", numbered(101, "%"), 10, percentScale, () => Rando.amountOne.Value, value => {
             Rando.amountOne.Value = value;
             if (value + Rando.amountTwo.Value > 100.0) Rando.amountTwo.Value = 100.0 - value;
         });
         amountOne.prefix = "1 ability: ";
+        defaults(amountOne, Rando.amountOne, null);
         return new SettingCard[] {
             card("Abilities amount", Rando.amountOn, new SettingsEntry[] {
                 choice("Abilities amount", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1)
@@ -217,6 +235,7 @@ public static class SettingsEntries {
         if (info.name == "Black hole") {
             var usesRange = range(useNames(), null, () => AbilitySettings.holeUsesMin.Value, value => AbilitySettings.holeUsesMin.Value = Numbers.whole(value), () => AbilitySettings.holeUsesMax.Value, value => AbilitySettings.holeUsesMax.Value = Numbers.whole(value));
             uses(usesRange);
+            defaults(usesRange, AbilitySettings.holeUsesMin, AbilitySettings.holeUsesMax);
             var usesCard = card("Uses", AbilitySettings.holeUsesRandom, new SettingsEntry[] { holeUses() }, new SettingsEntry[] { usesRange }, null, null);
             usesCard.helpKey = "Black hole uses";
             usesCard.helpTitle = usesCard.helpKey;
@@ -251,18 +270,39 @@ public static class SettingsEntries {
         var names = setting.cooldown ? instantNames() : cooldownNames();
         var scale = setting.cooldown ? instantScale : multiplierScale;
         var marks = setting.cooldown ? new int[] { 5, 15 } : new int[] { 4, 19 };
-        var item = card(setting.label, setting.random, new SettingsEntry[] {
-            dial(setting.title, names, setting.cooldown ? 10 : 9, scale, () => setting.tenths.Value, value => setting.tenths.Value = value)
-        }, new SettingsEntry[] { rangeOf(names, marks, setting.min, setting.max, scale) }, null, null);
+        var fixedEntry = defaults(dial(setting.title, names, setting.cooldown ? 10 : 9, scale, () => setting.tenths.Value, value => setting.tenths.Value = value), setting.tenths, null);
+        var rangeEntry = rangeOf(names, marks, setting.min, setting.max, scale);
+        if (setting.cooldown) {
+            seconds(fixedEntry, setting.ability);
+            seconds(rangeEntry, setting.ability);
+        }
+        var item = card(setting.label, setting.random, new SettingsEntry[] { fixedEntry }, new SettingsEntry[] { rangeEntry }, null, null);
         item.helpKey = setting.helpKey;
         item.helpTitle = setting.title;
         item.randomKey = "Random ability property";
         return item;
     }
 
+    private static void seconds(SettingsEntry entry, string ability) {
+        var multiplierText = entry.format;
+        var multiplierValue = entry.parse;
+        entry.format = tenths => {
+            var full = AbilitySettings.baseCooldown(ability);
+            if (full < 0.0) return multiplierText(tenths);
+            return Numbers.text(Math.Round(full * tenths / 10.0, 2), 1.0) + "s";
+        };
+        entry.parse = text => {
+            var full = AbilitySettings.baseCooldown(ability);
+            if (full <= 0.0) return multiplierValue(text);
+            double number;
+            if (!Numbers.read(text, 1.0, out number)) return null;
+            return Math.Max(0.0, number / full * 10.0);
+        };
+    }
+
     private static SettingCard multiplierCard(string title, ConfigEntry<double> value, ConfigEntry<bool> random, ConfigEntry<double> low, ConfigEntry<double> high) {
         return card(title, random, new SettingsEntry[] {
-            dial(title, cooldownNames(), 9, multiplierScale, () => value.Value, number => value.Value = number)
+            defaults(dial(title, cooldownNames(), 9, multiplierScale, () => value.Value, number => value.Value = number), value, null)
         }, new SettingsEntry[] { rangeOf(cooldownNames(), new int[] { 4, 14 }, low, high, multiplierScale) }, null, null);
     }
 
@@ -318,6 +358,12 @@ public static class SettingsEntries {
         return names;
     }
 
+    private static SettingsEntry defaults(SettingsEntry entry, ConfigEntryBase low, ConfigEntryBase high) {
+        entry.initial = Convert.ToDouble(low.DefaultValue);
+        if (high != null) entry.initialHigh = Convert.ToDouble(high.DefaultValue);
+        return entry;
+    }
+
     private static SettingsEntry slider(string label, string[] names, int mark, Scale scale, Func<double> value, Action<double> store) {
         var entry = dial(label, names, mark, scale, value, store);
         entry.wide = false;
@@ -329,12 +375,14 @@ public static class SettingsEntries {
     private static SettingsEntry rangeOf(string[] names, int[] marks, ConfigEntry<double> low, ConfigEntry<double> high, Scale scale) {
         var entry = range(names, marks, () => low.Value, value => low.Value = value, () => high.Value, value => high.Value = value);
         linear(entry, scale);
+        defaults(entry, low, high);
         return entry;
     }
 
     private static SettingsEntry rangeOf(string[] names, int[] marks, ConfigEntry<int> low, ConfigEntry<int> high, Scale scale) {
         var entry = range(names, marks, () => low.Value, value => low.Value = Numbers.whole(value), () => high.Value, value => high.Value = Numbers.whole(value));
         linear(entry, scale);
+        defaults(entry, low, high);
         return entry;
     }
 
@@ -399,16 +447,17 @@ public static class SettingsEntries {
 
     private static SettingsEntry holeUses() {
         var entry = track("Black hole uses", useNames(), 0, () => AbilitySettings.holeUses.Value, value => AbilitySettings.holeUses.Value = Numbers.whole(value));
+        defaults(entry, AbilitySettings.holeUses, null);
         uses(entry);
         return entry;
     }
 
     private static SettingsEntry holeScale() {
-        return dial("Black hole initial scale", scaleNames(), 5, holeScaleSteps, () => AbilitySettings.holeScale.Value, value => AbilitySettings.holeScale.Value = Numbers.whole(value));
+        return defaults(dial("Black hole initial scale", scaleNames(), 5, holeScaleSteps, () => AbilitySettings.holeScale.Value, value => AbilitySettings.holeScale.Value = Numbers.whole(value)), AbilitySettings.holeScale, null);
     }
 
     private static SettingsEntry playerScale() {
-        return dial("Player scale", playerScaleNames(), 20, playerScaleTenths, () => Features.playerScale.Value, value => Features.playerScale.Value = value);
+        return defaults(dial("Player scale", playerScaleNames(), 20, playerScaleTenths, () => Features.playerScale.Value, value => Features.playerScale.Value = value), Features.playerScale, null);
     }
 
     public static SettingsEntry[] super() {
@@ -478,6 +527,7 @@ public static class SettingsEntries {
         }
         var mark = Array.IndexOf(stops, SuddenDeath.normalSeconds) + 1;
         var entry = track("Sudden death", names, mark, () => SuddenDeath.selected, value => SuddenDeath.selected = value);
+        defaults(entry, SuddenDeath.timeEntry, null);
         entry.position = number => {
             if (number == SuddenDeath.off) return 0f;
             if (number < 0.0) return mark;
@@ -503,11 +553,11 @@ public static class SettingsEntries {
     }
 
     private static SettingsEntry cooldown() {
-        return dial("Cooldown multiplier", instantNames(), 10, instantScale, () => Features.cooldownTenths.Value, value => Features.cooldownTenths.Value = value);
+        return defaults(dial("Cooldown multiplier", instantNames(), 10, instantScale, () => Features.cooldownTenths.Value, value => Features.cooldownTenths.Value = value), Features.cooldownTenths, null);
     }
 
     private static SettingsEntry castTime() {
-        return dial("Cast time multiplier", instantNames(), 10, instantScale, () => Features.castTenths.Value, value => Features.castTenths.Value = value);
+        return defaults(dial("Cast time multiplier", instantNames(), 10, instantScale, () => Features.castTenths.Value, value => Features.castTenths.Value = value), Features.castTenths, null);
     }
 
     private static SettingsEntry choice(string label, bool wide, string[] names, Func<int> get, Action<int> set) {

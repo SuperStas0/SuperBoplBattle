@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using BepInEx.Configuration;
+using BoplFixedMath;
+using HarmonyLib;
 
 namespace SuperBoplBattle;
 
@@ -55,6 +57,9 @@ public static class AbilitySettings {
     private static readonly Dictionary<string, AbilityInfo> infos = new Dictionary<string, AbilityInfo>();
     private static readonly List<ConfigEntryBase> entries = new List<ConfigEntryBase>();
     private static readonly ConditionalWeakTable<AbilityMonoBehaviour, Named> names = new ConditionalWeakTable<AbilityMonoBehaviour, Named>();
+    private static readonly Dictionary<string, double> baseCooldowns = new Dictionary<string, double>();
+    private static readonly AccessTools.FieldRef<Ability, Fix> abilityCooldown = AccessTools.FieldRefAccess<Ability, Fix>("Cooldown");
+    private static readonly AccessTools.FieldRef<InstantAbility, Fix> instantCooldown = AccessTools.FieldRefAccess<InstantAbility, Fix>("cooldown");
 
     public static List<ConfigEntryBase> all {
         get {
@@ -151,6 +156,24 @@ public static class AbilitySettings {
         }
         names.Add(ability, named);
         return named.name;
+    }
+
+    public static double baseCooldown(string name) {
+        double value;
+        if (baseCooldowns.TryGetValue(name, out value)) return value;
+        if (SteamManager.instance == null || SteamManager.instance.abilityIcons == null) return -1.0;
+        foreach (var entry in SteamManager.instance.abilityIcons.sprites) {
+            if (entry.name != name || entry.associatedGameObject == null) continue;
+            var ability = entry.associatedGameObject.GetComponent<AbilityMonoBehaviour>();
+            var timed = ability as Ability;
+            var instant = ability as InstantAbility;
+            if (timed != null) value = (float)abilityCooldown(timed);
+            else if (instant != null) value = (float)instantCooldown(instant);
+            else return -1.0;
+            baseCooldowns[name] = value;
+            return value;
+        }
+        return -1.0;
     }
 
     public static void reset() {

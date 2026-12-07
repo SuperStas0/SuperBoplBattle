@@ -263,6 +263,7 @@ public static class Controls {
         label.fontStyle |= FontStyles.Underline;
         var click = label.gameObject.AddComponent<ValueClick>();
         click.label = label;
+        click.reset = () => entry.restore(high != null && high());
         click.press = () => {
             var useHigh = high != null && high();
             var current = useHigh ? entry.valueHigh() : entry.value();
@@ -293,6 +294,7 @@ public static class Controls {
         input.inset = travelInset;
         input.get = entry.get;
         input.set = entry.set;
+        input.reset = () => entry.restore(false);
         var fill = bar(travel);
         var marks = entry.mark >= 0 ? new int[] { entry.mark } : null;
         ticks(travel, marks, count);
@@ -329,6 +331,7 @@ public static class Controls {
         input.setLow = entry.set;
         input.setHigh = entry.setHigh;
         input.release = entry.normalize;
+        input.reset = entry.restoreAll;
         var fill = bar(travel);
         ticks(travel, entry.marks, count);
         Image lowFill;

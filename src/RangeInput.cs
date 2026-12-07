@@ -12,10 +12,12 @@ public class RangeInput : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoi
     public Action<int> setLow;
     public Action<int> setHigh;
     public Action release;
+    public Action reset;
     private int active = -1;
 
     public void OnPointerDown(PointerEventData data) {
         active = -1;
+        if (data.button == PointerEventData.InputButton.Right && reset != null) reset();
         apply(data);
     }
 
@@ -25,6 +27,7 @@ public class RangeInput : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoi
 
     public void OnPointerUp(PointerEventData data) {
         active = -1;
+        if (data.button != PointerEventData.InputButton.Left) return;
         release();
     }
 

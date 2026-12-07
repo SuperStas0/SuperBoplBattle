@@ -8,6 +8,7 @@ public static class FairDraw {
     private const int none = -1;
 
     private static readonly Dictionary<Player, Fix> deaths = new Dictionary<Player, Fix>();
+    private static readonly Dictionary<Player, int> bodies = new Dictionary<Player, int>();
     private static int winner = none;
     private static Fix window;
 
@@ -19,8 +20,12 @@ public static class FairDraw {
 
     private static void record() {
         foreach (var player in PlayerHandler.Get().PlayerList()) {
-            if (!player.IsAlive && !deaths.ContainsKey(player)) deaths[player] = Updater.SimTimeSinceLevelLoaded;
+            if (!player.IsAlive && !deaths.ContainsKey(player)) died(player);
         }
+    }
+
+    private static void died(Player player) {
+        deaths[player] = Updater.SimTimeSinceLevelLoaded;
     }
 
     private static void check() {
@@ -28,7 +33,7 @@ public static class FairDraw {
         record();
         var players = PlayerHandler.Get().PlayerList();
         foreach (var player in players) {
-            if (player.Team == winner && player.IsAlive) return;
+            if (player.Team == winner && !deaths.ContainsKey(player)) return;
         }
         var last = Fix.Zero;
         foreach (var pair in deaths) {
@@ -49,6 +54,7 @@ public static class FairDraw {
         [HarmonyPrefix]
         private static void prefix() {
             deaths.Clear();
+            bodies.Clear();
             winner = none;
         }
     }
@@ -75,6 +81,22 @@ public static class FairDraw {
             record();
             winner = __0;
             window = ___DelayBeforeNextLevelInput - (Fix)2L;
+            bodies.Clear();
+            foreach (var player in PlayerHandler.Get().PlayerList()) {
+                if (player.Team == winner && player.IsAlive) bodies[player] = player.playersAndClonesStillAlive;
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Player), nameof(Player.Kill))]
+    public static class WinnerDeath {
+        [HarmonyPrefix]
+        private static void prefix(Player __instance) {
+            int left;
+            if (winner == none || !__instance.WonThisRound || !bodies.TryGetValue(__instance, out left)) return;
+            left--;
+            bodies[__instance] = left;
+            if (left <= 0 && !deaths.ContainsKey(__instance)) died(__instance);
         }
     }
 

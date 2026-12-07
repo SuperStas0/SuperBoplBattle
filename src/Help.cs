@@ -86,7 +86,7 @@ public static class Help {
         add("Meteor power", "Multiplies the pushback of the meteor landing", null);
         add("Beam rotation speed", "Multiplies the rotation speed of beam", null);
         add("Beam duration", "Multiplies how long beam lasts", null);
-        add("Ability cooldown", "Multiplies the cooldown of this ability, on top of the cooldown multiplier of the match page", null);
+        add("Ability cooldown", "Cooldown of this ability in seconds. The cooldown multiplier of the match page applies on top", null);
         add("Random ability property", "Rolls the multiplier in the set range every round", null);
         add("Unique properties", "Rolls randomized ability properties again on every use instead of once per round. Cooldowns are rolled once per round", null);
         add("Preset slot", "Selects this preset slot", null);

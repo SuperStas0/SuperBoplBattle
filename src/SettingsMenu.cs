@@ -131,6 +131,11 @@ public class SettingsMenu : MonoBehaviour {
             if (presets.open) presets.close();
             else setOpen(false);
         }
+        else if (!presets.open && pagePressed() >= 0) {
+            var target = pagePressed();
+            AudioManager.Get().Play("navigateMenu");
+            showPage(target);
+        }
         else {
             nav.update();
             refresh();
@@ -183,6 +188,24 @@ public class SettingsMenu : MonoBehaviour {
         if (!left || !right || comboLocked) return false;
         comboLocked = true;
         return true;
+    }
+
+    private int pagePressed() {
+        var keyboard = Keyboard.current;
+        var step = 0;
+        if (keyboard != null) {
+            if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame) return page == 0 ? -1 : 0;
+            if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame) return page == 1 ? -1 : 1;
+            if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame) return page == 2 ? -1 : 2;
+            if (keyboard.qKey.wasPressedThisFrame) step--;
+            if (keyboard.eKey.wasPressedThisFrame) step++;
+        }
+        foreach (var pad in Gamepad.all) {
+            if (pad.leftShoulder.wasPressedThisFrame) step--;
+            if (pad.rightShoulder.wasPressedThisFrame) step++;
+        }
+        var target = Mathf.Clamp(page + Mathf.Clamp(step, -1, 1), 0, pageNames.Length - 1);
+        return target == page ? -1 : target;
     }
 
     private static bool closePressed() {
@@ -316,13 +339,13 @@ public class SettingsMenu : MonoBehaviour {
         mainPage = content.gameObject;
         mainArea = content;
         var divider = UiKit.rect("Divider", content);
-        divider.anchorMin = new Vector2(0.5f, 0f);
-        divider.anchorMax = new Vector2(0.5f, 1f);
+        divider.anchorMin = new Vector2(1f / 3f, 0f);
+        divider.anchorMax = new Vector2(1f / 3f, 1f);
         divider.offsetMin = new Vector2(-2f, 8f);
         divider.offsetMax = new Vector2(2f, -8f);
         UiKit.fill(divider, new Color(UiKit.border.r, UiKit.border.g, UiKit.border.b, 0.45f));
-        generalColumn = column(content, 0, 2, "Vanilla", SettingsEntries.general(), 14f, 44f, 80f);
-        column(content, 1, 2, "Mod", SettingsEntries.super(), 14f, 44f, 80f);
+        generalColumn = column(content, 0f, 1f / 3f, 1, "Vanilla", SettingsEntries.general(), 14f, 44f, 80f);
+        column(content, 1f / 3f, 1f, 2, "Mod", SettingsEntries.super(), 14f, 44f, 80f);
 
         var match = UiKit.rect("Match", inner);
         UiKit.stretch(match, Vector2.zero, Vector2.one);
@@ -415,9 +438,9 @@ public class SettingsMenu : MonoBehaviour {
         item.sizeDelta = size;
     }
 
-    private RectTransform column(RectTransform content, int index, int count, string name, SettingsEntry[] items, float gap, float narrowHeight, float wideHeight) {
+    private RectTransform column(RectTransform content, float from, float to, int splits, string name, SettingsEntry[] items, float gap, float narrowHeight, float wideHeight) {
         var column = UiKit.rect(name, content);
-        UiKit.stretch(column, new Vector2(index / (float)count, 0f), new Vector2((index + 1f) / count, 1f));
+        UiKit.stretch(column, new Vector2(from, 0f), new Vector2(to, 1f));
         column.offsetMin = new Vector2(30f, 0f);
         column.offsetMax = new Vector2(-30f, 0f);
         var header = UiKit.label(column, name, 34f, UiKit.yellow, TextAlignmentOptions.Center);
@@ -435,11 +458,18 @@ public class SettingsMenu : MonoBehaviour {
         accent.anchoredPosition = new Vector2(0f, -54f);
         accent.sizeDelta = new Vector2(64f, 4f);
         UiKit.fill(accent, new Color(UiKit.yellow.r, UiKit.yellow.g, UiKit.yellow.b, 0.8f), 2);
-        var top = 72f;
-        foreach (var item in items) {
-            var height = item.wide ? wideHeight : narrowHeight;
-            row(column, item, top, height);
-            top += height + gap;
+        var perSplit = (items.Length + splits - 1) / splits;
+        for (var split = 0; split < splits; split++) {
+            var part = UiKit.rect("Part", column);
+            UiKit.stretch(part, new Vector2(split / (float)splits, 0f), new Vector2((split + 1f) / splits, 1f));
+            part.offsetMin = new Vector2(split == 0 ? 0f : 30f, 0f);
+            part.offsetMax = new Vector2(split == splits - 1 ? 0f : -30f, 0f);
+            var top = 72f;
+            for (var i = split * perSplit; i < Mathf.Min(items.Length, (split + 1) * perSplit); i++) {
+                var height = items[i].wide ? wideHeight : narrowHeight;
+                row(part, items[i], top, height);
+                top += height + gap;
+            }
         }
         return column;
     }
@@ -517,7 +547,7 @@ public class SettingsMenu : MonoBehaviour {
             entry.normalize();
         }
         page = index;
-        nav.chapters = 2;
+        nav.chapters = index == 0 ? 3 : 2;
         nav.cards = index == 1;
         nav.loose = index == 2;
         nav.area = index == 0 ? mainArea : index == 1 ? (RectTransform)matchPage.transform : abilities.area;

@@ -160,14 +160,10 @@ public class PadNav {
         var key = readKey();
         var hold = false;
         var confirm = false;
-        var previous = false;
-        var next = false;
         var alternate = false;
         foreach (var pad in Gamepad.all) {
             hold |= pad.buttonSouth.isPressed;
             confirm |= pad.buttonSouth.wasPressedThisFrame;
-            previous |= pad.leftShoulder.wasPressedThisFrame;
-            next |= pad.rightShoulder.wasPressedThisFrame;
             alternate |= pad.buttonWest.wasPressedThisFrame;
         }
         if (key != heldKey) {
@@ -178,7 +174,7 @@ public class PadNav {
         if (key == 0) suppress = false;
         if (current != null && !valid(current)) reset();
         if (current == null) {
-            if (!used && key == 0 && !confirm && !previous && !next) return;
+            if (!used && key == 0 && !confirm) return;
             var first = pickFirst();
             if (first == null) return;
             used = true;
@@ -195,7 +191,6 @@ public class PadNav {
         if (hold && key != 0) suppress = true;
         if (adjustRepeat.step(adjusting && dx != 0)) adjust(current.entry, dx);
         if (moveRepeat.step(!hold && !suppress && key != 0)) move(dx, dy);
-        if (previous != next && current != null) jump(next ? 1 : -1);
         if (confirm && current != null) press(current);
         if (alternate && current != null && current.alternate != null && valid(current)) current.alternate();
         if (current != null) place();
@@ -249,32 +244,6 @@ public class PadNav {
             rememberedX = centerX(target);
             if (dx < 0 && target.entry != null && target.entry.kind == EntryKind.Range) target.entry.highActive = true;
         }
-    }
-
-    private void jump(int step) {
-        var chapter = chapterOf(current) + step;
-        while (chapter >= 0 && chapter < chapters) {
-            var target = closest(chapter);
-            if (target != null) {
-                select(target);
-                rememberedX = centerX(target);
-                return;
-            }
-            chapter += step;
-        }
-    }
-
-    private Focus closest(int chapter) {
-        Focus best = null;
-        var bestScore = float.MaxValue;
-        foreach (var item in items) {
-            if (!valid(item) || chapterOf(item) != chapter) continue;
-            var score = Mathf.Abs(centerY(item) - rememberedY) - 0.0001f * centerY(item);
-            if (score >= bestScore) continue;
-            bestScore = score;
-            best = item;
-        }
-        return best;
     }
 
     private int chapterOf(Focus item) {

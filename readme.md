@@ -21,7 +21,9 @@ Open the settings with the button in the top right corner, `Settings` in the mai
 
 During a round, `Tab` or `LT` + `RT` pause it and open the settings. Changes apply from the next round.
 
-Click a slider value to type an exact number. For black hole uses, `0`, `inf` or `infinity` is unlimited.
+`Q` / `E`, `1` to `3` or `LB` / `RB` switch pages.
+
+Click a slider value to type an exact number. For black hole uses, `0`, `inf` or `infinity` is unlimited. Right click a slider or its value to reset it to the default.
 
 Quality of life features:
 - Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Mayhem, Secrets and Chaos)
