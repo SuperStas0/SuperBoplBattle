@@ -47,6 +47,7 @@ public static class Help {
         add("Sudden death timer", "Adds a visual sudden death timer", "timer.png");
         add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", "swap.png", 500f);
         add("Auto continue", "Automatically advances the score screen", null);
+        add("Fair draw", "Last players dying within half a second of each other is a draw", null);
         add("8-directional keyboard aiming", "Movement keys pressed while aiming snap the aim to 8 directions, like on a gamepad", null);
         add("Natural ability spawning", "Abilities drop from the sky during a match", null);
         add("Random mirroring", "Random ability slots in the same position get the same ability for every player", null);
@@ -79,7 +80,7 @@ public static class Help {
         add("Preset slot", "Selects this preset slot", null);
         add("Preset Competitive", "Skill-focused gameplay in equal conditions", null);
         add("Preset Relaxed", "Laid-back gameplay with mild randomization", null);
-        add("Preset Explosions", "Fast gameplay built around explosions and projectiles", null);
+        add("Preset Mayhem", "Fast gameplay built around explosions and projectiles", null);
         add("Preset Secrets", "Slow gameplay where nothing is known in advance", null);
         add("Preset Chaos", "Maximum randomization in every round", null);
         add("Include Match", "Includes match settings when saving and loading", null);

@@ -22,7 +22,7 @@ Open the settings with the button in the top right corner, `Settings` in the mai
 During a round, `Tab` or `LT` + `RT` pause it and open the settings. Changes apply from the next round.
 
 Quality of life features:
-- Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Explosions, Secrets and Chaos)
+- Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Mayhem, Secrets and Chaos)
 - Enhanced pause menu, every player confirms leaving
 - Sudden death timer
 - Ability bans for random rolls and ability bubbles
@@ -31,6 +31,7 @@ Quality of life features:
 - 8-directional keyboard aiming
 - Fix for a held leave button on the score screen
 - Auto continue on the score screen
+- Fair draw: last players dying within 0.5 seconds of each other is a draw
 - Working ability slots with 1 and 2 abilities
 
 Match settings and randomizer options are in the settings menu, each with a help popup.

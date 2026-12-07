@@ -13,6 +13,7 @@ public static class Features {
     public static ConfigEntry<bool> autoContinue;
     public static ConfigEntry<bool> playerMemory;
     public static ConfigEntry<bool> keyboardAim;
+    public static ConfigEntry<bool> fairDraw;
     public static ConfigEntry<bool> naturalSpawns;
     public static ConfigEntry<bool> randomMirror;
     public static ConfigEntry<bool> help;
@@ -34,6 +35,7 @@ public static class Features {
         autoContinue = config.Bind("Features", "AutoContinue", false, "Local games: the score screen continues to the next level as soon as its animations end. It waits while the settings or the leave menu are open.");
         playerMemory = config.Bind("Features", "PlayerMemory", true, "Local games: remembers the color, team and loadout of every input device on match start and applies them when the device joins character select. The loadout is not applied while Auto random is on.");
         keyboardAim = config.Bind("Features", "KeyboardEightDirectionAim", true, "Local games: pressing movement keys while holding an ability button aims in one of 8 directions, like a gamepad. Moving the mouse with no movement key held aims at the cursor again.");
+        fairDraw = config.Bind("Features", "FairDraw", false, "Local games: the round is a draw when the last players die within 0.5 seconds of each other, not only in the same frame.");
         help = config.Bind("Features", "HelpPopups", true, "Settings menu: shows a popup with an explanation next to the hovered or selected setting.");
         preventSwap = config.Bind("Match", "PreventAbilitySwap", false, "Local games: removes the option to edit the ability loadout when dead and on the score screen.");
         hideAbilities = config.Bind("Match", "HideAbilities", false, "Shows the random ability icon above players instead of their abilities. Cooldown display and fading still work.");

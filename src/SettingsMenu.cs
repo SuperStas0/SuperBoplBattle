@@ -320,7 +320,7 @@ public class SettingsMenu : MonoBehaviour {
         }
         generalColumn = column(content, 0, 3, "General", SettingsEntries.general(), 14f, 44f, 80f);
         column(content, 1, 3, "Match", SettingsEntries.match(), 5f, 40f, 70f);
-        var super = column(content, 2, 3, "Super", SettingsEntries.super(), 14f, 44f, 80f);
+        var super = column(content, 2, 3, "Super", SettingsEntries.super(), 10f, 44f, 80f);
         bottomButton(super, "Ability bans", "Ability bans page", 62f, () => showPage(2), () => Features.bans.Value, "Disabled by the Ability bans switch");
         bottomButton(super, "Randomizer", "Randomizer page", 10f, () => showPage(1), null, null);
 

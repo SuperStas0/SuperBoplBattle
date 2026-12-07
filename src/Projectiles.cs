@@ -187,3 +187,18 @@ public static class GrenadeForcePatch {
         f = f * factor;
     }
 }
+
+[HarmonyPatch(typeof(SparkShot), "Fire")]
+public static class RocketSpawnPatch {
+    [HarmonyPostfix]
+    private static void postfix(PlayerBody ___body, BoplBody ___sparkBody, Player ___player) {
+        var scale = Round.projectileScale;
+        if (scale <= 1.0 || ___body == null || ___sparkBody == null) return;
+        var origin = ___body.position;
+        var position = origin + (Fix)scale * (___sparkBody.position - origin);
+        ___sparkBody.position = position;
+        var hitbox = ___sparkBody.GetComponent<IPhysicsCollider>();
+        if (hitbox != null) hitbox.UpdatePhysicsPositions();
+        if (___player != null) ___player.CustomAimAbilityPosition = position;
+    }
+}
