@@ -53,6 +53,12 @@ public class BansPage {
         corner("Ban all", bannedBorder, 0f, true);
     }
 
+    public RectTransform area {
+        get {
+            return page;
+        }
+    }
+
     public void setActive(bool value) {
         page.gameObject.SetActive(value);
     }

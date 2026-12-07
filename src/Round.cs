@@ -180,7 +180,7 @@ public static class Round {
 
     public static bool rerollActive {
         get {
-            return live && !ended && rerollOn;
+            return live && rerollOn;
         }
     }
 

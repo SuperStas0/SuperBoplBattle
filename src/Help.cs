@@ -37,6 +37,7 @@ public static class Help {
         add("Presets", "Opens the settings presets menu", null);
         add("Reset match", "Resets match settings to default values", null);
         add("Reset randomizer", "Resets settings to default values", null);
+        add("Main page", "Opens the main page", null);
         add("Ability bans page", "Opens the ability bans page", null);
         add("Randomizer page", "Opens the randomizer page", null);
         add("Ability bans", "Enables the ability bans feature, which prevents banned abilities from appearing", "bans.png");

@@ -19,6 +19,9 @@ public class SettingsMenu : MonoBehaviour {
     private const float stackedSplit = 0.45f;
     private const int bandColumns = 4;
     private const float holdLimit = 3f;
+    private const float tabWidth = 240f;
+    private const float tabGap = 16f;
+    private static readonly string[] pageNames = new string[] { "Main", "Randomizer", "Ability bans" };
 
     private static SettingsMenu instance;
     private static bool open;
@@ -35,10 +38,9 @@ public class SettingsMenu : MonoBehaviour {
     private PresetsPopup presets;
     private HelpPopup help;
     private RectTransform mainArea;
-    private GameObject back;
     private GameObject reset;
     private GameObject displayHolder;
-    private TextMeshProUGUI titleText;
+    private readonly List<Button> tabs = new List<Button>();
     private int page;
     private int lastMoves;
     private bool pointerMode;
@@ -125,7 +127,6 @@ public class SettingsMenu : MonoBehaviour {
         }
         if (closePressed()) {
             if (presets.open) presets.close();
-            else if (page != 0) showPage(0);
             else setOpen(false);
         }
         else {
@@ -284,8 +285,6 @@ public class SettingsMenu : MonoBehaviour {
         UiKit.stretch(panelRect, new Vector2(0.017f, 0.017f), new Vector2(0.983f, 0.983f));
         panel = panelRect.gameObject;
         var inner = panelFill.rectTransform;
-        titleText = UiKit.label(inner, "SuperBoplBattle", 44f, Color.white, TextAlignmentOptions.Center);
-        anchorTop(titleText.rectTransform, new Vector2(0f, -28f), new Vector2(900f, 64f));
         var credit = UiKit.label(inner, "by SuperStas0", 22f, UiKit.dark, TextAlignmentOptions.MidlineLeft);
         credit.rectTransform.anchorMin = credit.rectTransform.anchorMax = credit.rectTransform.pivot = Vector2.zero;
         credit.rectTransform.anchoredPosition = new Vector2(48f, 22f);
@@ -298,11 +297,18 @@ public class SettingsMenu : MonoBehaviour {
         close.anchorMin = close.anchorMax = close.pivot = new Vector2(1f, 1f);
         close.anchoredPosition = new Vector2(-28f, -24f);
         close.sizeDelta = new Vector2(56f, 56f);
-        var backRect = UiKit.button(inner, "Back", "<", 30f, () => showPage(0));
-        backRect.anchorMin = backRect.anchorMax = backRect.pivot = new Vector2(0f, 1f);
-        backRect.anchoredPosition = new Vector2(28f, -24f);
-        backRect.sizeDelta = new Vector2(56f, 56f);
-        back = backRect.gameObject;
+        for (var i = 0; i < pageNames.Length; i++) {
+            var index = i;
+            var tab = UiKit.button(inner, pageNames[i], pageNames[i], 28f, () => showPage(index));
+            anchorTop(tab, new Vector2((i - 1) * (tabWidth + tabGap), -24f), new Vector2(tabWidth, 56f));
+            UiKit.fit(tab.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
+            tabs.Add(tab.GetComponent<Button>());
+            if (index == 2) {
+                nav.addButton(tab, () => showPage(index), pageNames[i] + " page", null, () => Features.bans.Value, () => "Disabled by the Ability bans switch");
+                gate(tab, () => Features.bans.Value, UiKit.panelFill);
+            }
+            else nav.addButton(tab, () => showPage(index), pageNames[i] + " page", null, null);
+        }
 
         var content = UiKit.rect("Content", inner);
         UiKit.stretch(content, Vector2.zero, Vector2.one);
@@ -320,9 +326,7 @@ public class SettingsMenu : MonoBehaviour {
         }
         generalColumn = column(content, 0, 3, "General", SettingsEntries.general(), 14f, 44f, 80f);
         column(content, 1, 3, "Match", SettingsEntries.match(), 5f, 40f, 70f);
-        var super = column(content, 2, 3, "Super", SettingsEntries.super(), 10f, 44f, 80f);
-        bottomButton(super, "Ability bans", "Ability bans page", 62f, () => showPage(2), () => Features.bans.Value, "Disabled by the Ability bans switch");
-        bottomButton(super, "Randomizer", "Randomizer page", 10f, () => showPage(1), null, null);
+        column(content, 2, 3, "Super", SettingsEntries.super(), 14f, 44f, 80f);
 
         var other = UiKit.rect("Randomizer", inner);
         UiKit.stretch(other, Vector2.zero, Vector2.one);
@@ -349,7 +353,7 @@ public class SettingsMenu : MonoBehaviour {
         nav.addButton(resetRect, resetAction, "Reset randomizer", null, () => page == 1);
         var holder = UiKit.rect("Display", inner);
         holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0f, 1f);
-        holder.anchoredPosition = new Vector2(104f, -30f);
+        holder.anchoredPosition = new Vector2(28f, -30f);
         holder.sizeDelta = new Vector2(430f, 44f);
         var displaySwitch = UiKit.rect("Switch", holder);
         displaySwitch.anchorMin = displaySwitch.anchorMax = displaySwitch.pivot = new Vector2(0f, 0.5f);
@@ -442,17 +446,6 @@ public class SettingsMenu : MonoBehaviour {
         return column;
     }
 
-    private void bottomButton(RectTransform column, string label, string key, float bottom, System.Action action, System.Func<bool> enabled, string reason) {
-        var item = UiKit.button(column, label, label, 24f, () => action());
-        item.anchorMin = new Vector2(0f, 0f);
-        item.anchorMax = new Vector2(1f, 0f);
-        item.pivot = new Vector2(0.5f, 0f);
-        item.offsetMin = new Vector2(0f, bottom);
-        item.offsetMax = new Vector2(0f, bottom + 44f);
-        UiKit.fit(item.GetComponentInChildren<TextMeshProUGUI>(), 14f, 24f);
-        nav.addButton(item, action, key, null, enabled, reason == null ? null : new System.Func<string>(() => reason));
-        if (enabled != null) gate(item, enabled, UiKit.panelFill);
-    }
 
     private void row(RectTransform column, SettingsEntry entry, float top, float height) {
         var row = UiKit.rect(entry.label, column);
@@ -672,16 +665,17 @@ public class SettingsMenu : MonoBehaviour {
         nav.chapters = index == 0 ? 3 : index == 2 ? 1 : 2;
         nav.cards = index == 1;
         nav.loose = index == 2;
-        nav.area = index == 0 ? mainArea : null;
+        nav.area = index == 0 ? mainArea : index == 1 ? (RectTransform)randomizerPage.transform : bans.area;
         nav.reset();
         help.hide();
         mainPage.SetActive(index == 0);
         randomizerPage.SetActive(index == 1);
         bans.setActive(index == 2);
-        back.SetActive(index != 0);
         reset.SetActive(index <= 1);
         displayHolder.SetActive(index == 1);
-        titleText.text = index == 0 ? "SuperBoplBattle" : index == 1 ? "Randomizer" : "Ability bans";
+        for (var i = 0; i < tabs.Count; i++) {
+            UiKit.tint(tabs[i], i == index ? UiKit.yellow : UiKit.pillFill);
+        }
         if (index == 2) bans.update(null);
         refresh();
     }
