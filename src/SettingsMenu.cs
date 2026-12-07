@@ -643,10 +643,59 @@ public class SettingsMenu : MonoBehaviour {
                 stream.CopyTo(memory);
                 var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true);
                 texture.LoadImage(memory.ToArray());
+                clearBackground(texture);
                 texture.filterMode = FilterMode.Trilinear;
                 texture.wrapMode = TextureWrapMode.Clamp;
                 return texture;
             }
         }
+    }
+
+    private const int outlineBrightness = 110;
+    private const float backgroundBrightness = 230f;
+
+    private static void clearBackground(Texture2D texture) {
+        var width = texture.width;
+        var height = texture.height;
+        var pixels = texture.GetPixels32();
+        var background = new bool[pixels.Length];
+        var queue = new Queue<int>();
+        for (var x = 0; x < width; x++) {
+            queue.Enqueue(x);
+            queue.Enqueue((height - 1) * width + x);
+        }
+        for (var y = 0; y < height; y++) {
+            queue.Enqueue(y * width);
+            queue.Enqueue(y * width + width - 1);
+        }
+        queue.Enqueue(height / 2 * width + width / 2);
+        while (queue.Count > 0) {
+            var index = queue.Dequeue();
+            if (background[index] || brightness(pixels[index]) < outlineBrightness) continue;
+            background[index] = true;
+            var x = index % width;
+            var y = index / width;
+            if (x > 0) queue.Enqueue(index - 1);
+            if (x < width - 1) queue.Enqueue(index + 1);
+            if (y > 0) queue.Enqueue(index - width);
+            if (y < height - 1) queue.Enqueue(index + width);
+        }
+        var cleared = new Color32[pixels.Length];
+        for (var index = 0; index < pixels.Length; index++) {
+            var x = index % width;
+            var y = index / width;
+            if (background[index]) cleared[index] = new Color32(0, 0, 0, 0);
+            else if ((x > 0 && background[index - 1]) || (x < width - 1 && background[index + 1]) || (y > 0 && background[index - width]) || (y < height - 1 && background[index + width])) {
+                var alpha = Mathf.Clamp01(1f - brightness(pixels[index]) / backgroundBrightness);
+                cleared[index] = new Color32(0, 0, 0, (byte)Mathf.RoundToInt(alpha * 255f));
+            }
+            else cleared[index] = pixels[index];
+        }
+        texture.SetPixels32(cleared);
+        texture.Apply(true);
+    }
+
+    private static int brightness(Color32 pixel) {
+        return Mathf.Max(pixel.r, Mathf.Max(pixel.g, pixel.b));
     }
 }
