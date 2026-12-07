@@ -66,7 +66,7 @@ public static class Help {
         add("Sudden death timer", "Adds a visual sudden death timer", "timer.png");
         add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", "swap.png", 500f);
         add("Auto continue", "Automatically advances the score screen", null);
-        add("Display timers", "Shows bars below players that shrink while a rock, time stop wind-up, time stop or beam lasts", null);
+        add("Display timers", "Shows bars below players that shrink while a rock, time stop wind-up, time stop or beam lasts, and below grenades until they explode", null);
         add("Fair draw", "Winners dying before the score screen appears make the round a draw with every player who died shortly before", null);
         add("8-directional keyboard aiming", "Movement keys pressed while aiming snap the aim to 8 directions, like on a gamepad", null);
         add("Player memory", "Remembers the color, team and loadout of each controller and keyboard", null);

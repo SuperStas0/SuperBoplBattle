@@ -11,6 +11,7 @@ public class TimerBar : MonoBehaviour {
     public object owner;
     public int player;
     public SpriteRenderer target;
+    public Transform follow;
     public RectTransform rect;
     public RectTransform fill;
     public Image fillImage;
@@ -30,6 +31,7 @@ public static class TimerBars {
     private const float height = 10f;
     private const float spacing = 3f;
     private const float gap = 6f;
+    private static readonly Color strokeColor = new Color(0f, 0f, 0f, 0.8f);
 
     private static readonly List<TimerBar> bars = new List<TimerBar>();
     private static readonly Dictionary<int, float> bottoms = new Dictionary<int, float>();
@@ -57,6 +59,10 @@ public static class TimerBars {
     }
 
     public static void show(object owner, int player, SpriteRenderer target, Func<float> progress, Func<bool> shown, Func<bool> running) {
+        show(owner, player, target, null, progress, shown, running);
+    }
+
+    public static void show(object owner, int player, SpriteRenderer target, Transform follow, Func<float> progress, Func<bool> shown, Func<bool> running) {
         if (!Features.displayTimers.Value || owner == null || !ready()) return;
         for (var i = bars.Count - 1; i >= 0; i--) {
             if (bars[i] == null || bars[i].owner != owner) continue;
@@ -75,9 +81,14 @@ public static class TimerBars {
         bar.owner = owner;
         bar.player = player;
         bar.target = target;
+        bar.follow = follow;
         bar.rect = rect;
         bar.fill = fill;
         bar.fillImage = UiKit.fill(fill, Color.red, 5);
+        var stroke = UiKit.outline(fill, "Stroke", strokeColor, 7, 2).rectTransform;
+        UiKit.stretch(stroke, Vector2.zero, Vector2.one);
+        stroke.offsetMin = new Vector2(-2f, -2f);
+        stroke.offsetMax = new Vector2(2f, 2f);
         bar.progress = progress;
         bar.shown = shown;
         bar.running = running;
@@ -101,6 +112,24 @@ public static class TimerBars {
         return Mathf.Max(extents.x * Mathf.Abs(scale.x), extents.y * Mathf.Abs(scale.y));
     }
 
+    private static bool screenPoint(Camera camera, Vector2 position, out Vector2 local) {
+        local = Vector2.zero;
+        if (camera == null) return false;
+        Vector2 screen = camera.WorldToScreenPoint(new Vector3(position.x, position.y, 0f));
+        return RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRect, screen, null, out local);
+    }
+
+    private static void place(TimerBar bar, bool placed, float x, float y) {
+        var visible = placed && bar.shown();
+        if (bar.gameObject.activeSelf != visible) bar.gameObject.SetActive(visible);
+        if (!visible) return;
+        var half = (1f - Mathf.Clamp01(bar.progress())) * 0.5f;
+        bar.fill.anchorMin = new Vector2(0.5f - half, 0f);
+        bar.fill.anchorMax = new Vector2(0.5f + half, 1f);
+        bar.fillImage.color = RollColors.at(half * 2f);
+        bar.rect.anchoredPosition = new Vector2(x, y);
+    }
+
     public static void layout() {
         bottoms.Clear();
         for (var i = bars.Count - 1; i >= 0; i--) {
@@ -118,33 +147,32 @@ public static class TimerBars {
         var camera = scores ? null : Camera.main;
         var handler = PlayerHandler.Get();
         var done = new HashSet<int>();
+        foreach (var bar in bars) {
+            if (bar.follow == null) continue;
+            var local = Vector2.zero;
+            var position = bar.follow.position;
+            var placed = screenPoint(camera, new Vector2(position.x, position.y - radius(bar.target)), out local);
+            place(bar, placed, local.x, local.y - gap);
+        }
         foreach (var first in bars) {
-            if (done.Contains(first.player)) continue;
+            if (first.follow != null || done.Contains(first.player)) continue;
             done.Add(first.player);
             var player = handler == null ? null : handler.GetPlayer(first.player);
             var size = 0f;
             foreach (var bar in bars) {
-                if (bar.player == first.player) size = Mathf.Max(size, radius(bar.target));
+                if (bar.follow == null && bar.player == first.player) size = Mathf.Max(size, radius(bar.target));
             }
             var placed = false;
             var local = Vector2.zero;
-            if (camera != null && player != null) {
+            if (player != null) {
                 var position = player.Position;
-                Vector2 screen = camera.WorldToScreenPoint(new Vector3((float)position.x, (float)position.y - size, 0f));
-                placed = RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRect, screen, null, out local);
+                placed = screenPoint(camera, new Vector2((float)position.x, (float)position.y - size), out local);
             }
             var y = local.y - gap;
             foreach (var bar in bars) {
-                if (bar.player != first.player) continue;
-                var visible = placed && bar.shown();
-                if (bar.gameObject.activeSelf != visible) bar.gameObject.SetActive(visible);
-                if (!visible) continue;
-                var half = (1f - Mathf.Clamp01(bar.progress())) * 0.5f;
-                bar.fill.anchorMin = new Vector2(0.5f - half, 0f);
-                bar.fill.anchorMax = new Vector2(0.5f + half, 1f);
-                bar.fillImage.color = RollColors.at(half * 2f);
-                bar.rect.anchoredPosition = new Vector2(local.x, y);
-                y -= height + spacing;
+                if (bar.follow != null || bar.player != first.player) continue;
+                place(bar, placed, local.x, y);
+                if (bar.gameObject.activeSelf) y -= height + spacing;
             }
             if (placed && y < local.y - gap) bottoms[first.player] = y + spacing;
         }
@@ -183,6 +211,20 @@ public static class TimeStopTimer {
     [HarmonyPostfix]
     private static void postfix(TimeStop __instance, int __0) {
         TimerBars.show(__instance, __0, TimerBars.slime(__0), () => duration(__instance) <= 0f ? 1f : elapsed(__instance) / duration(__instance), () => true, () => __instance != null && __instance.isActiveAndEnabled && elapsed(__instance) < duration(__instance));
+    }
+}
+
+[HarmonyPatch(typeof(Grenade), "Init")]
+public static class GrenadeTimer {
+    private static readonly AccessTools.FieldRef<Grenade, bool> timed = AccessTools.FieldRefAccess<Grenade, bool>("timedExplosion");
+    private static readonly AccessTools.FieldRef<Grenade, Fix> fuse = AccessTools.FieldRefAccess<Grenade, Fix>("detonationTime");
+    private static readonly AccessTools.FieldRef<Grenade, Fix> left = AccessTools.FieldRefAccess<Grenade, Fix>("selfDestructDelay");
+
+    [HarmonyPostfix]
+    private static void postfix(Grenade __instance) {
+        if (!timed(__instance) || fuse(__instance) <= Fix.Zero) return;
+        var sprite = __instance.GetComponentInChildren<SpriteRenderer>();
+        TimerBars.show(__instance, -1, sprite, __instance.transform, () => 1f - TimerBars.fraction(left(__instance), fuse(__instance)), () => true, () => __instance != null && __instance.isActiveAndEnabled && left(__instance) > Fix.Zero);
     }
 }
 

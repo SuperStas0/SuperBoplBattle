@@ -218,7 +218,7 @@ public static class RockStart {
     public static readonly ConditionalWeakTable<BounceBall, Rolled> rolls = new ConditionalWeakTable<BounceBall, Rolled>();
 
     [HarmonyPrefix]
-    private static void prefix(BounceBall __instance, Ability ___ability) {
+    private static void prefix(BounceBall __instance, Ability ___ability, DPhysicsCircle ___collisionCircle) {
         var rolled = rolls.GetOrCreateValue(__instance);
         if (!rolled.known) {
             rolled.known = true;
@@ -227,7 +227,7 @@ public static class RockStart {
         var duration = Round.property(AbilityProperty.RockDuration);
         __instance.maxDuration = AbilityProperties.times(rolled.duration, duration);
         rolled.scale = Round.property(AbilityProperty.RockScale);
-        RockSize.begin(__instance);
+        RockSize.begin(__instance, ___ability, ___collisionCircle, rolled.scale);
         if (Round.labelled(AbilityProperty.RockDuration)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.RockDuration, duration, rolled.scale);
     }
 }
@@ -237,56 +237,77 @@ public static class RockSize {
     public class State {
         public bool active;
         public bool applied;
+        public double scale = 1.0;
+        public DPhysicsCircle circle;
         public Fix original;
         public Fix result;
     }
 
     public static readonly ConditionalWeakTable<BounceBall, State> states = new ConditionalWeakTable<BounceBall, State>();
+    public static readonly ConditionalWeakTable<Ability, State> abilities = new ConditionalWeakTable<Ability, State>();
 
-    public static void begin(BounceBall ball) {
+    public static void begin(BounceBall ball, Ability ability, DPhysicsCircle circle, double scale) {
         var state = states.GetOrCreateValue(ball);
         state.active = true;
         state.applied = false;
+        state.scale = scale;
+        state.circle = circle;
+        abilities.Remove(ability);
+        abilities.Add(ability, state);
     }
 
-    public static void end(BounceBall ball, DPhysicsCircle circle) {
+    public static void end(BounceBall ball) {
         State state;
         if (!states.TryGetValue(ball, out state)) return;
-        restore(state, circle);
+        restore(state);
         state.active = false;
     }
 
-    private static void restore(State state, DPhysicsCircle circle) {
+    public static void apply(State state) {
+        if (!state.active || state.scale == 1.0) return;
+        state.original = state.circle.Scale;
+        state.circle.Scale = state.original * (Fix)state.scale;
+        state.result = state.circle.Scale;
+        state.applied = true;
+    }
+
+    private static void restore(State state) {
         if (!state.applied) return;
         state.applied = false;
-        if (circle.Scale == state.result) circle.Scale = state.original;
+        if (state.circle.Scale == state.result) state.circle.Scale = state.original;
     }
 
     [HarmonyPrefix]
-    private static void prefix(BounceBall __instance, DPhysicsCircle ___collisionCircle) {
+    private static void prefix(BounceBall __instance) {
         State state;
         if (!states.TryGetValue(__instance, out state) || !state.active) return;
-        restore(state, ___collisionCircle);
+        restore(state);
     }
 
     [HarmonyPostfix]
-    private static void postfix(BounceBall __instance, DPhysicsCircle ___collisionCircle) {
+    private static void postfix(BounceBall __instance) {
         State state;
-        if (!states.TryGetValue(__instance, out state) || !state.active) return;
-        RockStart.Rolled rolled;
-        if (!RockStart.rolls.TryGetValue(__instance, out rolled) || rolled.scale == 1.0) return;
-        state.original = ___collisionCircle.Scale;
-        ___collisionCircle.Scale = state.original * (Fix)rolled.scale;
-        state.result = ___collisionCircle.Scale;
-        state.applied = true;
+        if (!states.TryGetValue(__instance, out state)) return;
+        apply(state);
+    }
+}
+
+[HarmonyPatch(typeof(Ability), "UpdateSim")]
+public static class RockSizeSync {
+    [HarmonyPostfix]
+    private static void postfix(Ability __instance) {
+        RockSize.State state;
+        if (!RockSize.abilities.TryGetValue(__instance, out state) || !state.active) return;
+        state.applied = false;
+        RockSize.apply(state);
     }
 }
 
 [HarmonyPatch(typeof(BounceBall), "ExitAbility")]
 public static class RockExit {
     [HarmonyPrefix]
-    private static void prefix(BounceBall __instance, DPhysicsCircle ___collisionCircle) {
-        RockSize.end(__instance, ___collisionCircle);
+    private static void prefix(BounceBall __instance) {
+        RockSize.end(__instance);
     }
 }
 
