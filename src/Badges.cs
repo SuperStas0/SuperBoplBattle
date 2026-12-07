@@ -53,6 +53,13 @@ public static class Badges {
                 width += widthOf(i);
             }
             var letters = render(width);
+            var lit = false;
+            foreach (var pixel in letters) {
+                if (pixel.r == 0) continue;
+                lit = true;
+                break;
+            }
+            if (!lit) return null;
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             texture.filterMode = FilterMode.Bilinear;
             texture.wrapMode = TextureWrapMode.Clamp;

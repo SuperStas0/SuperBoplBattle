@@ -85,7 +85,6 @@ public static class AbilitySettings {
         { "PlantObjectOnPlatform", new string[] { "cast" } },
         { "PlatformTransform", new string[] { "Anticipation" } },
         { "QuickSpell", new string[] { "castAir" } },
-        { "RocketEngine", new string[] { "start" } },
         { "SparkShot", new string[] { "enter" } },
         { "Spike", new string[] { "cast" } },
         { "ThrowFireball", new string[] { "enterAir" } },
@@ -227,37 +226,37 @@ public static class AbilitySettings {
         if (baseCasts.TryGetValue(name, out value)) return value;
         var prefab = prefabOf(name);
         if (prefab == null) return -1.0;
-        value = 0.0;
-        foreach (var component in prefab.GetComponents<MonoBehaviour>()) {
-            if (component == null) continue;
-            var type = component.GetType().Name;
-            string[] animations;
-            if (!windups.TryGetValue(type, out animations)) continue;
-            var data = Traverse.Create(component).Field(type == "RocketEngine" ? "FireData" : "animData").GetValue() as AnimationData;
-            value = seconds(data, animations);
-            var spell = component as CastSpell;
-            if (spell != null) value += (float)castTime(spell);
-            break;
-        }
-        baseCasts[name] = value;
-        return value;
-    }
-
-    private static double seconds(AnimationData data, string[] animations) {
-        if (data == null) return 0.0;
-        var list = Traverse.Create(data).Field("animations").GetValue() as Array;
-        if (list == null) return 0.0;
         var ticks = 0;
-        foreach (var animation in list) {
-            var item = Traverse.Create(animation);
-            if (Array.IndexOf(animations, item.Field("name").GetValue<string>()) < 0) continue;
-            var frames = item.Field("animation").GetValue() as Array;
-            if (frames == null) continue;
+        foreach (var frames in windupOf(prefab)) {
             foreach (var frame in frames) {
                 ticks += Math.Abs((int)frameDuration.GetValue(frame));
             }
         }
-        return ticks / ticksPerSecond;
+        value = ticks / ticksPerSecond;
+        var spell = prefab.GetComponent<CastSpell>();
+        if (spell != null) value += (float)castTime(spell);
+        baseCasts[name] = value;
+        return value;
+    }
+
+    public static List<SpriteFrame[]> windupOf(GameObject owner) {
+        var list = new List<SpriteFrame[]>();
+        foreach (var component in owner.GetComponents<MonoBehaviour>()) {
+            if (component == null) continue;
+            string[] names;
+            if (!windups.TryGetValue(component.GetType().Name, out names)) continue;
+            var data = Traverse.Create(component).Field("animData").GetValue() as AnimationData;
+            var animations = data == null ? null : Traverse.Create(data).Field("animations").GetValue() as Array;
+            if (animations == null) break;
+            foreach (var animation in animations) {
+                var item = Traverse.Create(animation);
+                if (Array.IndexOf(names, item.Field("name").GetValue<string>()) < 0) continue;
+                var frames = item.Field("animation").GetValue() as SpriteFrame[];
+                if (frames != null) list.Add(frames);
+            }
+            break;
+        }
+        return list;
     }
 
     public static void reset() {

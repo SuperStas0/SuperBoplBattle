@@ -87,7 +87,7 @@ public static class Help {
         add("Beam rotation speed", "Multiplies the rotation speed of beam", null);
         add("Beam duration", "Multiplies how long beam lasts", null);
         add("Ability cooldown", "Cooldown of this ability in seconds. The cooldown multiplier of the match page applies on top", null);
-        add("Ability cast time", "Wind-up time of this ability in seconds. Its animations play faster or slower to fit it. The cast time multiplier of the match page applies on top", null);
+        add("Ability cast time", "Wind-up time of this ability in seconds. Its wind-up animation plays faster or slower to fit it. The cast time multiplier of the match page applies on top", null);
         add("Random ability property", "Rolls the multiplier in the set range every round", null);
         add("Unique properties", "Rolls randomized ability properties again on every use instead of once per round. Cooldowns and cast times are rolled once per round", null);
         add("Preset slot", "Selects this preset slot", null);
