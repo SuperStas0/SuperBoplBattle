@@ -18,6 +18,7 @@ public class SettingsMenu : MonoBehaviour {
     private const float cardSplit = 0.5f;
     private const float stackedSplit = 0.45f;
     private const int bandColumns = 4;
+    private const float holdLimit = 3f;
 
     private static SettingsMenu instance;
     private static bool open;
@@ -51,6 +52,10 @@ public class SettingsMenu : MonoBehaviour {
     private bool failed;
     private bool mapWasEnabled;
     private bool restoreMap;
+    private bool inRound;
+    private bool roundPaused;
+    private readonly Dictionary<Player, bool> ignored = new Dictionary<Player, bool>();
+    private float holdClock;
 
     public static bool blocking {
         get {
@@ -75,11 +80,16 @@ public class SettingsMenu : MonoBehaviour {
         SceneManager.sceneLoaded += (scene, mode) => {
             if (ownEvents != null) Destroy(ownEvents);
             ScoreFreeze.set(false);
+            releaseInputs();
         };
     }
 
     private void Update() {
         Persist.tick(open && pointerHeld());
+        if (ignored.Count > 0 && !open) {
+            holdClock += Time.unscaledDeltaTime;
+            if (!inputHeld() || holdClock > holdLimit) releaseInputs();
+        }
         if (failed) return;
         var combo = comboPressed();
         if (restoreMap && !backHeld()) {
@@ -91,7 +101,9 @@ public class SettingsMenu : MonoBehaviour {
             checkedScene = scene.handle;
             inMenuScene = scene.name != "ChSelect_online" && FindObjectOfType<GameSessionHandler>(true) == null && (FindObjectOfType<MainMenu>(true) != null || FindObjectOfType<CharacterSelectHandler>(true) != null);
         }
-        var show = (inMenuScene && GameSession.inMenus || scoreScreen) && !PauseMenu.open && Settings.Get() != null && LocalizedText.localizationTable != null;
+        inRound = !inMenuScene && Round.local && Round.current != null && !scoreScreen;
+        if (!inRound && !open && PendingSettings.waiting) PendingSettings.apply();
+        var show = (inMenuScene && GameSession.inMenus || scoreScreen || inRound) && !PauseMenu.open && Settings.Get() != null && LocalizedText.localizationTable != null;
         if (show && root == null) build();
         ScoreFreeze.set(show && open && scoreScreen && ScoreInput.loading);
         if (root == null) return;
@@ -100,6 +112,7 @@ public class SettingsMenu : MonoBehaviour {
             setOpen(false);
             return;
         }
+        if (buttonRect.gameObject.activeSelf != (!open && !inRound)) buttonRect.gameObject.SetActive(!open && !inRound);
         if (EventSystem.current == null && ownEvents == null) ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
         var tab = (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) || combo;
         if (!open) {
@@ -179,12 +192,53 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void OnApplicationQuit() {
+        if (!open && PendingSettings.waiting) PendingSettings.apply();
         Persist.flush();
     }
 
     private static bool pointerHeld() {
         var mouse = Mouse.current;
         return mouse != null && mouse.leftButton.isPressed;
+    }
+
+    private static bool inputHeld() {
+        var keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.anyKey.isPressed) return true;
+        var mouse = Mouse.current;
+        if (mouse != null && (mouse.leftButton.isPressed || mouse.rightButton.isPressed || mouse.middleButton.isPressed)) return true;
+        foreach (var pad in Gamepad.all) {
+            if (pad.buttonSouth.isPressed || pad.buttonEast.isPressed || pad.buttonNorth.isPressed || pad.buttonWest.isPressed) return true;
+            if (pad.leftTrigger.isPressed || pad.rightTrigger.isPressed || pad.leftShoulder.isPressed || pad.rightShoulder.isPressed) return true;
+            if (pad.startButton.isPressed || pad.selectButton.isPressed) return true;
+        }
+        return false;
+    }
+
+    private void pauseRound() {
+        roundPaused = true;
+        if (ignored.Count == 0) {
+            foreach (var player in PlayerHandler.Get().PlayerList()) {
+                ignored[player] = player.ignoreAllInputs;
+                player.ignoreAllInputs = true;
+            }
+        }
+        holdClock = 0f;
+        Time.timeScale = 0f;
+        InputUpdater.PauseAllRumble();
+        PendingSettings.open();
+    }
+
+    private void resumeRound() {
+        roundPaused = false;
+        PendingSettings.close();
+        Time.timeScale = 1f;
+    }
+
+    private void releaseInputs() {
+        foreach (var pair in ignored) {
+            if (pair.Key != null) pair.Key.ignoreAllInputs = pair.Value;
+        }
+        ignored.Clear();
     }
 
     private static bool backHeld() {
@@ -595,8 +649,9 @@ public class SettingsMenu : MonoBehaviour {
         help.hide();
         panel.SetActive(value);
         blocker.SetActive(value);
-        buttonRect.gameObject.SetActive(!value);
+        buttonRect.gameObject.SetActive(!value && !inRound);
         if (value) {
+            if (inRound) pauseRound();
             showPage(page);
             var map = MenuInputHandler.Instance;
             mapWasEnabled = map != null && map.MenuMap.enabled;
@@ -606,6 +661,7 @@ public class SettingsMenu : MonoBehaviour {
         else {
             closedFrame = Time.frameCount;
             restoreMap = true;
+            if (roundPaused) resumeRound();
             Settings.Get().Save();
             Persist.write();
         }

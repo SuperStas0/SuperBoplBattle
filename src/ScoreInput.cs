@@ -11,6 +11,9 @@ public static class ScoreInput {
     public static bool active;
 
     private static readonly FieldInfo loadingField = AccessTools.Field(typeof(CharacterStatsList), "isLoading");
+    private static readonly AccessTools.FieldRef<CharacterStatsList, float> shownTime = AccessTools.FieldRefAccess<CharacterStatsList, float>("timeSinceDisabled");
+    private static readonly AccessTools.FieldRef<CharacterStatsList, float> inputDelay = AccessTools.FieldRefAccess<CharacterStatsList, float>("TimeBeforeInputsAreAllowed");
+    private static int showing;
     private static bool forceStart;
     private static int shownScene = -1;
     private static int shownRolls = -1;
@@ -105,7 +108,7 @@ public static class ScoreInput {
     }
 
     private static bool ready(IEnumerable<Player> players) {
-        if (!Features.autoContinue.Value || !local || loading || stale) return false;
+        if (!Features.autoContinue.Value || !local || loading || stale || showing > 0) return false;
         if (PauseMenu.open || PauseMenu.closedNow || SettingsMenu.blocking) return false;
         foreach (var player in players) {
             if (player.HasAbilitySelectOpenend) return false;
@@ -116,9 +119,10 @@ public static class ScoreInput {
     [HarmonyPatch(typeof(CharacterStatsList), "LateUpdate")]
     public static class Frame {
         [HarmonyPrefix]
-        private static void prefix(GameObject ___nextLevelRef, GameObject ___changeAbilitiesRef) {
+        private static void prefix(CharacterStatsList __instance, GameObject ___nextLevelRef, GameObject ___changeAbilitiesRef) {
             update();
             if (!Features.autoContinue.Value || !local) return;
+            if (forceStart) shownTime(__instance) = Mathf.Max(shownTime(__instance), inputDelay(__instance));
             if (___nextLevelRef != null && ___nextLevelRef.activeSelf) ___nextLevelRef.SetActive(false);
             if (___changeAbilitiesRef != null && ___changeAbilitiesRef.activeSelf) ___changeAbilitiesRef.SetActive(false);
         }
@@ -131,6 +135,11 @@ public static class ScoreInput {
 
     [HarmonyPatch(typeof(CharacterStatsList), "OnEnable")]
     public static class Enable {
+        [HarmonyPrefix]
+        private static void prefix() {
+            showing = 0;
+        }
+
         [HarmonyPostfix]
         private static void postfix() {
             reset();
@@ -142,14 +151,16 @@ public static class ScoreInput {
     [HarmonyPatch(typeof(CharacterStatsList), "DelayedActivate")]
     public static class HideButtons {
         [HarmonyPrefix]
-        private static bool prefix(ref IEnumerator __result) {
+        private static bool prefix(float __1, ref IEnumerator __result) {
             if (!Features.autoContinue.Value || !local) return true;
-            __result = nothing();
+            showing++;
+            __result = wait(__1);
             return false;
         }
 
-        private static IEnumerator nothing() {
-            yield break;
+        private static IEnumerator wait(float delay) {
+            yield return new WaitForSeconds(delay);
+            showing--;
         }
     }
 

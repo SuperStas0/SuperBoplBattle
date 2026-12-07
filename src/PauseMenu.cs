@@ -289,6 +289,7 @@ public class PauseMenu : MonoBehaviour {
     public static class Open {
         [HarmonyPrefix]
         private static bool prefix() {
+            if (SettingsMenu.blocking) return false;
             if (!ScoreInput.menuOn) return true;
             return !show(PauseMode.match);
         }
@@ -298,7 +299,7 @@ public class PauseMenu : MonoBehaviour {
     public static class AnyTime {
         [HarmonyPostfix]
         private static void postfix() {
-            if (!ScoreInput.menuOn || open || closedNow || SettingsMenu.scoreScreen) return;
+            if (!ScoreInput.menuOn || open || closedNow || SettingsMenu.scoreScreen || SettingsMenu.blocking) return;
             foreach (var player in PlayerHandler.Get().PlayerList()) {
                 if (pausePressed(player)) {
                     show(PauseMode.match);

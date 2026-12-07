@@ -19,6 +19,8 @@ QoL mod with extended settings and randomizer
 # Usage
 Open the settings with the button in the top right corner, `Settings` in the main menu, `Tab` or `LT` + `RT`.
 
+During a round, `Tab` or `LT` + `RT` pause it and open the settings. Changes apply from the next round.
+
 Quality of life features:
 - Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Explosions, Secrets and Chaos)
 - Enhanced pause menu, every player confirms leaving
