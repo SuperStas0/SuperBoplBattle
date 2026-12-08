@@ -12,7 +12,9 @@ public class CardFrame : MonoBehaviour {
 public class Cards {
     public const float height = 64f;
     private const float rowHeight = 44f;
-    private const float rowStep = 52f;
+    private const float lineHeight = 40f;
+    private const float lineStep = 46f;
+    private const float stackedHeight = 104f;
     private const float left = 18f;
     private const float right = 10f;
     private const float titleShare = 0.3f;
@@ -37,8 +39,8 @@ public class Cards {
         this.ranges = ranges;
     }
 
-    public static float heightOf(SettingCard item, bool stacked) {
-        return height + (rowsOf(item, stacked) - 1) * rowStep;
+    public static float heightOf(bool stacked) {
+        return stacked ? stackedHeight : height;
     }
 
     private static int rowsOf(SettingCard item, bool stacked) {
@@ -78,7 +80,7 @@ public class Cards {
         row.offsetMin = new Vector2(left, 0f);
         row.offsetMax = new Vector2(-right, 0f);
         var head = holder(row, "Title", 0f, titleShare);
-        if (rows > 1) {
+        if (stacked) {
             head.anchorMin = new Vector2(0f, 0.5f);
             head.anchorMax = new Vector2(titleShare, 0.5f);
             head.offsetMin = new Vector2(0f, -height * 0.5f);
@@ -113,7 +115,7 @@ public class Cards {
         controls.anchorMin = new Vector2(titleShare, 0.5f);
         controls.anchorMax = new Vector2(1f, 0.5f);
         controls.pivot = new Vector2(0.5f, 0.5f);
-        var span = rowHeight + (rows - 1) * rowStep;
+        var span = rows > 1 ? lineHeight + (rows - 1) * lineStep : rowHeight;
         controls.offsetMin = new Vector2(0f, -span * 0.5f);
         controls.offsetMax = new Vector2(-diceSize - entryGap, span * 0.5f);
         var fixedHolder = holder(controls, "Fixed", 0f, 1f);
@@ -189,7 +191,7 @@ public class Cards {
             if (value == shown) return;
             shown = value;
             var active = value == 1;
-            UiKit.tint(button, active ? UiKit.yellow : UiKit.track);
+            soft(button, active ? UiKit.yellow : UiKit.track);
             ring.color = active ? UiKit.yellow : light;
             foreach (var pip in pips) {
                 pip.color = active ? UiKit.dark : light;
@@ -216,9 +218,19 @@ public class Cards {
             var value = entry.get() != 0 ? 1 : 0;
             if (value == shown) return;
             shown = value;
-            UiKit.tint(button, value == 1 ? UiKit.yellow : UiKit.track);
+            soft(button, value == 1 ? UiKit.yellow : UiKit.track);
             text.color = value == 1 ? UiKit.dark : light;
         });
+    }
+
+    private static void soft(Button button, Color normal) {
+        var colors = button.colors;
+        colors.normalColor = normal;
+        colors.highlightedColor = Color.Lerp(normal, Color.white, 0.25f);
+        colors.selectedColor = normal;
+        colors.pressedColor = Color.Lerp(normal, Color.black, 0.15f);
+        colors.colorMultiplier = 1f;
+        button.colors = colors;
     }
 
     public RectTransform band(RectTransform parent, string name, SettingsEntry[] entries, int columns) {
@@ -266,6 +278,7 @@ public class Cards {
     }
 
     private void stack(RectTransform parent, SettingsEntry[] entries, int count, string key, string title) {
+        if (entries.Length > 1) Controls.alignCaptions(parent, entries);
         for (var i = 0; i < entries.Length; i++) {
             control(line(parent, i, count), entries[i], key, title);
         }
@@ -287,8 +300,8 @@ public class Cards {
         item.anchorMin = new Vector2(0f, 0.5f);
         item.anchorMax = new Vector2(1f, 0.5f);
         item.pivot = new Vector2(0.5f, 1f);
-        item.anchoredPosition = new Vector2(0f, (rowHeight + (count - 1) * rowStep) * 0.5f - index * rowStep);
-        item.sizeDelta = new Vector2(0f, rowHeight);
+        item.anchoredPosition = new Vector2(0f, (lineHeight + (count - 1) * lineStep) * 0.5f - index * lineStep);
+        item.sizeDelta = new Vector2(0f, lineHeight);
         return item;
     }
 

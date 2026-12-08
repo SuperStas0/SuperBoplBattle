@@ -353,22 +353,19 @@ public class SettingsMenu : MonoBehaviour {
         match.offsetMax = new Vector2(-40f, -96f);
         matchPage = match.gameObject;
         var list = SettingsEntries.matchCards();
-        var top = 0f;
-        for (var i = 0; i < list.Length; i += 2) {
-            var height = Cards.heightOf(list[i], true);
-            if (i + 1 < list.Length) height = Mathf.Max(height, Cards.heightOf(list[i + 1], true));
-            for (var side = 0; side < 2 && i + side < list.Length; side++) {
-                var card = cards.card(match, list[i + side], true);
-                card.anchorMin = new Vector2(side * 0.5f, 1f);
-                card.anchorMax = new Vector2(side * 0.5f + 0.5f, 1f);
-                card.pivot = new Vector2(0.5f, 1f);
-                card.offsetMin = new Vector2(side == 0 ? 0f : cardColumnGap * 0.5f, -top - height);
-                card.offsetMax = new Vector2(side == 0 ? -cardColumnGap * 0.5f : 0f, -top);
-            }
-            top += height + cardGap;
+        var height = Cards.heightOf(true);
+        for (var i = 0; i < list.Length; i++) {
+            var card = cards.card(match, list[i], true);
+            var side = i % 2;
+            card.anchorMin = new Vector2(side * 0.5f, 1f);
+            card.anchorMax = new Vector2(side * 0.5f + 0.5f, 1f);
+            card.pivot = new Vector2(0.5f, 1f);
+            var top = i / 2 * (height + cardGap);
+            card.offsetMin = new Vector2(side == 0 ? 0f : cardColumnGap * 0.5f, -top - height);
+            card.offsetMax = new Vector2(side == 0 ? -cardColumnGap * 0.5f : 0f, -top);
         }
         var bandEntries = SettingsEntries.matchBand();
-        var bandTop = top;
+        var bandTop = (list.Length + 1) / 2 * (height + cardGap);
         var bandHeight = Cards.bandHeight(bandEntries.Length, bandColumns);
         var band = cards.band(match, "Match options", bandEntries, bandColumns);
         band.anchorMin = new Vector2(0f, 1f);

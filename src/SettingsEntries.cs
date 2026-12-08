@@ -47,6 +47,7 @@ public class SettingsEntry {
     public float valueMin = 0.56f;
     public TextAlignmentOptions valueAlign = TextAlignmentOptions.MidlineRight;
     public string prefix = "";
+    public float captionWidth;
     public bool inline;
     public float arrow = 44f;
     public bool focused;
@@ -217,7 +218,7 @@ public static class SettingsEntries {
             card("Jumps amount", Rando.jumpsOn, new SettingsEntry[] {
                 defaults(dial("Jumps amount", jumpNames, 0, jumpSteps, () => Features.jumps.Value, value => Features.jumps.Value = value), Features.jumps, null)
             }, new SettingsEntry[] {
-                rangeOf(jumpNames, new int[] { 0, 2 }, Rando.jumpsMin, Rando.jumpsMax, jumpSteps)
+                rangeOf(jumpNames, new int[] { 0, 1 }, Rando.jumpsMin, Rando.jumpsMax, jumpSteps)
             }, null, null),
             card("Player scale", Rando.playerScaleOn, new SettingsEntry[] { playerScale() }, new SettingsEntry[] {
                 rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, playerScaleTenths)

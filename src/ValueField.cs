@@ -79,31 +79,39 @@ public class ValueBox : MonoBehaviour {
     private const float minimumWidth = 40f;
     private const float boxHeight = 34f;
     public const int radius = 18;
-    public static readonly Color idle = new Color(0.84f, 0.92f, 1f, 1f);
+    public static readonly Color idle = new Color(0.9f, 0.95f, 1f, 1f);
     public static readonly Color lit = Color.white;
+    public static readonly Color edge = new Color(0.04f, 0.24f, 0.45f, 1f);
 
     public TextMeshProUGUI label;
     public RectTransform box;
     public Image image;
+    public Image ring;
     public bool whole;
 
-    public static Image attach(TextMeshProUGUI label, bool whole) {
+    public static ValueBox attach(TextMeshProUGUI label, bool whole) {
         var box = UiKit.rect("Value box", label.rectTransform.parent);
         box.SetSiblingIndex(label.rectTransform.GetSiblingIndex());
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
         var image = UiKit.fill(box, idle, radius);
+        var ring = UiKit.outline(box, "Ring", edge, radius, 2);
+        UiKit.stretch(ring.rectTransform, Vector2.zero, Vector2.one);
         label.color = UiKit.dark;
         var item = label.gameObject.AddComponent<ValueBox>();
         item.label = label;
         item.box = box;
         item.image = image;
+        item.ring = ring;
         item.whole = whole;
-        return image;
+        return item;
     }
 
     private void LateUpdate() {
         var visible = label.enabled && label.text.Length > 0;
-        if (image.enabled != visible) image.enabled = visible;
+        if (image.enabled != visible) {
+            image.enabled = visible;
+            ring.enabled = visible;
+        }
         if (!visible) return;
         var target = label.rectTransform;
         if (whole) {
@@ -120,7 +128,7 @@ public class ValueBox : MonoBehaviour {
 
 public class ValueClick : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler {
     public TextMeshProUGUI label;
-    public Image box;
+    public ValueBox box;
     public Action press;
     public Action reset;
     private Color normal;
@@ -153,7 +161,8 @@ public class ValueClick : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
         if (value == lit) return;
         lit = value;
         if (box != null) {
-            box.color = value ? ValueBox.lit : ValueBox.idle;
+            box.image.color = value ? ValueBox.lit : ValueBox.idle;
+            box.ring.color = value ? UiKit.yellow : ValueBox.edge;
             return;
         }
         if (value) normal = label.color;

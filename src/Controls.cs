@@ -269,11 +269,28 @@ public static class Controls {
         return value;
     }
 
+    private static string captionOf(SettingsEntry entry) {
+        return entry.prefix.Trim().TrimEnd(':');
+    }
+
+    public static void alignCaptions(RectTransform parent, SettingsEntry[] entries) {
+        var probe = UiKit.label(parent, "", captionFont, Color.white, TextAlignmentOptions.MidlineLeft);
+        var width = 0f;
+        foreach (var entry in entries) {
+            var text = captionOf(entry);
+            if (text.Length > 0) width = Mathf.Max(width, probe.GetPreferredValues(text).x);
+        }
+        UnityEngine.Object.DestroyImmediate(probe.gameObject);
+        foreach (var entry in entries) {
+            entry.captionWidth = width;
+        }
+    }
+
     private static float caption(RectTransform area, SettingsEntry entry) {
-        var text = entry.prefix.Trim().TrimEnd(':');
+        var text = captionOf(entry);
         if (text.Length == 0) return 0f;
         var label = UiKit.label(area, text, captionFont, Color.white, TextAlignmentOptions.MidlineLeft);
-        var width = label.GetPreferredValues(text).x;
+        var width = Mathf.Max(label.GetPreferredValues(text).x, entry.captionWidth);
         var rect = label.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
         rect.anchoredPosition = Vector2.zero;
