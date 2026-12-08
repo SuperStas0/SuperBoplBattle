@@ -8,6 +8,7 @@ namespace SuperBoplBattle;
 public static class Pushable {
     private const double holeWeight = 1.5;
     private const double markerWeight = 3;
+    private const long playerInverseMass = 35;
     private static readonly List<MonoBehaviour> tracked = new List<MonoBehaviour>();
 
     public static void track(MonoBehaviour item) {
@@ -23,7 +24,7 @@ public static class Pushable {
     public static void push(Vec2 center, Fix reach, Fix strength, Fix scale, bool everyFrame) {
         if (!Round.local) return;
         tracked.RemoveAll(item => item == null);
-        var power = (everyFrame ? Fix.One : (Fix)7L) * (scale + Fix.One) / (Fix)2L * strength;
+        var power = (everyFrame ? Fix.One : (Fix)7L) * (scale + Fix.One) / (Fix)2L * strength * (Fix)playerInverseMass;
         foreach (var item in tracked) {
             if (!item.isActiveAndEnabled || !AbilitySettings.pushable(nameOf(item))) continue;
             var transform = item.GetComponent<FixTransform>();
