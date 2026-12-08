@@ -90,7 +90,7 @@ public class PresetsPopup {
         var load = action(area, "Load", UiKit.green, split + side, buttonWidth, buttonsTop, "Load preset", () => {
             Presets.load(selected, include);
             armed = 0;
-        }, () => !Presets.empty(selected) && anyIncluded(), () => Presets.empty(selected) ? emptyReason : includeReason);
+        }, () => !OnlineSync.following && !Presets.empty(selected) && anyIncluded(), () => OnlineSync.following ? OnlineSync.hostReason : Presets.empty(selected) ? emptyReason : includeReason);
         var save = action(area, "Save", null, split + side + buttonWidth + 10f, buttonWidth, buttonsTop, "Save preset", pressSave, () => anyIncluded(), () => includeReason);
         saveText = save.rect.GetComponentInChildren<TextMeshProUGUI>();
         var delete = action(area, "Delete", deleteColor, split + side + 2f * (buttonWidth + 10f), buttonWidth, buttonsTop, "Delete preset", pressDelete, () => Presets.builtIn(selected) ? Presets.modified(selected) : !Presets.empty(selected), () => Presets.builtIn(selected) ? originalReason : emptyReason);

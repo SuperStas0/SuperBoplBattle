@@ -42,11 +42,13 @@ public static class BannedAbilities {
     }
 
     public static void toggle(string name) {
+        if (OnlineSync.following) return;
         if (!names.Remove(name)) names.Add(name);
         save();
     }
 
     public static void setAll(IEnumerable<string> list, bool banned) {
+        if (OnlineSync.following) return;
         foreach (var name in list) {
             if (banned) names.Add(name);
             else names.Remove(name);

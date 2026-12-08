@@ -6,10 +6,14 @@ using UnityEngine;
 namespace SuperBoplBattle;
 
 public static class OnlineSync {
+    public const string hostReason = "Set by the lobby host";
+    public const string localReason = "Local games only";
+
     private const string key = "SuperBoplBattle";
     private const int chunkSize = 4000;
     private const int chunkLimit = 64;
     private const float interval = 0.5f;
+    private const float changeDelay = 0.2f;
 
     private static float lastPoll = -interval;
     private static ulong lobbyId;
@@ -18,6 +22,7 @@ public static class OnlineSync {
     private static Dictionary<ConfigEntryBase, string> own;
     private static bool shared;
     private static bool failed;
+    private static bool pending;
 
     public static bool following {
         get {
@@ -31,6 +36,24 @@ public static class OnlineSync {
         }
     }
 
+    public static bool online {
+        get {
+            return following || SettingsMenu.onlineScene;
+        }
+    }
+
+    public static void init(ConfigFile config) {
+        config.SettingChanged += (sender, args) => changed();
+    }
+
+    public static void changed() {
+        pending = true;
+    }
+
+    public static void release() {
+        restore();
+    }
+
     private static List<ConfigEntryBase> entries() {
         var list = new List<ConfigEntryBase>();
         list.AddRange(Features.matchEntries());
@@ -38,6 +61,7 @@ public static class OnlineSync {
         list.Add(Features.bans);
         list.Add(Features.fairDraw);
         list.AddRange(Rando.all);
+        list.Remove(Rando.display);
         list.AddRange(AbilitySettings.all);
         list.Add(BannedAbilities.stored);
         return list;
@@ -56,8 +80,9 @@ public static class OnlineSync {
     }
 
     public static void tick() {
-        if (failed || Time.unscaledTime - lastPoll < interval) return;
+        if (failed || Time.unscaledTime - lastPoll < (pending ? changeDelay : interval)) return;
         lastPoll = Time.unscaledTime;
+        pending = false;
         try {
             poll();
         }
@@ -84,7 +109,9 @@ public static class OnlineSync {
         if (owner) {
             restore();
             publish(lobby);
+            sendAmount(manager);
         }
+        else if (Round.current != null) return;
         else if (!(lobby.GetData(key) ?? "").StartsWith(Plugin.version + "|")) restore();
         else {
             var body = read(lobby);
@@ -103,13 +130,26 @@ public static class OnlineSync {
         return all;
     }
 
-    private static void publish(Steamworks.Data.Lobby lobby) {
+    private static void sendAmount(SteamManager manager) {
+        var settings = Settings.Get();
+        if (!GameLobby.isOnlineGame || Round.current != null || settings == null) return;
+        var amount = settings.TrueNumberOfAbilities;
+        if (amount <= 0 || GameLobby.nrOfAbilities <= 0 || GameLobby.nrOfAbilities == amount) return;
+        GameLobby.nrOfAbilities = amount;
+        manager.BroadcastLobbyInitPacket();
+    }
+
+    private static string current() {
         var builder = new StringBuilder();
         foreach (var entry in entries()) {
             if (Equals(entry.BoxedValue, entry.DefaultValue)) continue;
             builder.Append(keyOf(entry)).Append('=').Append(entry.GetSerializedValue()).Append('\n');
         }
-        var body = builder.ToString();
+        return builder.ToString();
+    }
+
+    private static void publish(Steamworks.Data.Lobby lobby) {
+        var body = current();
         if (body == published) return;
         var count = (body.Length + chunkSize - 1) / chunkSize;
         for (var i = 0; i < count; i++) {
@@ -133,7 +173,7 @@ public static class OnlineSync {
     }
 
     private static void follow(string body) {
-        if (body == applied) return;
+        if (body == applied && current() == body) return;
         var list = entries();
         if (own == null) {
             own = new Dictionary<ConfigEntryBase, string>();

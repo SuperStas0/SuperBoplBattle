@@ -45,6 +45,8 @@ public class SettingsEntry {
     public int[] marks;
     public Func<bool> enabled;
     public string reason;
+    public bool synced;
+    public bool localOnly;
     public float valueMin = 0.56f;
     public TextAlignmentOptions valueAlign = TextAlignmentOptions.MidlineRight;
     public string prefix = "";
@@ -196,7 +198,10 @@ public static class SettingsEntries {
         amountOne.prefix = "1 ability: ";
         defaults(amountOne, Rando.amountOne, null);
         var amount = card("Abilities amount", Rando.amountOn, new SettingsEntry[] {
-            choice("Abilities amount", false, new string[] { "1", "2", "3" }, () => RandomAmountGetter.stored(settings) - 1, value => settings.NumberOfAbilities = value + 1)
+            choice("Abilities amount", false, new string[] { "1", "2", "3" }, () => RandomAmountGetter.stored(settings) - 1, value => {
+                settings.NumberOfAbilities = value + 1;
+                OnlineSync.changed();
+            })
         }, new SettingsEntry[] { amountOne, amountTwo }, null,
             () => "3 abilities: " + Numbers.text(Math.Max(0.0, 100.0 - Rando.amountTwo.Value - Rando.amountOne.Value), 1.0) + "%");
         amount.wide = true;
@@ -233,9 +238,9 @@ public static class SettingsEntries {
 
     public static SettingsEntry[] matchBand() {
         return new SettingsEntry[] {
-            toggle("Natural ability spawning", 0f, () => Features.naturalSpawns.Value, value => Features.naturalSpawns.Value = value),
-            toggle("Guarantee offensive weapon", 0f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value),
-            toggle("Random mirroring", 0f, () => Features.randomMirror.Value, value => Features.randomMirror.Value = value),
+            shared(toggle("Natural ability spawning", 0f, () => Features.naturalSpawns.Value, value => Features.naturalSpawns.Value = value)),
+            shared(toggle("Guarantee offensive weapon", 0f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value)),
+            shared(toggle("Random mirroring", 0f, () => Features.randomMirror.Value, value => Features.randomMirror.Value = value)),
             display()
         };
     }
@@ -280,13 +285,13 @@ public static class SettingsEntries {
     }
 
     public static SettingsEntry uniqueProperties() {
-        return toggle("Unique properties", 0f, () => AbilitySettings.uniqueProperties.Value, value => AbilitySettings.uniqueProperties.Value = value);
+        return shared(toggle("Unique properties", 0f, () => AbilitySettings.uniqueProperties.Value, value => AbilitySettings.uniqueProperties.Value = value));
     }
 
     public static SettingsEntry banned(Func<string> name) {
-        return toggle("Banned", 0f, () => BannedAbilities.contains(name()), value => {
+        return shared(toggle("Banned", 0f, () => BannedAbilities.contains(name()), value => {
             if (name() != null && value != BannedAbilities.contains(name())) BannedAbilities.toggle(name());
-        });
+        }));
     }
 
     private static SettingCard propertyCard(PropertySetting setting) {
@@ -359,7 +364,25 @@ public static class SettingsEntries {
         item.randomEntries = randomEntries;
         item.sub = sub;
         item.info = info;
+        shared(item.random);
+        shared(sub);
+        foreach (var entry in fixedEntries) {
+            shared(entry);
+        }
+        foreach (var entry in randomEntries) {
+            shared(entry);
+        }
         return item;
+    }
+
+    private static SettingsEntry shared(SettingsEntry entry) {
+        if (entry != null) entry.synced = true;
+        return entry;
+    }
+
+    private static SettingsEntry localGame(SettingsEntry entry) {
+        entry.localOnly = true;
+        return entry;
     }
 
     private static string[] useNames() {
@@ -505,16 +528,16 @@ public static class SettingsEntries {
     public static SettingsEntry[] super() {
         return new SettingsEntry[] {
             toggle("Overwrite settings menu", 0.68f, () => Features.overwriteSettings.Value, value => Features.overwriteSettings.Value = value),
-            toggle("Overwrite pause menu", 0.68f, () => Features.overwritePause.Value, value => Features.overwritePause.Value = value),
+            localGame(toggle("Overwrite pause menu", 0.68f, () => Features.overwritePause.Value, value => Features.overwritePause.Value = value)),
             toggle("Sudden death timer", 0.68f, () => Features.suddenTimer.Value, value => Features.suddenTimer.Value = value),
-            toggle("Auto continue", 0.68f, () => Features.autoContinue.Value, value => Features.autoContinue.Value = value),
-            toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value),
-            toggle("Player memory", 0.68f, () => Features.playerMemory.Value, value => Features.playerMemory.Value = value),
+            localGame(toggle("Auto continue", 0.68f, () => Features.autoContinue.Value, value => Features.autoContinue.Value = value)),
+            localGame(toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value)),
+            localGame(toggle("Player memory", 0.68f, () => Features.playerMemory.Value, value => Features.playerMemory.Value = value)),
             toggle("Auto random", 0.68f, () => Features.autoRandom.Value, value => Features.autoRandom.Value = value),
-            toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value),
+            shared(toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value)),
             toggle("8-directional keyboard aiming", 0.68f, () => Features.keyboardAim.Value, value => Features.keyboardAim.Value = value),
-            toggle("Ability bans", 0.68f, () => Features.bans.Value, value => Features.bans.Value = value),
-            toggle("Fair draw", 0.68f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value),
+            shared(toggle("Ability bans", 0.68f, () => Features.bans.Value, value => Features.bans.Value = value)),
+            shared(toggle("Fair draw", 0.68f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value)),
             toggle("Display timers", 0.68f, () => Features.displayTimers.Value, value => Features.displayTimers.Value = value)
         };
     }

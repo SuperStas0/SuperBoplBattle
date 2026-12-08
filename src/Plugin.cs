@@ -18,6 +18,7 @@ public partial class Plugin : BaseUnityPlugin {
         log = Logger;
         config = Config;
         Persist.init(Config);
+        OnlineSync.init(Config);
         BannedAbilities.init(Config);
         Features.init(Config);
         Rando.init(Config);

@@ -64,6 +64,19 @@ public class Cards {
         });
     }
 
+    public void hold(RectTransform target, SettingsEntry entry) {
+        if (!entry.synced) return;
+        var group = target.gameObject.AddComponent<CanvasGroup>();
+        var shown = -1;
+        refreshers.Add(() => {
+            var value = OnlineSync.following ? 1 : 0;
+            if (value == shown) return;
+            shown = value;
+            group.interactable = value == 0;
+            group.blocksRaycasts = value == 0;
+        });
+    }
+
     public RectTransform card(RectTransform parent, SettingCard item, bool grid) {
         Image cardFill;
         var rect = UiKit.frame(parent, item.title, UiKit.cardFill, 3f, out cardFill, 22, 19);
@@ -247,6 +260,7 @@ public class Cards {
             pips[i] = UiKit.fill(pip, Color.white, 4);
         }
         nav.add(rect, entry, null);
+        hold(rect, entry);
         var shown = -1;
         refreshers.Add(() => {
             var value = entry.get() != 0 ? 1 : 0;
@@ -275,6 +289,7 @@ public class Cards {
         text.margin = new Vector4(10f, 0f, 10f, 0f);
         UiKit.fit(text, 10f, 18f);
         nav.add(rect, entry, null);
+        hold(rect, entry);
         var shown = -1;
         refreshers.Add(() => {
             var value = entry.get() != 0 ? 1 : 0;
@@ -324,6 +339,7 @@ public class Cards {
         area.sizeDelta = new Vector2(switchWidth, rowHeight);
         refreshers.Add(Controls.build(area, entry));
         nav.add(row, entry, enabled);
+        hold(area, entry);
         var label = UiKit.label(row, entry.label, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
         UiKit.stretch(label.rectTransform, Vector2.zero, Vector2.one);
         label.rectTransform.offsetMin = new Vector2(switchWidth + 16f, 0f);
@@ -351,6 +367,7 @@ public class Cards {
         refreshers.Add(Controls.build(area, entry));
         if (entry.kind == EntryKind.Range) ranges.Add(entry);
         nav.add(slot, entry, null);
+        hold(area, entry);
     }
 
     private static RectTransform holder(RectTransform parent, string name, float from, float to) {

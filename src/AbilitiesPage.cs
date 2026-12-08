@@ -154,8 +154,8 @@ public class AbilitiesPage {
         item.anchorMin = item.anchorMax = item.pivot = new Vector2(1f, 0f);
         item.anchoredPosition = new Vector2(-right, 4f);
         item.sizeDelta = new Vector2(buttonWidth, buttonHeight);
-        nav.addButton(item, () => setAll(banned), null, null, () => Features.bans.Value, () => bansReason);
-        cards.gate(item, () => Features.bans.Value, UiKit.panelFill);
+        nav.addButton(item, () => setAll(banned), null, null, () => Features.bans.Value && !OnlineSync.following, () => OnlineSync.following ? OnlineSync.hostReason : bansReason);
+        cards.gate(item, () => Features.bans.Value && !OnlineSync.following, UiKit.panelFill);
     }
 
     private static void setAll(bool banned) {
@@ -289,8 +289,9 @@ public class AbilitiesPage {
         }
         caption.color = red ? bannedText : Color.white;
         headerName.color = bans && BannedAbilities.contains(selected ?? "") ? bannedText : UiKit.yellow;
-        if (hintRow.activeSelf != (text == null && bans)) hintRow.SetActive(text == null && bans);
-        if (selectRow.activeSelf != (text == null && !bans)) selectRow.SetActive(text == null && !bans);
+        var banning = bans && !OnlineSync.following;
+        if (hintRow.activeSelf != (text == null && banning)) hintRow.SetActive(text == null && banning);
+        if (selectRow.activeSelf != (text == null && !banning)) selectRow.SetActive(text == null && !banning);
         if (caption.gameObject.activeSelf != (text != null)) caption.gameObject.SetActive(text != null);
         if (text == null || text == shownCaption) return;
         shownCaption = text;

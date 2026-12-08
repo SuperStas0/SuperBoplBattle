@@ -49,6 +49,7 @@ public class SettingsMenu : MonoBehaviour {
     private HelpPopup help;
     private RectTransform mainArea;
     private GameObject reset;
+    private GameObject hostNote;
     private readonly List<Button> tabs = new List<Button>();
     private int page;
     private int lastMoves;
@@ -61,6 +62,7 @@ public class SettingsMenu : MonoBehaviour {
     private static bool comboLocked;
     private int checkedScene = -1;
     private bool inMenuScene;
+    private bool onlineLobby;
     private bool failed;
     private bool mapWasEnabled;
     private bool restoreMap;
@@ -68,6 +70,8 @@ public class SettingsMenu : MonoBehaviour {
     private bool roundPaused;
     private readonly Dictionary<Player, bool> ignored = new Dictionary<Player, bool>();
     private float holdClock;
+
+    public static bool onlineScene;
 
     public static bool blocking {
         get {
@@ -112,11 +116,14 @@ public class SettingsMenu : MonoBehaviour {
         var scene = SceneManager.GetActiveScene();
         if (scene.handle != checkedScene) {
             checkedScene = scene.handle;
-            inMenuScene = scene.name != "ChSelect_online" && FindObjectOfType<GameSessionHandler>(true) == null && (FindObjectOfType<MainMenu>(true) != null || FindObjectOfType<CharacterSelectHandler>(true) != null);
+            var game = FindObjectOfType<GameSessionHandler>(true) != null;
+            onlineLobby = scene.name == "ChSelect_online";
+            onlineScene = onlineLobby || game && GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay;
+            inMenuScene = !onlineLobby && !game && (FindObjectOfType<MainMenu>(true) != null || FindObjectOfType<CharacterSelectHandler>(true) != null);
         }
         inRound = !inMenuScene && Round.local && Round.current != null && !scoreScreen;
         if (!inRound && !open && PendingSettings.waiting) PendingSettings.apply();
-        var show = (inMenuScene && GameSession.inMenus || scoreScreen || inRound) && !PauseMenu.open && !OnlineSync.following && Settings.Get() != null && LocalizedText.localizationTable != null;
+        var show = (inMenuScene && GameSession.inMenus || onlineLobby || scoreScreen || inRound) && !PauseMenu.open && Settings.Get() != null && LocalizedText.localizationTable != null;
         if (show && root == null) build();
         ScoreFreeze.set(show && open && scoreScreen && ScoreInput.loading);
         if (root == null) return;
@@ -184,7 +191,7 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void LateUpdate() {
-        if (failed || root == null || !root.activeSelf || buttonRect == null || !inMenuScene) return;
+        if (failed || root == null || !root.activeSelf || buttonRect == null || !inMenuScene && !onlineLobby) return;
         LabelShift.run(buttonRect);
     }
 
@@ -233,6 +240,7 @@ public class SettingsMenu : MonoBehaviour {
 
     private void OnApplicationQuit() {
         if (!open && PendingSettings.waiting) PendingSettings.apply();
+        OnlineSync.release();
         Persist.flush();
     }
 
@@ -401,8 +409,14 @@ public class SettingsMenu : MonoBehaviour {
         resetRect.sizeDelta = new Vector2(160f, 56f);
         UiKit.fit(resetRect.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
         reset = resetRect.gameObject;
-        nav.addButton(resetRect, resetAction, "Reset match", null, () => page == 1);
-        nav.addButton(resetRect, resetAction, "Reset abilities", null, () => page == 2);
+        nav.addButton(resetRect, resetAction, "Reset match", null, () => page == 1 && !OnlineSync.following);
+        nav.addButton(resetRect, resetAction, "Reset abilities", null, () => page == 2 && !OnlineSync.following);
+        var note = UiKit.label(inner, "Host settings", 24f, UiKit.yellow, TextAlignmentOptions.MidlineRight);
+        note.rectTransform.anchorMin = note.rectTransform.anchorMax = note.rectTransform.pivot = new Vector2(1f, 1f);
+        note.rectTransform.anchoredPosition = new Vector2(-96f, -24f);
+        note.rectTransform.sizeDelta = new Vector2(240f, 56f);
+        UiKit.fit(note, 14f, 24f);
+        hostNote = note.gameObject;
         var helpHolder = UiKit.rect("Help", inner);
         helpHolder.anchorMin = helpHolder.anchorMax = helpHolder.pivot = new Vector2(0.5f, 0f);
         helpHolder.anchoredPosition = new Vector2(-100f, 18f);
@@ -519,7 +533,10 @@ public class SettingsMenu : MonoBehaviour {
         }
         refreshers.Add(Controls.build(area, entry));
         nav.add(row, entry, entry.enabled);
-        if (entry.enabled != null) cards.gate(row, entry.enabled, UiKit.panelFill);
+        var enabled = entry.enabled;
+        if (entry.localOnly) enabled = () => !OnlineSync.online && (entry.enabled == null || entry.enabled());
+        if (enabled != null) cards.gate(row, enabled, UiKit.panelFill);
+        cards.hold(area, entry);
     }
 
     private static RectTransform switchAt(RectTransform parent, float left) {
@@ -586,7 +603,7 @@ public class SettingsMenu : MonoBehaviour {
         mainPage.SetActive(index == 0);
         matchPage.SetActive(index == 1);
         abilities.setActive(index == 2);
-        reset.SetActive(index >= 1);
+        hostLabel();
         for (var i = 0; i < tabs.Count; i++) {
             UiKit.tint(tabs[i], i == index ? UiKit.yellow : UiKit.pillFill);
         }
@@ -594,7 +611,14 @@ public class SettingsMenu : MonoBehaviour {
         refresh();
     }
 
+    private void hostLabel() {
+        var host = OnlineSync.following;
+        if (reset.activeSelf != (page >= 1 && !host)) reset.SetActive(page >= 1 && !host);
+        if (hostNote.activeSelf != (page >= 1 && host)) hostNote.SetActive(page >= 1 && host);
+    }
+
     private void refresh() {
+        hostLabel();
         foreach (var item in refreshers) {
             item();
         }

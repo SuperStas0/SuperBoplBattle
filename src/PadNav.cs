@@ -77,7 +77,7 @@ public class PadNav {
                 part.hover = rect;
                 part.key = entry.helpKey ?? entry.label;
                 part.title = entry.helpTitle ?? entry.label;
-                part.enabled = enabled;
+                part.enabled = guard(entry, enabled);
                 part.reason = reasonOf(entry);
                 if (entry.kind == EntryKind.Choice) part.press = () => entry.set(index);
                 else part.press = () => step(entry, index == 0 ? -1 : 1);
@@ -90,9 +90,15 @@ public class PadNav {
         item.entry = entry;
         item.key = entry.helpKey ?? entry.label;
         item.title = entry.helpTitle ?? entry.label;
-        item.enabled = enabled;
+        item.enabled = guard(entry, enabled);
         item.reason = reasonOf(entry);
         items.Add(item);
+    }
+
+    private static Func<bool> guard(SettingsEntry entry, Func<bool> enabled) {
+        if (entry.synced) return () => !OnlineSync.following && (enabled == null || enabled());
+        if (entry.localOnly) return () => !OnlineSync.online && (enabled == null || enabled());
+        return enabled;
     }
 
     public void addHover(RectTransform rect, string key, string title) {
@@ -104,8 +110,10 @@ public class PadNav {
     }
 
     private static Func<string> reasonOf(SettingsEntry entry) {
-        if (entry.reason == null) return null;
         var text = entry.reason;
+        if (entry.synced) return () => OnlineSync.following ? OnlineSync.hostReason : text;
+        if (entry.localOnly) return () => OnlineSync.online ? OnlineSync.localReason : text;
+        if (text == null) return null;
         return () => text;
     }
 
