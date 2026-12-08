@@ -36,7 +36,9 @@ public static class BaseValues {
     }
 
     private static double rounded(double value) {
-        return Math.Round(value, value >= 100.0 ? 0 : value >= 10.0 ? 1 : 2);
+        if (value <= 0.0) return value;
+        var digits = Math.Max(0, 2 - (int)Math.Floor(Math.Log10(value)));
+        return Math.Round(value, Math.Min(digits, 15));
     }
 
     private static double read(AbilityProperty value) {

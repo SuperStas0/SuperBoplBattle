@@ -469,15 +469,43 @@ public static class MineValues {
     }
 }
 
+[HarmonyPatch(typeof(Teleport), "CastAbility")]
+public static class TeleportMarker {
+    public class Rolled {
+        public double value = 1.0;
+    }
+
+    public static readonly ConditionalWeakTable<TeleportIndicator, Rolled> rolls = new ConditionalWeakTable<TeleportIndicator, Rolled>();
+
+    [HarmonyPostfix]
+    private static void postfix(TeleportIndicator ___teleportIndicator, InstantAbility ___instantAbility) {
+        Rolled rolled;
+        if (___teleportIndicator == null || rolls.TryGetValue(___teleportIndicator, out rolled)) return;
+        rolled = new Rolled();
+        rolled.value = Round.property(AbilityProperty.TeleportArea);
+        rolls.Add(___teleportIndicator, rolled);
+        if (Round.labelled(AbilityProperty.TeleportArea)) ValueLabels.show(___instantAbility.GetPlayerId(), AbilityProperty.TeleportArea, rolled.value);
+        if (rolled.value != 1.0) widen(Traverse.Create(___teleportIndicator).Field("particle").GetValue<ParticleSystem>(), (float)rolled.value);
+    }
+
+    private static void widen(ParticleSystem system, float multiplier) {
+        while (system != null) {
+            var shape = system.shape;
+            shape.radius = shape.radius * multiplier;
+            system = system.transform.childCount > 0 ? system.transform.GetChild(0).GetComponent<ParticleSystem>() : null;
+        }
+    }
+}
+
 [HarmonyPatch(typeof(TeleportIndicator), "DoTeleport")]
 public static class TeleportArea {
     [HarmonyPrefix]
-    private static void prefix(ref Fix ___playerTeleportRadius, ref Fix ___teleportRadius, int ___ownerId, out AbilityProperties.Base __state) {
+    private static void prefix(TeleportIndicator __instance, ref Fix ___playerTeleportRadius, ref Fix ___teleportRadius, out AbilityProperties.Base __state) {
         __state = new AbilityProperties.Base();
         __state.first = ___playerTeleportRadius;
         __state.second = ___teleportRadius;
-        var multiplier = Round.property(AbilityProperty.TeleportArea);
-        if (Round.labelled(AbilityProperty.TeleportArea)) ValueLabels.show(___ownerId, AbilityProperty.TeleportArea, multiplier);
+        TeleportMarker.Rolled rolled;
+        var multiplier = TeleportMarker.rolls.TryGetValue(__instance, out rolled) ? rolled.value : Round.property(AbilityProperty.TeleportArea);
         ___playerTeleportRadius = AbilityProperties.times(___playerTeleportRadius, multiplier);
         ___teleportRadius = AbilityProperties.times(___teleportRadius, multiplier);
     }
