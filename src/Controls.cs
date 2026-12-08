@@ -152,12 +152,18 @@ public static class Controls {
     private const float railBorder = 3f;
     private const float railInner = 6f;
     private const float activeScale = 1.3f;
+    private const float boxHeight = 36f;
+    private const float boxGap = 10f;
+    private const float boxPad = 12f;
+    private const float boxFont = 20f;
+    private const float captionFont = 18f;
+    private const float minimumBox = 64f;
 
-    private static RectTransform lane(RectTransform area, float margin, out RectTransform travel) {
+    private static RectTransform lane(RectTransform area, float left, float right, out RectTransform travel) {
         var lane = UiKit.rect("Lane", area);
         UiKit.stretch(lane, Vector2.zero, Vector2.one);
-        lane.offsetMin = new Vector2(margin, 0f);
-        lane.offsetMax = new Vector2(-margin, 0f);
+        lane.offsetMin = new Vector2(left, 0f);
+        lane.offsetMax = new Vector2(-right, 0f);
         lane.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
         Image railFill;
         var rail = UiKit.frame(lane, "Rail", UiKit.track, railBorder, out railFill, 10, 8);
@@ -216,15 +222,6 @@ public static class Controls {
 
     private static TextMeshProUGUI valueLabel(RectTransform area, SettingsEntry entry) {
         var value = UiKit.label(area.parent, "", 22f, UiKit.yellow, entry.valueAlign);
-        if (entry.inline) {
-            value.rectTransform.anchorMin = Vector2.zero;
-            value.rectTransform.anchorMax = new Vector2(entry.inlineSplit - 0.02f, 1f);
-            value.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            value.rectTransform.anchoredPosition = Vector2.zero;
-            value.rectTransform.sizeDelta = Vector2.zero;
-            UiKit.fit(value, 12f, 22f);
-            return value;
-        }
         value.rectTransform.anchorMin = new Vector2(entry.valueMin, 1f);
         value.rectTransform.anchorMax = new Vector2(1f, 1f);
         value.rectTransform.pivot = new Vector2(0.5f, 1f);
@@ -236,14 +233,11 @@ public static class Controls {
 
     private static void rangeLabels(RectTransform area, SettingsEntry entry, out TextMeshProUGUI left, out TextMeshProUGUI right) {
         var holder = UiKit.rect("Values", area.parent);
-        if (entry.inline) UiKit.stretch(holder, Vector2.zero, new Vector2(entry.inlineSplit - 0.02f, 1f));
-        else {
-            holder.anchorMin = new Vector2(entry.valueMin, 1f);
-            holder.anchorMax = new Vector2(1f, 1f);
-            holder.pivot = new Vector2(0.5f, 1f);
-            holder.anchoredPosition = Vector2.zero;
-            holder.sizeDelta = new Vector2(0f, 32f);
-        }
+        holder.anchorMin = new Vector2(entry.valueMin, 1f);
+        holder.anchorMax = new Vector2(1f, 1f);
+        holder.pivot = new Vector2(0.5f, 1f);
+        holder.anchoredPosition = Vector2.zero;
+        holder.sizeDelta = new Vector2(0f, 32f);
         left = UiKit.label(holder, "", 22f, UiKit.yellow, TextAlignmentOptions.MidlineRight);
         UiKit.stretch(left.rectTransform, Vector2.zero, new Vector2(0.5f, 1f));
         left.rectTransform.offsetMax = new Vector2(-14f, 0f);
@@ -258,11 +252,44 @@ public static class Controls {
         UiKit.fit(right, 12f, 22f);
     }
 
+    private static TextMeshProUGUI box(RectTransform area, SettingsEntry entry, float side) {
+        var value = UiKit.label(area, "", boxFont, Color.white, TextAlignmentOptions.Center);
+        var width = minimumBox;
+        if (entry.names != null) {
+            foreach (var name in entry.names) {
+                width = Mathf.Max(width, value.GetPreferredValues(name).x + 2f * boxPad);
+            }
+        }
+        var rect = value.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(side, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(width, boxHeight);
+        value.margin = new Vector4(boxPad * 0.5f, 0f, boxPad * 0.5f, 0f);
+        UiKit.fit(value, 12f, boxFont);
+        return value;
+    }
+
+    private static float caption(RectTransform area, SettingsEntry entry) {
+        var text = entry.prefix.Trim().TrimEnd(':');
+        if (text.Length == 0) return 0f;
+        var label = UiKit.label(area, text, captionFont, Color.white, TextAlignmentOptions.Center);
+        var width = label.GetPreferredValues(text).x + 2f * boxPad;
+        var back = UiKit.rect("Caption box", area);
+        back.SetSiblingIndex(label.rectTransform.GetSiblingIndex());
+        foreach (var rect in new RectTransform[] { back, label.rectTransform }) {
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(width, boxHeight);
+        }
+        UiKit.fill(back, ValueBox.idle, 8);
+        return width + boxGap;
+    }
+
     private static void editable(TextMeshProUGUI label, SettingsEntry entry, Func<bool> high) {
         label.raycastTarget = true;
         var click = label.gameObject.AddComponent<ValueClick>();
         click.label = label;
-        click.box = ValueBox.attach(label);
+        click.box = ValueBox.attach(label, entry.inline);
         click.reset = () => entry.restore(high != null && high());
         click.press = () => {
             var useHigh = high != null && high();
@@ -279,16 +306,26 @@ public static class Controls {
 
     private static Action track(RectTransform area, SettingsEntry entry) {
         var count = entry.max + 1;
-        var previous = UiKit.repeatButton(area, "Previous", "<", 28f, () => entry.set(Mathf.Clamp(entry.get() - 1, 0, entry.max)));
-        previous.anchorMin = previous.anchorMax = previous.pivot = new Vector2(0f, 0.5f);
-        previous.anchoredPosition = Vector2.zero;
-        previous.sizeDelta = new Vector2(entry.arrow, entry.arrow);
-        var next = UiKit.repeatButton(area, "Next", ">", 28f, () => entry.set(Mathf.Clamp(entry.get() + 1, 0, entry.max)));
-        next.anchorMin = next.anchorMax = next.pivot = new Vector2(1f, 0.5f);
-        next.anchoredPosition = Vector2.zero;
-        next.sizeDelta = new Vector2(entry.arrow, entry.arrow);
+        TextMeshProUGUI value = null;
+        var left = entry.arrow + 8f;
+        var right = left;
+        if (entry.inline) {
+            value = box(area, entry, 1f);
+            left = caption(area, entry);
+            right = value.rectTransform.sizeDelta.x + boxGap;
+        }
+        else {
+            var previous = UiKit.repeatButton(area, "Previous", "<", 28f, () => entry.set(Mathf.Clamp(entry.get() - 1, 0, entry.max)));
+            previous.anchorMin = previous.anchorMax = previous.pivot = new Vector2(0f, 0.5f);
+            previous.anchoredPosition = Vector2.zero;
+            previous.sizeDelta = new Vector2(entry.arrow, entry.arrow);
+            var next = UiKit.repeatButton(area, "Next", ">", 28f, () => entry.set(Mathf.Clamp(entry.get() + 1, 0, entry.max)));
+            next.anchorMin = next.anchorMax = next.pivot = new Vector2(1f, 0.5f);
+            next.anchoredPosition = Vector2.zero;
+            next.sizeDelta = new Vector2(entry.arrow, entry.arrow);
+        }
         RectTransform travel;
-        var lane = Controls.lane(area, entry.arrow + 8f, out travel);
+        var lane = Controls.lane(area, left, right, out travel);
         var input = lane.gameObject.AddComponent<TrackInput>();
         input.count = count;
         input.inset = travelInset;
@@ -300,7 +337,7 @@ public static class Controls {
         ticks(travel, marks, count);
         Image knobFill;
         var knob = Controls.knob(travel, out knobFill);
-        var value = valueLabel(area, entry);
+        if (value == null) value = valueLabel(area, entry);
         editable(value, entry, null);
         var shown = double.NaN;
         return () => {
@@ -315,14 +352,24 @@ public static class Controls {
             fill.offsetMax = new Vector2(0f, railInner);
             place(knob, fraction);
             knobFill.color = marked(marks, at) ? UiKit.yellow : Color.white;
-            value.text = entry.prefix + entry.format(number);
+            value.text = (entry.inline ? "" : entry.prefix) + entry.format(number);
         };
     }
 
     private static Action range(RectTransform area, SettingsEntry entry) {
         var count = entry.max + 1;
+        TextMeshProUGUI left = null;
+        TextMeshProUGUI right = null;
+        var leftMargin = 0f;
+        var rightMargin = 0f;
+        if (entry.inline) {
+            left = box(area, entry, 0f);
+            right = box(area, entry, 1f);
+            leftMargin = left.rectTransform.sizeDelta.x + boxGap;
+            rightMargin = right.rectTransform.sizeDelta.x + boxGap;
+        }
         RectTransform travel;
-        var lane = Controls.lane(area, 0f, out travel);
+        var lane = Controls.lane(area, leftMargin, rightMargin, out travel);
         var input = lane.gameObject.AddComponent<RangeInput>();
         input.count = count;
         input.inset = travelInset;
@@ -338,9 +385,7 @@ public static class Controls {
         Image highFill;
         var low = Controls.knob(travel, out lowFill);
         var high = Controls.knob(travel, out highFill);
-        TextMeshProUGUI left;
-        TextMeshProUGUI right;
-        rangeLabels(area, entry, out left, out right);
+        if (left == null) rangeLabels(area, entry, out left, out right);
         editable(left, entry, null);
         editable(right, entry, () => true);
         var shownFirst = double.NaN;

@@ -48,7 +48,6 @@ public class SettingsEntry {
     public TextAlignmentOptions valueAlign = TextAlignmentOptions.MidlineRight;
     public string prefix = "";
     public bool inline;
-    public float inlineSplit = 0.4f;
     public float arrow = 44f;
     public bool focused;
     public bool highActive;

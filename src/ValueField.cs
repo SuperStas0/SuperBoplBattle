@@ -78,14 +78,15 @@ public class ValueBox : MonoBehaviour {
     private const float padding = 10f;
     private const float minimumWidth = 40f;
     private const float boxHeight = 34f;
-    public static readonly Color idle = new Color(0.04f, 0.28f, 0.5f, 1f);
-    public static readonly Color lit = new Color(0.09f, 0.4f, 0.7f, 1f);
+    public static readonly Color idle = new Color(0.03f, 0.22f, 0.42f, 1f);
+    public static readonly Color lit = new Color(0.08f, 0.36f, 0.64f, 1f);
 
     public TextMeshProUGUI label;
     public RectTransform box;
     public Image image;
+    public bool whole;
 
-    public static Image attach(TextMeshProUGUI label) {
+    public static Image attach(TextMeshProUGUI label, bool whole) {
         var box = UiKit.rect("Value box", label.rectTransform.parent);
         box.SetSiblingIndex(label.rectTransform.GetSiblingIndex());
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
@@ -94,6 +95,7 @@ public class ValueBox : MonoBehaviour {
         item.label = label;
         item.box = box;
         item.image = image;
+        item.whole = whole;
         return image;
     }
 
@@ -101,9 +103,14 @@ public class ValueBox : MonoBehaviour {
         var visible = label.enabled && label.text.Length > 0;
         if (image.enabled != visible) image.enabled = visible;
         if (!visible) return;
+        var target = label.rectTransform;
+        if (whole) {
+            box.localPosition = target.localPosition + (Vector3)target.rect.center;
+            box.sizeDelta = target.rect.size;
+            return;
+        }
         var bounds = label.textBounds;
         if (bounds.size.x <= 0f) return;
-        var target = label.rectTransform;
         box.localPosition = target.localPosition + new Vector3(bounds.center.x, bounds.center.y, 0f);
         box.sizeDelta = new Vector2(Mathf.Max(minimumWidth, bounds.size.x + 2f * padding), Mathf.Min(boxHeight, target.rect.height));
     }

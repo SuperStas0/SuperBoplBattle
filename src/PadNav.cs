@@ -33,6 +33,7 @@ public class PadNav {
     public int moves;
 
     private readonly List<Focus> items = new List<Focus>();
+    private readonly List<Focus> hovers = new List<Focus>();
     private readonly Repeater moveRepeat = new Repeater(0.4f, 0.14f);
     private readonly Repeater adjustRepeat = new Repeater(0.4f, 0.07f);
     private readonly Vector3[] corners = new Vector3[4];
@@ -56,6 +57,9 @@ public class PadNav {
         }
         foreach (var item in items) {
             if (item.reason != null && visible(item) && under(item, point)) return item;
+        }
+        foreach (var item in hovers) {
+            if (visible(item) && under(item, point)) return item;
         }
         return null;
     }
@@ -89,6 +93,14 @@ public class PadNav {
         item.enabled = enabled;
         item.reason = reasonOf(entry);
         items.Add(item);
+    }
+
+    public void addHover(RectTransform rect, string key, string title) {
+        var item = new Focus();
+        item.rect = rect;
+        item.key = key;
+        item.title = title;
+        hovers.Add(item);
     }
 
     private static Func<string> reasonOf(SettingsEntry entry) {

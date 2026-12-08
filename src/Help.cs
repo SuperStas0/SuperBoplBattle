@@ -286,14 +286,19 @@ public class HelpPopup {
             new Vector2(middle.x, low.y - gap - half.y),
             new Vector2(middle.x, high.y + gap + half.y)
         };
+        var best = clamp(spots[0], bounds, half);
+        var closest = float.MaxValue;
         foreach (var spot in spots) {
             var clamped = clamp(spot, bounds, half);
-            if (clamped.x - half.x >= high.x || clamped.x + half.x <= low.x || clamped.y - half.y >= high.y || clamped.y + half.y <= low.y) {
-                box.anchoredPosition = clamped;
-                return;
-            }
+            if (clamped.x - half.x < high.x && clamped.x + half.x > low.x && clamped.y - half.y < high.y && clamped.y + half.y > low.y) continue;
+            var dx = Mathf.Max(0f, Mathf.Max(clamped.x - half.x - anchorHigh.x, anchorLow.x - clamped.x - half.x));
+            var dy = Mathf.Max(0f, Mathf.Max(clamped.y - half.y - anchorHigh.y, anchorLow.y - clamped.y - half.y));
+            var distance = dx * dx + dy * dy;
+            if (distance >= closest) continue;
+            closest = distance;
+            best = clamped;
         }
-        box.anchoredPosition = clamp(spots[0], bounds, half);
+        box.anchoredPosition = best;
     }
 
     private void extent(RectTransform item, out Vector2 low, out Vector2 high) {

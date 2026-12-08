@@ -22,7 +22,6 @@ public class Cards {
     private const float pillWidth = 150f;
     private const float pillHeight = 38f;
     private const float switchWidth = 96f;
-    private const float labelShare = 0.3f;
     private const float entryGap = 16f;
     private const float bandRow = 52f;
     private static readonly Color light = new Color(0.56f, 0.76f, 0.95f, 1f);
@@ -87,7 +86,8 @@ public class Cards {
             });
         }
         item.random.helpKey = item.randomKey;
-        item.random.helpTitle = item.helpTitle;
+        item.random.helpTitle = "Randomize";
+        nav.addHover(head, item.helpKey, item.helpTitle);
         dice(row, item.random);
         var controls = UiKit.rect("Controls", row);
         controls.anchorMin = new Vector2(titleShare, 0.5f);
@@ -96,7 +96,7 @@ public class Cards {
         controls.offsetMin = new Vector2(0f, -rowHeight * 0.5f);
         controls.offsetMax = new Vector2(-diceSize - entryGap, rowHeight * 0.5f);
         var fixedHolder = holder(controls, "Fixed", 0f, 1f);
-        place(fixedHolder, 1f, item.fixedEntries, item.helpKey, item.helpTitle);
+        place(fixedHolder, item.fixedEntries, item.helpKey, item.helpTitle);
         var randomHolder = holder(controls, "Randomized", 0f, 1f);
         RectTransform subHolder = null;
         if (item.sub != null) {
@@ -107,7 +107,7 @@ public class Cards {
             subHolder.sizeDelta = new Vector2(pillWidth, pillHeight);
             pill(subHolder, item.sub);
         }
-        place(randomHolder, item.sub != null ? 0.75f : 1f, item.randomEntries, item.randomKey, item.helpTitle);
+        place(randomHolder, item.randomEntries, item.randomKey, item.helpTitle);
         var shown = -1;
         refreshers.Add(() => {
             var value = on() ? 1 : 0;
@@ -220,7 +220,7 @@ public class Cards {
         UiKit.fit(label, 12f, 22f);
     }
 
-    private void place(RectTransform parent, float share, SettingsEntry[] entries, string key, string title) {
+    private void place(RectTransform parent, SettingsEntry[] entries, string key, string title) {
         var count = entries.Length;
         for (var i = 0; i < count; i++) {
             var entry = entries[i];
@@ -229,14 +229,9 @@ public class Cards {
             slot.offsetMax = new Vector2(i == count - 1 ? 0f : -entryGap * 0.5f, 0f);
             entry.helpKey = key;
             entry.helpTitle = title;
-            entry.inlineSplit = Mathf.Clamp(labelShare * count / share, 0.2f, 0.7f);
-            if (entry.kind == EntryKind.Track || entry.kind == EntryKind.Range) {
-                entry.inline = true;
-                entry.arrow = 38f;
-                entry.valueAlign = TextAlignmentOptions.MidlineLeft;
-            }
+            entry.inline = entry.kind == EntryKind.Track || entry.kind == EntryKind.Range;
             var area = UiKit.rect("Control", slot);
-            UiKit.stretch(area, new Vector2(entry.inline ? entry.inlineSplit : 0f, 0f), Vector2.one);
+            UiKit.stretch(area, Vector2.zero, Vector2.one);
             refreshers.Add(Controls.build(area, entry));
             if (entry.kind == EntryKind.Range) ranges.Add(entry);
             nav.add(slot, entry, null);
