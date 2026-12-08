@@ -35,6 +35,7 @@ public static class Persist {
     }
 
     public static void saveConfig() {
+        if (OnlineSync.following) return;
         configDirty = false;
         if (Plugin.config != null) Plugin.config.Save();
     }

@@ -435,7 +435,7 @@ public static class RollValues {
 public static class InvisibleRecharge {
     public static bool on {
         get {
-            return Round.local && AbilitySettings.invisibleRecharge.Value;
+            return Round.modded && AbilitySettings.invisibleRecharge.Value;
         }
     }
 

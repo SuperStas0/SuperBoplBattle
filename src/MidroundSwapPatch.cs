@@ -6,7 +6,7 @@ namespace SuperBoplBattle;
 public static class MidroundSwap {
     public static bool blocked {
         get {
-            return Features.preventSwap.Value && !GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay;
+            return Features.preventSwap.Value && Round.modded && !GameLobby.isPlayingAReplay;
         }
     }
 

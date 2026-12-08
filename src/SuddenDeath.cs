@@ -38,7 +38,7 @@ public static class SuddenDeath {
     }
 
     public static void init(ConfigFile config) {
-        time = config.Bind("Match", "SuddenDeathSeconds", normal, "Seconds before sudden death in local games. -1 turns it off, -2 keeps the game default.");
+        time = config.Bind("Match", "SuddenDeathSeconds", normal, "Seconds before sudden death. -1 turns it off, -2 keeps the game default.");
         detected = config.Bind("Match", "DetectedDefaultSeconds", 120, "Default sudden death time of the game, detected when a level loads. Used for the settings slider.");
     }
 
@@ -66,8 +66,8 @@ public static class SuddenDeathPatch {
         var game = (int)(long)__instance.TimeBeforeSuddenDeath;
         if (game > 0 && game != SuddenDeath.normalSeconds) SuddenDeath.normalSeconds = game;
         Round.roll(__instance);
-        if (GameLobby.isOnlineGame) return;
-        if (Round.local && Rando.suddenOn.Value) {
+        if (!Round.modded) return;
+        if (Rando.suddenOn.Value) {
             __instance.TimeBeforeSuddenDeath = SuddenDeath.seconds(Round.roll(Rando.suddenMin.Value, Rando.suddenMax.Value));
             return;
         }

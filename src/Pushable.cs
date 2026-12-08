@@ -24,7 +24,7 @@ public static class Pushable {
     }
 
     public static void push(Vec2 center, Fix reach, Fix strength, Fix scale, bool everyFrame) {
-        if (!Round.local) return;
+        if (!Round.modded) return;
         tracked.RemoveAll(item => item == null);
         var power = (everyFrame ? Fix.One : (Fix)7L) * (scale + Fix.One) / (Fix)2L * strength * (Fix)playerInverseMass;
         foreach (var item in tracked) {
@@ -51,7 +51,7 @@ public static class Pushable {
     }
 
     public static bool waved(ref Vec2 velocity, Vec2 force) {
-        if (!waving || !Round.local || !AbilitySettings.pushable("Black hole")) return true;
+        if (!waving || !Round.modded || !AbilitySettings.pushable("Black hole")) return true;
         velocity = velocity + force * (Fix)holeBoost;
         return false;
     }

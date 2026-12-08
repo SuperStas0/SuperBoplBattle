@@ -136,8 +136,8 @@ public static class AbilitySettings {
         setting.higherBetter = higherBetter;
         setting.cooldown = cooldown;
         setting.cast = cast;
-        setting.tenths = bind(config, key + "Tenths", 10.0, new AtLeast<double>(0.0), "Local games: " + text + " multiplier in tenths. 10 is 1x.");
-        setting.random = bind(config, key + "Random", false, null, "Local games: rolls the " + text + " multiplier every round.");
+        setting.tenths = bind(config, key + "Tenths", 10.0, new AtLeast<double>(0.0), "Multiplier of the " + text + " in tenths. 10 is 1x.");
+        setting.random = bind(config, key + "Random", false, null, "Rolls the " + text + " multiplier every round.");
         setting.min = bind(config, key + "MinTenths", low, new AtLeast<double>(0.0), "Lowest rolled " + text + " multiplier in tenths.");
         setting.max = bind(config, key + "MaxTenths", high, new AtLeast<double>(0.0), "Highest rolled " + text + " multiplier in tenths.");
         settings.Add(setting);
@@ -175,12 +175,12 @@ public static class AbilitySettings {
     }
 
     public static void init(ConfigFile config) {
-        holeUses = bind(config, "BlackHoleUseCount", 1, new AtLeast<int>(0), "Local games: black hole casts per round. 0 is unlimited.");
-        holeUsesRandom = bind(config, "BlackHoleUseCountRandom", false, null, "Local games: rolls the black hole uses every round, the same for all players.");
+        holeUses = bind(config, "BlackHoleUseCount", 1, new AtLeast<int>(0), "Black hole casts per round. 0 is unlimited.");
+        holeUsesRandom = bind(config, "BlackHoleUseCountRandom", false, null, "Rolls the black hole uses every round, the same for all players.");
         holeUsesMin = bind(config, "BlackHoleUseCountMin", 1, new AtLeast<int>(0), "Lowest rolled black hole uses. 0 is unlimited.");
         holeUsesMax = bind(config, "BlackHoleUseCountMax", 0, new AtLeast<int>(0), "Highest rolled black hole uses. 0 is unlimited.");
-        holeScale = bind(config, "BlackHoleScale", 0, null, "Local games: initial black hole size in growth ray steps. 0 is the smallest black hole, -1 the smallest white hole.");
-        holeScaleRandom = bind(config, "BlackHoleScaleRandom", false, null, "Local games: rolls the initial black hole size.");
+        holeScale = bind(config, "BlackHoleScale", 0, null, "Initial black hole size in growth ray steps. 0 is the smallest black hole, -1 the smallest white hole.");
+        holeScaleRandom = bind(config, "BlackHoleScaleRandom", false, null, "Rolls the initial black hole size.");
         holeScaleMin = bind(config, "BlackHoleScaleMin", -5, null, "Lowest rolled initial black hole size.");
         holeScaleMax = bind(config, "BlackHoleScaleMax", 5, null, "Highest rolled initial black hole size.");
         holeScaleUnique = bind(config, "BlackHoleScaleUnique", false, null, "Off rolls one size per round for all black holes. On rolls for every black hole.");
@@ -207,9 +207,9 @@ public static class AbilitySettings {
         define(config, AbilityProperty.HookLength, "Grappling hook", "Length", "GrapplingHookLength", true, "grappling hook length");
         define(config, AbilityProperty.MagnetHold, "Magnet gun", "Hold duration", "MagnetGunHoldDuration", true, "magnet gun hold duration");
         define(config, AbilityProperty.SpikeSize, "Spike", "Size", "SpikeSize", true, "spike size");
-        invisibleRecharge = toggle(config, "Invisibility", "Recharge while invisible", "InvisibilityRechargeWhileInvisible", "Local games: the invisibility cooldown recharges while the player is invisible.");
+        invisibleRecharge = toggle(config, "Invisibility", "Recharge while invisible", "InvisibilityRechargeWhileInvisible", "The invisibility cooldown recharges while the player is invisible.");
         foreach (var name in pushables) {
-            info(name).pushable = bind(config, id(name) + "Pushable", false, null, "Local games: gust and meteor shockwaves push the " + name.ToLowerInvariant() + " back.");
+            info(name).pushable = bind(config, id(name) + "Pushable", false, null, "Gust and meteor shockwaves push the " + name.ToLowerInvariant() + " back.");
         }
         foreach (var name in vanilla) {
             property(config, name, "Cast time", id(name) + "CastTime", false, false, true, 5.0, 15.0, name.ToLowerInvariant() + " cast time");

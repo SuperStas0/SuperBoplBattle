@@ -27,7 +27,7 @@ public static class KeyboardAim {
 
     public static void apply(InputUpdater updater, bool ability0, bool ability1, bool ability2, bool up, bool left, bool down, bool right, ref byte angle) {
         var player = linkedPlayer(updater);
-        if (!Features.keyboardAim.Value || !Round.local || player == null || !player.UsesKeyboardAndMouse) return;
+        if (!Features.keyboardAim.Value || player == null || !player.UsesKeyboardAndMouse) return;
         var state = states.GetOrCreateValue(updater);
         var mouse = mousePos(updater);
         var moved = (mouse - state.mouse).sqrMagnitude > mouseMoved;

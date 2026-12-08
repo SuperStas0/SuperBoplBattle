@@ -8,8 +8,9 @@ public static class Round {
     public const int unlimited = 0;
     public const int highestUses = 5;
 
-    private static readonly System.Random random = new System.Random();
+    private static System.Random random = new System.Random();
     private static GameSessionHandler owner;
+    private static bool synced;
     private static bool ended;
     private static bool cooldownOn;
     private static bool amountOn;
@@ -47,6 +48,12 @@ public static class Round {
         }
     }
 
+    public static bool modded {
+        get {
+            return GameLobby.isPlayingAReplay || !GameLobby.isOnlineGame || synced;
+        }
+    }
+
     private static bool live {
         get {
             return owner != null;
@@ -55,7 +62,7 @@ public static class Round {
 
     public static bool exposeTime {
         get {
-            return !(live && local && Rando.suddenOn.Value) || Rando.suddenExpose.Value;
+            return !(live && modded && Rando.suddenOn.Value) || Rando.suddenExpose.Value;
         }
     }
 
@@ -88,7 +95,7 @@ public static class Round {
     }
 
     public static double property(PropertySetting setting) {
-        if (!live || !local) return 1.0;
+        if (!live || !modded) return 1.0;
         if (!setting.rolledOn) return setting.tenths.Value / 10.0;
         return propertiesUnique && !setting.perRound ? multiplier(setting.min.Value, setting.max.Value) : setting.rolled;
     }
@@ -98,13 +105,13 @@ public static class Round {
     }
 
     public static double ownCooldown(AbilityMonoBehaviour ability) {
-        if (!live || !local) return 1.0;
+        if (!live || !modded) return 1.0;
         var info = AbilitySettings.find(AbilitySettings.nameOf(ability));
         return info == null || info.cooldown == null ? 1.0 : property(info.cooldown);
     }
 
     public static double ownCast(AbilityMonoBehaviour ability) {
-        if (!live || !local || ability == null) return 1.0;
+        if (!live || !modded || ability == null) return 1.0;
         var info = AbilitySettings.find(AbilitySettings.nameOf(ability));
         return info == null || info.cast == null ? 1.0 : property(info.cast);
     }
@@ -122,7 +129,9 @@ public static class Round {
         owner = handler;
         rollCount++;
         ended = false;
-        var enabled = local;
+        synced = OnlineSync.active;
+        var enabled = modded;
+        if (enabled && (GameLobby.isOnlineGame || GameLobby.isPlayingAReplay)) random = new System.Random(Updater.RandomInt(0, int.MaxValue));
         cooldownOn = enabled && Rando.cooldownOn.Value;
         amountOn = enabled && Rando.amountOn.Value;
         usesOn = enabled && AbilitySettings.holeUsesRandom.Value;
@@ -161,6 +170,11 @@ public static class Round {
         playerScaleUnique = Rando.playerScaleUnique.Value;
         playerScales.Clear();
         if (playerScaleOn) playerScaleShared = roll(Rando.playerScaleMin.Value, Rando.playerScaleMax.Value);
+        if (playerScaleOn && playerScaleUnique && PlayerHandler.Get() != null) {
+            foreach (var player in PlayerHandler.Get().PlayerList()) {
+                playerScale(player.Id);
+            }
+        }
         if (hideOn) {
             var shared = chance(Rando.hideChance.Value);
             for (var i = 0; i < hidden.Length; i++) {
@@ -186,7 +200,7 @@ public static class Round {
     }
 
     public static double playerScale(int id) {
-        if (!live || !playerScaleOn) return local ? Features.playerScale.Value : 0.0;
+        if (!live || !playerScaleOn) return modded ? Features.playerScale.Value : 0.0;
         if (!playerScaleUnique) return playerScaleShared;
         double value;
         if (!playerScales.TryGetValue(id, out value)) {
@@ -210,7 +224,7 @@ public static class Round {
     public static double jumpMultiplier {
         get {
             if (live && jumpOn) return jump;
-            return local ? Features.jumpTenths.Value / 10.0 : 1.0;
+            return modded ? Features.jumpTenths.Value / 10.0 : 1.0;
         }
     }
 
@@ -221,28 +235,28 @@ public static class Round {
     public static int jumpCount {
         get {
             if (live && jumpsOn) return jumps;
-            return local ? steps(Features.jumps.Value) : 1;
+            return modded ? steps(Features.jumps.Value) : 1;
         }
     }
 
     public static double castMultiplier {
         get {
             if (live && castOn) return cast;
-            return local ? Features.castTenths.Value / 10.0 : 1.0;
+            return modded ? Features.castTenths.Value / 10.0 : 1.0;
         }
     }
 
     public static double projectileScale {
         get {
             if (live && projScaleOn) return projScale;
-            return local ? Features.projScaleTenths.Value / 10.0 : 1.0;
+            return modded ? Features.projScaleTenths.Value / 10.0 : 1.0;
         }
     }
 
     public static double projectileSpeed {
         get {
             if (live && projSpeedOn) return projSpeed;
-            return local ? Features.projSpeedTenths.Value / 10.0 : 1.0;
+            return modded ? Features.projSpeedTenths.Value / 10.0 : 1.0;
         }
     }
 

@@ -15,7 +15,7 @@ public static class FairDraw {
 
     private static bool active {
         get {
-            return Features.fairDraw.Value && Round.local && PlayerHandler.Get().NumberOfPlayers() > 1;
+            return Features.fairDraw.Value && Round.modded && PlayerHandler.Get().NumberOfPlayers() > 1;
         }
     }
 

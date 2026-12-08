@@ -19,6 +19,8 @@ QoL mod with extended settings and randomizer
 # Usage
 Open the menu with `Settings` in the main menu, the button in the top right corner, `Tab` or `LT` + `RT`. During a round, `Tab` or `LT` + `RT` pause it and open the menu. Changes apply from the next round.
 
+Online: match settings, ability properties and bans come from the lobby host and apply only when every player in the lobby has the same SuperBoplBattle version. Other players cannot open the menu while in the host's lobby.
+
 Ability bans: banned abilities never appear in random rolls and ability bubbles, modded abilities included.
 
 Match settings, each fixed or randomized every round in a set range with the dice button:

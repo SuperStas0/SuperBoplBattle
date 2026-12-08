@@ -27,7 +27,7 @@ public static class Cooldown {
     }
 
     public static Fix scale(AbilityMonoBehaviour ability, Fix value) {
-        if (GameLobby.isOnlineGame || GameLobby.isPlayingAReplay) return value;
+        if (!Round.modded) return value;
         if (value <= Fix.Zero || value >= (Fix)1000L) return value;
         Slot slot;
         var multiplier = Round.cooldownMultiplier(slots.TryGetValue(ability, out slot) ? slot.index : 0);

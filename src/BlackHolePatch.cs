@@ -16,7 +16,7 @@ public static class BlackHoles {
     public static class Uses {
         [HarmonyPostfix]
         private static void postfix(Ability ___ability) {
-            if (!Round.local) return;
+            if (!Round.modded) return;
             var uses = Round.holeUses;
             if (uses == Round.unlimited) {
                 ___ability.isCastable = true;
@@ -55,7 +55,7 @@ public static class BlackHoles {
     public static class Scale {
         [HarmonyPostfix]
         private static void postfix(BlackHole __instance, ref Fix ___mass) {
-            if (!Round.local) return;
+            if (!Round.modded) return;
             var steps = Round.holeScale;
             if (steps == 0) return;
             if (!found && attempts < 3) look();

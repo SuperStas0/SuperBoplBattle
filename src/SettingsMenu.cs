@@ -97,6 +97,7 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void Update() {
+        OnlineSync.tick();
         Persist.tick(open && pointerHeld());
         if (ignored.Count > 0 && !open) {
             holdClock += Time.unscaledDeltaTime;
@@ -115,7 +116,7 @@ public class SettingsMenu : MonoBehaviour {
         }
         inRound = !inMenuScene && Round.local && Round.current != null && !scoreScreen;
         if (!inRound && !open && PendingSettings.waiting) PendingSettings.apply();
-        var show = (inMenuScene && GameSession.inMenus || scoreScreen || inRound) && !PauseMenu.open && Settings.Get() != null && LocalizedText.localizationTable != null;
+        var show = (inMenuScene && GameSession.inMenus || scoreScreen || inRound) && !PauseMenu.open && !OnlineSync.following && Settings.Get() != null && LocalizedText.localizationTable != null;
         if (show && root == null) build();
         ScoreFreeze.set(show && open && scoreScreen && ScoreInput.loading);
         if (root == null) return;

@@ -7,6 +7,6 @@ namespace SuperBoplBattle;
 public static class NaturalSpawns {
     [HarmonyPrefix]
     private static bool prefix() {
-        return !Round.local || Features.naturalSpawns.Value;
+        return !Round.modded || Features.naturalSpawns.Value;
     }
 }

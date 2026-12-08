@@ -38,7 +38,7 @@ public static class PlayerScale {
 
     [HarmonyPostfix]
     private static void postfix() {
-        if (!Round.local) return;
+        if (!Round.modded) return;
         foreach (var player in PlayerHandler.Get().PlayerList()) {
             var tenths = Round.playerScale(player.Id);
             if (tenths == 0.0) continue;

@@ -48,8 +48,8 @@ public static class OffensiveStart {
         offensive.Clear();
         cursor = 0;
         extraIndex = -1;
-        guarantee = Round.local && Features.guaranteeOffense.Value;
-        mirror = Round.local && Features.randomMirror.Value;
+        guarantee = Round.modded && Features.guaranteeOffense.Value;
+        mirror = Round.modded && Features.randomMirror.Value;
         active = guarantee || mirror;
         Mirror.reset(mirror);
         if (!active) return;
