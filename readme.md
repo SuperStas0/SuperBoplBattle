@@ -17,19 +17,30 @@ QoL mod with extended settings and randomizer
 4. Start the game.
 
 # Usage
-Open the settings with the button in the top right corner, `Settings` in the main menu, `Tab` or `LT` + `RT`.
+Open the menu with `Settings` in the main menu, the button in the top right corner, `Tab` or `LT` + `RT`. During a round, `Tab` or `LT` + `RT` pause it and open the menu. Changes apply from the next round.
 
-During a round, `Tab` or `LT` + `RT` pause it and open the settings. Changes apply from the next round.
+Ability bans: banned abilities never appear in random rolls and ability bubbles, modded abilities included.
 
-`Q` / `E`, `1` to `3` or `LB` / `RB` switch pages.
+Match settings, each fixed or randomized every round in a set range with the dice button:
+- Abilities amount
+- Sudden death
+- Hide abilities
+- Randomize abilities after use
+- Cooldown multiplier
+- Cast time multiplier
+- Jump height
+- Jumps amount
+- Player scale
+- Projectile scale
+- Projectile speed
+- Natural ability spawning, guaranteed offensive weapon and random mirroring switches
 
-Click a slider value to type an exact number. For black hole uses, `0`, `inf` or `infinity` is unlimited. Right click a slider or its value to reset it to the default.
+Ability properties, each fixed or randomized: cooldown for every ability, cast time for abilities with a wind-up, values such as dash length or beam duration, and a Pushable switch for black hole, teleport and revival. Modded abilities only have bans.
 
 Quality of life features:
 - Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Mayhem, Secrets and Chaos)
 - Enhanced pause menu, every player confirms leaving
 - Sudden death timer
-- Ability bans for random rolls and ability bubbles, modded abilities included
 - Random ability in every slot of newly joined characters
 - Player memory: color, team and loadout per input device
 - 8-directional keyboard aiming
@@ -39,13 +50,13 @@ Quality of life features:
 - Timer bars below players for rock, time stop wind-up, time stop and beam durations, and below grenades for their fuse
 - Working ability slots with 1 and 2 abilities
 
-| Page | Contents |
+| Key | Action |
 | --- | --- |
-| General | Vanilla game settings and mod features |
-| Match | Match settings, each fixed or randomized every round in a set range with the dice button |
-| Abilities | Ability bans and per-ability properties (cooldown for every ability, cast time for abilities with a wind-up, plus values such as dash length or beam duration), fixed or randomized, and a Pushable switch for black hole, teleport and revival. Modded abilities only have bans |
-
-On the Abilities page, click or `A` selects an ability, right click or `X` bans it.
+| `Q` / `E`, `1` to `3`, `LB` / `RB` | Switch pages |
+| Click a slider value | Type an exact number. For black hole uses, `0`, `inf` or `infinity` is unlimited |
+| Right click a slider or its value | Reset it to the default |
+| Click or `A` on an ability | Select it on the Abilities page |
+| Right click or `X` on an ability | Ban it on the Abilities page |
 
 # Building
 Requirements:

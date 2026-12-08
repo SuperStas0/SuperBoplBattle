@@ -118,7 +118,7 @@ if "!fr!"=="1" (
     if exist "!stage!" rmdir /s /q "!stage!"
     mkdir "!stage!"
     copy /y "!outdir!\!dllname!" "!stage!\!dllname!" >nul
-    powershell -NoProfile -Command "$text = [IO.File]::ReadAllText('!root!readme.md'); $text = $text.Replace('(LICENSE.md)', '(https://github.com/SuperStas0/SuperBoplBattle/blob/main/LICENSE.md)'); $quote = [char]34; $text = $text.Replace('src=' + $quote + 'showcase', 'src=' + $quote + 'https://raw.githubusercontent.com/SuperStas0/SuperBoplBattle/main/showcase');$text = [Text.RegularExpressions.Regex]::Replace($text, '(?s)\n# Building\r?\n.*?(?=\n# )', '');[IO.File]::WriteAllText('!stage!\README.md', $text, (New-Object Text.UTF8Encoding $false))"
+    powershell -NoProfile -Command "$text = [IO.File]::ReadAllText('!root!readme.md'); $text = $text.Replace('(LICENSE.md)', '(https://github.com/SuperStas0/SuperBoplBattle/blob/main/LICENSE.md)'); $quote = [char]34; $text = $text.Replace('src=' + $quote + 'showcase', 'src=' + $quote + 'https://raw.githubusercontent.com/SuperStas0/SuperBoplBattle/main/showcase');$text = [Text.RegularExpressions.Regex]::Replace($text, '(?s)\n# Building\r?\n.*?(?=\n# )', ''); $lf = [string][char]10; $install = [Text.RegularExpressions.Regex]::Match($text, '(?s)\n# Installation\r?\n.*?(?=\n# )').Value; if (-not $install) { exit 1 }; $text = $text.Replace($install, '').Replace($lf + '# Usage' + $lf, $lf).Replace($lf + '# License', $install + $lf + '# License');[IO.File]::WriteAllText('!stage!\README.md', $text, (New-Object Text.UTF8Encoding $false))"
     if errorlevel 1 (
         echo Release failed: README.md not written.
         exit /b 1
