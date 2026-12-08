@@ -30,7 +30,7 @@ public static class Help {
         add("Cooldown multiplier", "Multiplies the cooldowns of abilities", null);
         add("Cast time multiplier", "Multiplies the wind-up time of abilities", null);
         add("Jump height", "Multiplies the jump height of players", null);
-        add("Jumps amount", "Number of jumps before landing. 2 and 3 add jumps in the air", null);
+        add("Jumps amount", "Number of jumps before landing. More than 1 allows jumping mid air", null);
         add("Player scale", "Initial scale of players at the start of a round, in ray hits", null);
         add("Projectile scale", "Multiplies the size of projectiles", null);
         add("Projectile speed", "Multiplies the launch speed of projectiles", null);

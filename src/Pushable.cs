@@ -6,8 +6,8 @@ using UnityEngine;
 namespace SuperBoplBattle;
 
 public static class Pushable {
-    private const double holeWeight = 1.25;
-    private const double markerWeight = 0.4;
+    private const double holeWeight = 1.5;
+    private const double markerWeight = 3;
     private static readonly List<MonoBehaviour> tracked = new List<MonoBehaviour>();
 
     public static void track(MonoBehaviour item) {
@@ -20,22 +20,10 @@ public static class Pushable {
         return "Revival";
     }
 
-    private static Fix total(AnimationCurveFixed curve, bool everyFrame) {
-        var sum = curve.Evaluate(Fix.Zero);
-        if (!everyFrame) return sum;
-        var step = Updater.standardFixedDeltaTime;
-        if (step <= Fix.Zero) return sum;
-        var duration = Tools.Duration(curve);
-        for (var time = Fix.Zero; time <= duration; time += step) {
-            sum += curve.Evaluate(time);
-        }
-        return sum;
-    }
-
-    public static void push(Vec2 center, Fix reach, Fix strength, Fix scale, AnimationCurveFixed curve, bool everyFrame) {
+    public static void push(Vec2 center, Fix reach, Fix strength, Fix scale, bool everyFrame) {
         if (!Round.local) return;
         tracked.RemoveAll(item => item == null);
-        Fix? sum = null;
+        var power = (everyFrame ? Fix.One : (Fix)7L) * (scale + Fix.One) / (Fix)2L * strength;
         foreach (var item in tracked) {
             if (!item.isActiveAndEnabled || !AbilitySettings.pushable(nameOf(item))) continue;
             var transform = item.GetComponent<FixTransform>();
@@ -47,11 +35,15 @@ public static class Pushable {
             var position = transform.position;
             var offset = position - center;
             if (Vec2.SqrMagnitude(offset) > limit * limit) continue;
-            if (!sum.HasValue) sum = total(curve, everyFrame);
-            var force = strength / Fix.Max(Vec2.SqrMagnitude(offset) / (Fix)10L, (Fix)1.5) * scale * sum.Value * (Fix)(hole != null ? holeWeight : markerWeight);
-            var vector = Vec2.NormalizedSafe(offset) * force;
-            if (hole != null) hole.AddForce(vector);
-            else circle.AddForceAtPosition(vector, position, ForceMode2D.Impulse);
+            var speed = power / Fix.Max(Vec2.SqrMagnitude(offset) / (Fix)10L, (Fix)3L) / (Fix)(hole != null ? holeWeight : markerWeight);
+            var change = Vec2.NormalizedSafe(offset) * speed;
+            if (hole != null) {
+                var mass = hole.GetMass();
+                if (mass != Fix.Zero) hole.AddForce(change * mass);
+                continue;
+            }
+            var inverse = circle.inverseMass;
+            if (inverse > Fix.Zero) circle.AddForceAtPosition(change / inverse, position, ForceMode2D.Force);
         }
     }
 }
@@ -83,7 +75,7 @@ public static class PushableRevival {
 [HarmonyPatch(typeof(Shockwave), "ActivateShockWave")]
 public static class PushableWave {
     [HarmonyPrefix]
-    private static void prefix(FixTransform ___fixTrans, Fix ___radius, Fix ___scale, Fix ___defaultForce, AnimationCurveFixed ___forceCurve01, bool ___CallEveryFrame) {
-        Pushable.push(___fixTrans.position, ___radius * ___scale, ___defaultForce, ___scale, ___forceCurve01, ___CallEveryFrame);
+    private static void prefix(FixTransform ___fixTrans, Fix ___radius, Fix ___scale, Fix ___defaultForce, bool ___CallEveryFrame) {
+        Pushable.push(___fixTrans.position, ___radius * ___scale, ___defaultForce, ___scale, ___CallEveryFrame);
     }
 }
