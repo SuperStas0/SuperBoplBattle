@@ -272,16 +272,12 @@ public static class Controls {
     private static float caption(RectTransform area, SettingsEntry entry) {
         var text = entry.prefix.Trim().TrimEnd(':');
         if (text.Length == 0) return 0f;
-        var label = UiKit.label(area, text, captionFont, Color.white, TextAlignmentOptions.Center);
-        var width = label.GetPreferredValues(text).x + 2f * boxPad;
-        var back = UiKit.rect("Caption box", area);
-        back.SetSiblingIndex(label.rectTransform.GetSiblingIndex());
-        foreach (var rect in new RectTransform[] { back, label.rectTransform }) {
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(width, boxHeight);
-        }
-        UiKit.fill(back, ValueBox.idle, 8);
+        var label = UiKit.label(area, text, captionFont, Color.white, TextAlignmentOptions.MidlineLeft);
+        var width = label.GetPreferredValues(text).x;
+        var rect = label.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(width, boxHeight);
         return width + boxGap;
     }
 

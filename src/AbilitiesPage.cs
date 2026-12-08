@@ -117,7 +117,7 @@ public class AbilitiesPage {
             holder.offsetMax = new Vector2(0f, -headerHeight - cardGap);
             var list = SettingsEntries.abilityCards(info);
             for (var i = 0; i < list.Length; i++) {
-                var card = cards.card(holder, list[i]);
+                var card = cards.card(holder, list[i], false);
                 top(card, i * (Cards.height + cardGap), Cards.height);
             }
             holder.gameObject.SetActive(false);

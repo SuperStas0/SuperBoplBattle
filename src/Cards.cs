@@ -12,6 +12,7 @@ public class CardFrame : MonoBehaviour {
 public class Cards {
     public const float height = 64f;
     private const float rowHeight = 44f;
+    private const float rowStep = 52f;
     private const float left = 18f;
     private const float right = 10f;
     private const float titleShare = 0.3f;
@@ -36,6 +37,16 @@ public class Cards {
         this.ranges = ranges;
     }
 
+    public static float heightOf(SettingCard item, bool stacked) {
+        return height + (rowsOf(item, stacked) - 1) * rowStep;
+    }
+
+    private static int rowsOf(SettingCard item, bool stacked) {
+        if (!stacked) return 1;
+        var random = item.randomEntries.Length + (item.sub != null ? 1 : 0);
+        return Mathf.Max(1, Mathf.Max(item.fixedEntries.Length, random));
+    }
+
     public static float bandHeight(int count, int columns) {
         return (count + columns - 1) / columns * bandRow + 12f;
     }
@@ -56,7 +67,8 @@ public class Cards {
         });
     }
 
-    public RectTransform card(RectTransform parent, SettingCard item) {
+    public RectTransform card(RectTransform parent, SettingCard item, bool stacked) {
+        var rows = rowsOf(item, stacked);
         Image cardFill;
         var rect = UiKit.frame(parent, item.title, UiKit.cardFill, 3f, out cardFill, 22, 19);
         rect.gameObject.AddComponent<CardFrame>();
@@ -66,6 +78,12 @@ public class Cards {
         row.offsetMin = new Vector2(left, 0f);
         row.offsetMax = new Vector2(-right, 0f);
         var head = holder(row, "Title", 0f, titleShare);
+        if (rows > 1) {
+            head.anchorMin = new Vector2(0f, 0.5f);
+            head.anchorMax = new Vector2(titleShare, 0.5f);
+            head.offsetMin = new Vector2(0f, -height * 0.5f);
+            head.offsetMax = new Vector2(0f, height * 0.5f);
+        }
         var title = UiKit.label(head, item.title, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
         UiKit.stretch(title.rectTransform, Vector2.zero, Vector2.one);
         title.rectTransform.offsetMax = new Vector2(-8f, 0f);
@@ -93,21 +111,36 @@ public class Cards {
         controls.anchorMin = new Vector2(titleShare, 0.5f);
         controls.anchorMax = new Vector2(1f, 0.5f);
         controls.pivot = new Vector2(0.5f, 0.5f);
-        controls.offsetMin = new Vector2(0f, -rowHeight * 0.5f);
-        controls.offsetMax = new Vector2(-diceSize - entryGap, rowHeight * 0.5f);
+        var span = rowHeight + (rows - 1) * rowStep;
+        controls.offsetMin = new Vector2(0f, -span * 0.5f);
+        controls.offsetMax = new Vector2(-diceSize - entryGap, span * 0.5f);
         var fixedHolder = holder(controls, "Fixed", 0f, 1f);
-        place(fixedHolder, item.fixedEntries, item.helpKey, item.helpTitle);
         var randomHolder = holder(controls, "Randomized", 0f, 1f);
         RectTransform subHolder = null;
-        if (item.sub != null) {
-            randomHolder.offsetMax = new Vector2(-pillWidth - entryGap, 0f);
-            subHolder = UiKit.rect("Option", controls);
-            subHolder.anchorMin = subHolder.anchorMax = subHolder.pivot = new Vector2(1f, 0.5f);
-            subHolder.anchoredPosition = Vector2.zero;
-            subHolder.sizeDelta = new Vector2(pillWidth, pillHeight);
-            pill(subHolder, item.sub);
+        if (rows > 1) {
+            stack(fixedHolder, item.fixedEntries, item.fixedEntries.Length, item.helpKey, item.helpTitle);
+            stack(randomHolder, item.randomEntries, item.randomEntries.Length + (item.sub != null ? 1 : 0), item.randomKey, item.helpTitle);
+            if (item.sub != null) {
+                subHolder = line(controls, item.randomEntries.Length, item.randomEntries.Length + 1);
+                var option = UiKit.rect("Option", subHolder);
+                option.anchorMin = option.anchorMax = option.pivot = new Vector2(1f, 0.5f);
+                option.anchoredPosition = Vector2.zero;
+                option.sizeDelta = new Vector2(pillWidth, pillHeight);
+                pill(option, item.sub);
+            }
         }
-        place(randomHolder, item.randomEntries, item.randomKey, item.helpTitle);
+        else {
+            place(fixedHolder, item.fixedEntries, item.helpKey, item.helpTitle);
+            if (item.sub != null) {
+                randomHolder.offsetMax = new Vector2(-pillWidth - entryGap, 0f);
+                subHolder = UiKit.rect("Option", controls);
+                subHolder.anchorMin = subHolder.anchorMax = subHolder.pivot = new Vector2(1f, 0.5f);
+                subHolder.anchoredPosition = Vector2.zero;
+                subHolder.sizeDelta = new Vector2(pillWidth, pillHeight);
+                pill(subHolder, item.sub);
+            }
+            place(randomHolder, item.randomEntries, item.randomKey, item.helpTitle);
+        }
         var shown = -1;
         refreshers.Add(() => {
             var value = on() ? 1 : 0;
@@ -223,19 +256,38 @@ public class Cards {
     private void place(RectTransform parent, SettingsEntry[] entries, string key, string title) {
         var count = entries.Length;
         for (var i = 0; i < count; i++) {
-            var entry = entries[i];
             var slot = holder(parent, "Slot", i / (float)count, (i + 1f) / count);
             slot.offsetMin = new Vector2(i == 0 ? 0f : entryGap * 0.5f, 0f);
             slot.offsetMax = new Vector2(i == count - 1 ? 0f : -entryGap * 0.5f, 0f);
-            entry.helpKey = key;
-            entry.helpTitle = title;
-            entry.inline = entry.kind == EntryKind.Track || entry.kind == EntryKind.Range;
-            var area = UiKit.rect("Control", slot);
-            UiKit.stretch(area, Vector2.zero, Vector2.one);
-            refreshers.Add(Controls.build(area, entry));
-            if (entry.kind == EntryKind.Range) ranges.Add(entry);
-            nav.add(slot, entry, null);
+            control(slot, entries[i], key, title);
         }
+    }
+
+    private void stack(RectTransform parent, SettingsEntry[] entries, int count, string key, string title) {
+        for (var i = 0; i < entries.Length; i++) {
+            control(line(parent, i, count), entries[i], key, title);
+        }
+    }
+
+    private void control(RectTransform slot, SettingsEntry entry, string key, string title) {
+        entry.helpKey = key;
+        entry.helpTitle = title;
+        entry.inline = entry.kind == EntryKind.Track || entry.kind == EntryKind.Range;
+        var area = UiKit.rect("Control", slot);
+        UiKit.stretch(area, Vector2.zero, Vector2.one);
+        refreshers.Add(Controls.build(area, entry));
+        if (entry.kind == EntryKind.Range) ranges.Add(entry);
+        nav.add(slot, entry, null);
+    }
+
+    private static RectTransform line(RectTransform parent, int index, int count) {
+        var item = UiKit.rect("Line", parent);
+        item.anchorMin = new Vector2(0f, 0.5f);
+        item.anchorMax = new Vector2(1f, 0.5f);
+        item.pivot = new Vector2(0.5f, 1f);
+        item.anchoredPosition = new Vector2(0f, (rowHeight + (count - 1) * rowStep) * 0.5f - index * rowStep);
+        item.sizeDelta = new Vector2(0f, rowHeight);
+        return item;
     }
 
     private static RectTransform holder(RectTransform parent, string name, float from, float to) {

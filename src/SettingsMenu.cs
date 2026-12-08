@@ -325,11 +325,11 @@ public class SettingsMenu : MonoBehaviour {
         close.sizeDelta = new Vector2(56f, 56f);
         for (var i = 0; i < pageNames.Length; i++) {
             var index = i;
-            var tab = UiKit.button(inner, pageNames[i], pageNames[i], 28f, () => showPage(index));
+            var tab = UiKit.button(inner, pageNames[i], pageNames[i], 28f, () => switchPage(index));
             anchorTop(tab, new Vector2((i - 1) * (tabWidth + tabGap), -24f), new Vector2(tabWidth, 56f));
             UiKit.fit(tab.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
             tabs.Add(tab.GetComponent<Button>());
-            nav.addButton(tab, () => showPage(index), pageNames[i] + " page", null, null);
+            nav.addButton(tab, () => switchPage(index), pageNames[i] + " page", null, null);
         }
 
         var content = UiKit.rect("Content", inner);
@@ -353,18 +353,22 @@ public class SettingsMenu : MonoBehaviour {
         match.offsetMax = new Vector2(-40f, -96f);
         matchPage = match.gameObject;
         var list = SettingsEntries.matchCards();
-        for (var i = 0; i < list.Length; i++) {
-            var card = cards.card(match, list[i]);
-            var side = i % 2;
-            card.anchorMin = new Vector2(side * 0.5f, 1f);
-            card.anchorMax = new Vector2(side * 0.5f + 0.5f, 1f);
-            card.pivot = new Vector2(0.5f, 1f);
-            var top = i / 2 * (Cards.height + cardGap);
-            card.offsetMin = new Vector2(side == 0 ? 0f : cardColumnGap * 0.5f, -top - Cards.height);
-            card.offsetMax = new Vector2(side == 0 ? -cardColumnGap * 0.5f : 0f, -top);
+        var top = 0f;
+        for (var i = 0; i < list.Length; i += 2) {
+            var height = Cards.heightOf(list[i], true);
+            if (i + 1 < list.Length) height = Mathf.Max(height, Cards.heightOf(list[i + 1], true));
+            for (var side = 0; side < 2 && i + side < list.Length; side++) {
+                var card = cards.card(match, list[i + side], true);
+                card.anchorMin = new Vector2(side * 0.5f, 1f);
+                card.anchorMax = new Vector2(side * 0.5f + 0.5f, 1f);
+                card.pivot = new Vector2(0.5f, 1f);
+                card.offsetMin = new Vector2(side == 0 ? 0f : cardColumnGap * 0.5f, -top - height);
+                card.offsetMax = new Vector2(side == 0 ? -cardColumnGap * 0.5f : 0f, -top);
+            }
+            top += height + cardGap;
         }
         var bandEntries = SettingsEntries.matchBand();
-        var bandTop = (list.Length + 1) / 2 * (Cards.height + cardGap);
+        var bandTop = top;
         var bandHeight = Cards.bandHeight(bandEntries.Length, bandColumns);
         var band = cards.band(match, "Match options", bandEntries, bandColumns);
         band.anchorMin = new Vector2(0f, 1f);
@@ -539,6 +543,11 @@ public class SettingsMenu : MonoBehaviour {
             Settings.Get().Save();
             Persist.write();
         }
+    }
+
+    private void switchPage(int index) {
+        if (index != page) AudioManager.Get().Play("navigateMenu");
+        showPage(index);
     }
 
     private void showPage(int index) {

@@ -24,7 +24,7 @@ public static class ValueField {
         close();
         var source = label.rectTransform;
         Image inner;
-        var outer = UiKit.frame(source, "Value field", UiKit.yellow, 3f, out inner);
+        var outer = UiKit.frame(source, "Value field", UiKit.yellow, 3f, out inner, ValueBox.radius, ValueBox.radius - 3);
         inner.color = Color.white;
         outer.gameObject.SetActive(false);
         var side = label.alignment == TextAlignmentOptions.MidlineRight ? 1f : label.alignment == TextAlignmentOptions.MidlineLeft ? 0f : 0.5f;
@@ -78,8 +78,9 @@ public class ValueBox : MonoBehaviour {
     private const float padding = 10f;
     private const float minimumWidth = 40f;
     private const float boxHeight = 34f;
-    public static readonly Color idle = new Color(0.03f, 0.22f, 0.42f, 1f);
-    public static readonly Color lit = new Color(0.08f, 0.36f, 0.64f, 1f);
+    public const int radius = 18;
+    public static readonly Color idle = new Color(0.84f, 0.92f, 1f, 1f);
+    public static readonly Color lit = Color.white;
 
     public TextMeshProUGUI label;
     public RectTransform box;
@@ -90,7 +91,8 @@ public class ValueBox : MonoBehaviour {
         var box = UiKit.rect("Value box", label.rectTransform.parent);
         box.SetSiblingIndex(label.rectTransform.GetSiblingIndex());
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
-        var image = UiKit.fill(box, idle, 8);
+        var image = UiKit.fill(box, idle, radius);
+        label.color = UiKit.dark;
         var item = label.gameObject.AddComponent<ValueBox>();
         item.label = label;
         item.box = box;
@@ -150,8 +152,11 @@ public class ValueClick : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
     private void light(bool value) {
         if (value == lit) return;
         lit = value;
+        if (box != null) {
+            box.color = value ? ValueBox.lit : ValueBox.idle;
+            return;
+        }
         if (value) normal = label.color;
         label.color = value ? Color.white : normal;
-        if (box != null) box.color = value ? ValueBox.lit : ValueBox.idle;
     }
 }
