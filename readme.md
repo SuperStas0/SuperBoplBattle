@@ -1,5 +1,7 @@
-<p align="center"><img src="showcase.png" alt="SuperBoplBattle"/></p>
-<p align="center"><img src="showcase2.png" alt="SuperBoplBattle randomizer"/></p>
+<p align="center"><img src="showcase.png" alt="SuperBoplBattle general settings"/></p>
+<p align="center"><img src="showcase2.png" alt="SuperBoplBattle randomized match settings"/></p>
+<p align="center"><img src="showcase3.png" alt="SuperBoplBattle fixed match settings"/></p>
+<p align="center"><img src="showcase4.png" alt="SuperBoplBattle ability settings"/></p>
 
 # SuperBoplBattle
 
