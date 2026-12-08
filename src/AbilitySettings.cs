@@ -206,6 +206,7 @@ public static class AbilitySettings {
         define(config, AbilityProperty.TeleportArea, "Teleport", "Area", "TeleportArea", true, "teleport area");
         define(config, AbilityProperty.HookLength, "Grappling hook", "Length", "GrapplingHookLength", true, "grappling hook length");
         define(config, AbilityProperty.MagnetHold, "Magnet gun", "Hold duration", "MagnetGunHoldDuration", true, "magnet gun hold duration");
+        define(config, AbilityProperty.SpikeSize, "Spike", "Size", "SpikeSize", true, "spike size");
         invisibleRecharge = toggle(config, "Invisibility", "Recharge while invisible", "InvisibilityRechargeWhileInvisible", "Local games: the invisibility cooldown recharges while the player is invisible.");
         foreach (var name in pushables) {
             info(name).pushable = bind(config, id(name) + "Pushable", false, null, "Local games: gust and meteor shockwaves push the " + name.ToLowerInvariant() + " back.");

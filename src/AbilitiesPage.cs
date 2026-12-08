@@ -27,8 +27,8 @@ public class AbilitiesPage {
     private const float cardGap = 12f;
     private const string hint = "Click or {A} to select, right click or {X} to ban";
     private const string selectHint = "Click or {A} to select";
-    private readonly string hintText;
-    private readonly string selectText;
+    private readonly GameObject hintRow;
+    private readonly GameObject selectRow;
     private const string bansReason = "Disabled by the Ability bans switch";
 
     private static readonly Color bannedBorder = new Color(0.85f, 0.27f, 0.27f, 1f);
@@ -68,14 +68,10 @@ public class AbilitiesPage {
         UiKit.stretch(grid, Vector2.zero, new Vector2(0.5f, 1f));
         grid.offsetMax = new Vector2(-panelGap * 0.5f, 0f);
         caption = UiKit.label(grid, "", 26f, Color.white, TextAlignmentOptions.MidlineLeft);
-        hintText = Badges.format(caption, hint);
-        selectText = Badges.format(caption, selectHint);
-        caption.text = hintText;
-        caption.rectTransform.anchorMin = Vector2.zero;
-        caption.rectTransform.anchorMax = new Vector2(1f, 0f);
-        caption.rectTransform.offsetMin = new Vector2(8f, 4f);
-        caption.rectTransform.offsetMax = new Vector2(-2f * buttonWidth - 32f, 4f + buttonHeight);
+        bottom(caption.rectTransform);
         UiKit.fit(caption, 12f, 26f);
+        hintRow = hintLine(grid, hint);
+        selectRow = hintLine(grid, selectHint);
         notice = UiKit.label(grid, "The ability list is not available yet.", 30f, Color.white, TextAlignmentOptions.Center);
         UiKit.stretch(notice.rectTransform, Vector2.zero, Vector2.one);
         notice.gameObject.SetActive(false);
@@ -285,7 +281,7 @@ public class AbilitiesPage {
             tile.border.color = state >= 2 ? UiKit.yellow : banned ? bannedBorder : UiKit.border;
             tile.icon.color = banned ? bannedIcon : Color.white;
         }
-        var text = bans ? hintText : selectText;
+        string text = null;
         var red = false;
         if (target != null && target.caption != null) {
             text = target.caption;
@@ -293,8 +289,25 @@ public class AbilitiesPage {
         }
         caption.color = red ? bannedText : Color.white;
         headerName.color = bans && BannedAbilities.contains(selected ?? "") ? bannedText : UiKit.yellow;
-        if (text == shownCaption) return;
+        if (hintRow.activeSelf != (text == null && bans)) hintRow.SetActive(text == null && bans);
+        if (selectRow.activeSelf != (text == null && !bans)) selectRow.SetActive(text == null && !bans);
+        if (caption.gameObject.activeSelf != (text != null)) caption.gameObject.SetActive(text != null);
+        if (text == null || text == shownCaption) return;
         shownCaption = text;
         caption.text = text;
+    }
+
+    private static void bottom(RectTransform item) {
+        item.anchorMin = Vector2.zero;
+        item.anchorMax = new Vector2(1f, 0f);
+        item.offsetMin = new Vector2(8f, 4f);
+        item.offsetMax = new Vector2(-2f * buttonWidth - 32f, 4f + buttonHeight);
+    }
+
+    private static GameObject hintLine(RectTransform parent, string text) {
+        var area = UiKit.rect("Hint area", parent);
+        bottom(area);
+        Badges.line(area, text, 26f, Color.white, 0f);
+        return area.gameObject;
     }
 }

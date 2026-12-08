@@ -314,7 +314,7 @@ public class SettingsMenu : MonoBehaviour {
         var inner = panelFill.rectTransform;
         cards = new Cards(nav, refreshers, ranges);
         var credit = UiKit.label(inner, "by SuperStas0", 22f, Color.white, TextAlignmentOptions.MidlineLeft);
-        credit.fontStyle |= FontStyles.Underline;
+        credit.raycastTarget = true;
         credit.rectTransform.anchorMin = credit.rectTransform.anchorMax = credit.rectTransform.pivot = Vector2.zero;
         credit.rectTransform.anchoredPosition = new Vector2(48f, 22f);
         credit.rectTransform.sizeDelta = new Vector2(credit.GetPreferredValues().x + 8f, 36f);

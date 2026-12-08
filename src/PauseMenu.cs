@@ -150,14 +150,13 @@ public class PauseMenu : MonoBehaviour {
 
         var hints = new string[] { "{A} / Space  confirm leave", "{B} / Esc  cancel confirmation", "Start / Esc  unpause" };
         for (var i = 0; i < hints.Length; i++) {
-            var hint = UiKit.label(inner, "", 22f, UiKit.dark, TextAlignmentOptions.Center);
-            hint.text = Badges.format(hint, hints[i]);
-            hint.rectTransform.anchorMin = new Vector2(i / 3f, 0f);
-            hint.rectTransform.anchorMax = new Vector2((i + 1) / 3f, 0f);
-            hint.rectTransform.pivot = new Vector2(0.5f, 0f);
-            hint.rectTransform.anchoredPosition = new Vector2(0f, 26f);
-            hint.rectTransform.sizeDelta = new Vector2(-24f, 36f);
-            UiKit.fit(hint, 12f, 22f);
+            var hint = UiKit.rect("Hint area", inner);
+            hint.anchorMin = new Vector2(i / 3f, 0f);
+            hint.anchorMax = new Vector2((i + 1) / 3f, 0f);
+            hint.pivot = new Vector2(0.5f, 0f);
+            hint.anchoredPosition = new Vector2(0f, 26f);
+            hint.sizeDelta = new Vector2(-24f, 36f);
+            Badges.line(hint, hints[i], 22f, UiKit.dark, 0.5f);
         }
         refresh();
     }

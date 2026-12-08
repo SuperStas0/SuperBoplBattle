@@ -27,7 +27,8 @@ public enum AbilityProperty {
     MineArea,
     TeleportArea,
     HookLength,
-    MagnetHold
+    MagnetHold,
+    SpikeSize
 }
 
 public static class AbilityProperties {
@@ -537,5 +538,31 @@ public static class MagnetHoldRun {
     [HarmonyFinalizer]
     private static void finalizer(ref Fix ___maxPullDuration, Fix __state) {
         ___maxPullDuration = __state;
+    }
+}
+
+[HarmonyPatch(typeof(Spike), "CastSpike")]
+public static class SpikeCast {
+    public static int owner = -1;
+
+    [HarmonyPrefix]
+    private static void prefix(Ability ___ability) {
+        owner = ___ability.GetPlayerInfo().playerId;
+    }
+
+    [HarmonyFinalizer]
+    private static void finalizer() {
+        owner = -1;
+    }
+}
+
+[HarmonyPatch(typeof(SpikeAttack), nameof(SpikeAttack.Initialize))]
+public static class SpikeSize {
+    [HarmonyPrefix]
+    private static void prefix(ref Fix scale) {
+        if (SpikeCast.owner < 0) return;
+        var multiplier = Round.property(AbilityProperty.SpikeSize);
+        if (Round.labelled(AbilityProperty.SpikeSize)) ValueLabels.show(SpikeCast.owner, AbilityProperty.SpikeSize, multiplier);
+        scale = AbilityProperties.times(scale, multiplier);
     }
 }

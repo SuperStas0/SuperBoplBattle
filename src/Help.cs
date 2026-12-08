@@ -98,6 +98,7 @@ public static class Help {
         add("Teleport area", "Multiplies the radius of the areas around the player and the marker that get swapped", null);
         add("Grappling hook length", "Multiplies the length of the rope", null);
         add("Magnet gun hold duration", "Multiplies how long magnet gun holds an object before releasing it", null);
+        add("Spike size", "Multiplies the size of spike", null);
         add("Recharge while invisible", "Lets the cooldown of invisibility recharge while the player is invisible", null);
         add("Ability cooldown", "Cooldown of this ability in seconds. The cooldown multiplier of the match page applies on top", null);
         add("Pushable", "Lets gust and meteor shockwaves push it back", null);
