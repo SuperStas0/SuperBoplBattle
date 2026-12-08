@@ -6,12 +6,20 @@ namespace SuperBoplBattle;
 
 public class BadgeRow : MonoBehaviour {
     public RectTransform row;
+    private float fitted = -1f;
 
     private void LateUpdate() {
+        fit();
+    }
+
+    public void fit() {
         var area = ((RectTransform)transform).rect.width;
+        if (area == fitted) return;
+        fitted = area;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(row);
         var needed = LayoutUtility.GetPreferredWidth(row);
         var scale = area > 0f && needed > area ? area / needed : 1f;
-        if (Mathf.Abs(row.localScale.x - scale) > 0.001f) row.localScale = new Vector3(scale, scale, 1f);
+        row.localScale = new Vector3(scale, scale, 1f);
     }
 }
 
@@ -35,7 +43,7 @@ public static class Badges {
     private static readonly float[] roundness = new float[] { 0.5f, 0.5f, 0.5f, 0.5f, 0.22f, 0.22f, 0.4f, 0.4f };
 
     public static RectTransform line(RectTransform area, string text, float size, Color color, float side) {
-        area.gameObject.AddComponent<BadgeRow>();
+        var fitter = area.gameObject.AddComponent<BadgeRow>();
         var row = UiKit.rect("Hint", area);
         row.anchorMin = row.anchorMax = row.pivot = new Vector2(side, 0.5f);
         row.anchoredPosition = Vector2.zero;
@@ -45,10 +53,10 @@ public static class Badges {
         layout.childControlHeight = true;
         layout.childForceExpandWidth = false;
         layout.childForceExpandHeight = true;
-        var fitter = row.gameObject.AddComponent<ContentSizeFitter>();
-        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        area.GetComponent<BadgeRow>().row = row;
+        var content = row.gameObject.AddComponent<ContentSizeFitter>();
+        content.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        content.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.row = row;
         var rest = text;
         while (rest.Length > 0) {
             var open = rest.IndexOf('{');
@@ -62,6 +70,7 @@ public static class Badges {
             badge(row, index, size);
             rest = rest.Substring(close + 1);
         }
+        fitter.fit();
         return row;
     }
 

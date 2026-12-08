@@ -127,7 +127,7 @@ public class AbilitiesPage {
         unique.anchorMin = Vector2.zero;
         unique.anchorMax = new Vector2(1f, 0f);
         unique.offsetMin = new Vector2(8f, 4f + (buttonHeight - 44f) * 0.5f);
-        unique.offsetMax = new Vector2(0f, 4f + (buttonHeight + 44f) * 0.5f);
+        unique.offsetMax = new Vector2(-2f * buttonWidth - 28f, 4f + (buttonHeight + 44f) * 0.5f);
         cards.toggleRow(unique, SettingsEntries.uniqueProperties());
     }
 
@@ -150,7 +150,7 @@ public class AbilitiesPage {
     }
 
     private void corner(Cards cards, string label, Color color, float right, bool banned) {
-        var item = UiKit.colorButton(grid, label, label, 24f, color, () => setAll(banned));
+        var item = UiKit.colorButton(page, label, label, 24f, color, () => setAll(banned));
         item.anchorMin = item.anchorMax = item.pivot = new Vector2(1f, 0f);
         item.anchoredPosition = new Vector2(-right, 4f);
         item.sizeDelta = new Vector2(buttonWidth, buttonHeight);
@@ -301,7 +301,7 @@ public class AbilitiesPage {
         item.anchorMin = Vector2.zero;
         item.anchorMax = new Vector2(1f, 0f);
         item.offsetMin = new Vector2(8f, 4f);
-        item.offsetMax = new Vector2(-2f * buttonWidth - 32f, 4f + buttonHeight);
+        item.offsetMax = new Vector2(-2f, 4f + buttonHeight);
     }
 
     private static GameObject hintLine(RectTransform parent, string text) {
