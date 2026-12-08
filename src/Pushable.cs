@@ -9,7 +9,9 @@ public static class Pushable {
     private const double holeWeight = 1.5;
     private const double markerWeight = 3;
     private const long playerInverseMass = 35;
+    private const long holeBoost = 3;
     private static readonly List<MonoBehaviour> tracked = new List<MonoBehaviour>();
+    public static bool waving;
 
     public static void track(MonoBehaviour item) {
         tracked.Add(item);
@@ -31,7 +33,7 @@ public static class Pushable {
             if (transform == null || transform.IsDestroyed) continue;
             var circle = item.GetComponent<DPhysicsCircle>();
             var hole = item as BlackHole;
-            if (hole == null && circle == null) continue;
+            if (hole == null && circle == null || hole != null && everyFrame) continue;
             var limit = reach + (circle != null ? circle.radius : Fix.Zero);
             var position = transform.position;
             var offset = position - center;
@@ -46,6 +48,12 @@ public static class Pushable {
             var inverse = circle.inverseMass;
             if (inverse > Fix.Zero) circle.AddForceAtPosition(change / inverse, position, ForceMode2D.Force);
         }
+    }
+
+    public static bool waved(ref Vec2 velocity, Vec2 force) {
+        if (!waving || !Round.local || !AbilitySettings.pushable("Black hole")) return true;
+        velocity = velocity + force * (Fix)holeBoost;
+        return false;
     }
 }
 
@@ -78,5 +86,26 @@ public static class PushableWave {
     [HarmonyPrefix]
     private static void prefix(FixTransform ___fixTrans, Fix ___radius, Fix ___scale, Fix ___defaultForce, bool ___CallEveryFrame) {
         Pushable.push(___fixTrans.position, ___radius * ___scale, ___defaultForce, ___scale, ___CallEveryFrame);
+    }
+}
+
+[HarmonyPatch(typeof(Shockwave), "UpdateHitObjects")]
+public static class PushableFrame {
+    [HarmonyPrefix]
+    private static void prefix() {
+        Pushable.waving = true;
+    }
+
+    [HarmonyFinalizer]
+    private static void finalizer() {
+        Pushable.waving = false;
+    }
+}
+
+[HarmonyPatch(typeof(BlackHole), "AddForce")]
+public static class PushableHoleForce {
+    [HarmonyPrefix]
+    private static bool prefix(Vec2 force, ref Vec2 ___velocity) {
+        return Pushable.waved(ref ___velocity, force);
     }
 }

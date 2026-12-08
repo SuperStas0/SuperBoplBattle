@@ -87,3 +87,4 @@ Build output: `bin\Release\netstandard2.1\SuperBoplBattle.dll`
   - [InfiniteBlackHoles](https://thunderstore.io/c/bopl-battle/p/Antimality/InfiniteBlackHoles/) by Antimality
   - [Whiteholes](https://thunderstore.io/c/bopl-battle/p/Pufikas/Whiteholes/) by Pufikas
   - [NoAbilitySpawn](https://thunderstore.io/c/bopl-battle/p/000Diggity000/NoAbilitySpawn/) by 000Diggity000
+  - [DoubleJump](https://thunderstore.io/c/bopl-battle/p/thepro/DoubleJump/) by thepro
