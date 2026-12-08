@@ -36,6 +36,7 @@ public class AbilityInfo {
     public readonly List<PropertySetting> properties = new List<PropertySetting>();
     public PropertySetting cooldown;
     public PropertySetting cast;
+    public ConfigEntry<bool> pushable;
 }
 
 public static class AbilitySettings {
@@ -57,6 +58,7 @@ public static class AbilitySettings {
     public static ConfigEntry<int> holeScaleMax;
     public static ConfigEntry<bool> holeScaleUnique;
     public static ConfigEntry<bool> uniqueProperties;
+    public static readonly string[] pushables = new string[] { "Black hole", "Teleport", "Revival" };
 
     public static readonly PropertySetting[] specific = new PropertySetting[11];
     public static readonly List<PropertySetting> settings = new List<PropertySetting>();
@@ -132,16 +134,25 @@ public static class AbilitySettings {
         setting.min = bind(config, key + "MinTenths", low, new AtLeast<double>(0.0), "Lowest rolled " + text + " multiplier in tenths.");
         setting.max = bind(config, key + "MaxTenths", high, new AtLeast<double>(0.0), "Highest rolled " + text + " multiplier in tenths.");
         settings.Add(setting);
-        AbilityInfo info;
-        if (!infos.TryGetValue(ability, out info)) {
-            info = new AbilityInfo();
-            info.name = ability;
-            infos[ability] = info;
-        }
-        if (cooldown) info.cooldown = setting;
-        else if (cast) info.cast = setting;
-        else info.properties.Add(setting);
+        var owner = info(ability);
+        if (cooldown) owner.cooldown = setting;
+        else if (cast) owner.cast = setting;
+        else owner.properties.Add(setting);
         return setting;
+    }
+
+    private static AbilityInfo info(string ability) {
+        AbilityInfo found;
+        if (infos.TryGetValue(ability, out found)) return found;
+        found = new AbilityInfo();
+        found.name = ability;
+        infos[ability] = found;
+        return found;
+    }
+
+    public static bool pushable(string name) {
+        var found = find(name);
+        return found != null && found.pushable != null && found.pushable.Value;
     }
 
     private static void define(ConfigFile config, AbilityProperty value, string ability, string label, string key, bool higherBetter, string text) {
@@ -170,6 +181,9 @@ public static class AbilitySettings {
         define(config, AbilityProperty.MeteorPower, "Meteor", "Power", "MeteorPower", true, "meteor power");
         define(config, AbilityProperty.BeamSpeed, "Beam", "Rotation speed", "BeamRotationSpeed", true, "beam rotation speed");
         define(config, AbilityProperty.BeamDuration, "Beam", "Duration", "BeamDuration", true, "beam duration");
+        foreach (var name in pushables) {
+            info(name).pushable = bind(config, id(name) + "Pushable", false, null, "Local games: gust and meteor shockwaves push the " + name.ToLowerInvariant() + " back.");
+        }
         foreach (var name in vanilla) {
             property(config, name, "Cast time", id(name) + "CastTime", false, false, true, 5.0, 15.0, name.ToLowerInvariant() + " cast time");
             property(config, name, "Cooldown", id(name) + "Cooldown", false, true, false, 5.0, 15.0, name.ToLowerInvariant() + " cooldown");

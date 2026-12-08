@@ -25,6 +25,7 @@ public static class Features {
     public static ConfigEntry<double> castTenths;
     public static ConfigEntry<double> playerScale;
     public static ConfigEntry<double> jumpTenths;
+    public static ConfigEntry<double> jumps;
     public static ConfigEntry<double> projScaleTenths;
     public static ConfigEntry<double> projSpeedTenths;
 
@@ -51,12 +52,13 @@ public static class Features {
         castTenths = config.Bind("Match", "CastTimeTenths", 10.0, new ConfigDescription("Ability cast time multiplier in tenths in local games. 10 is 1x, 0 is instant.", new AtLeast<double>(0.0)));
         playerScale = config.Bind("Match", "PlayerScaleTenths", 0.0, "Local games: initial player size in tenths of growth ray hits (positive) or shrink ray hits (negative). 0 is the default size.");
         jumpTenths = config.Bind("Match", "JumpHeightTenths", 10.0, new ConfigDescription("Jump height multiplier in tenths in local games. 10 is 1x.", new AtLeast<double>(0.0)));
+        jumps = config.Bind("Match", "JumpsAmount", 1.0, new ConfigDescription("Jumps before landing in local games. 1 is the normal jump, 2 adds one jump in the air.", new AcceptableValueRange<double>(1.0, 3.0)));
         projScaleTenths = config.Bind("Match", "ProjectileScaleTenths", 10.0, new ConfigDescription("Projectile scale multiplier in tenths in local games. 10 is 1x.", new AtLeast<double>(0.0)));
         projSpeedTenths = config.Bind("Match", "ProjectileSpeedTenths", 10.0, new ConfigDescription("Projectile speed multiplier in tenths in local games. 10 is 1x.", new AtLeast<double>(0.0)));
     }
 
     public static ConfigEntryBase[] matchEntries() {
-        return new ConfigEntryBase[] { hideAbilities, guaranteeOffense, naturalSpawns, randomMirror, rerollAfterUse, cooldownTenths, castTenths, jumpTenths, playerScale, projScaleTenths, projSpeedTenths, SuddenDeath.timeEntry };
+        return new ConfigEntryBase[] { hideAbilities, guaranteeOffense, naturalSpawns, randomMirror, rerollAfterUse, cooldownTenths, castTenths, jumpTenths, jumps, playerScale, projScaleTenths, projSpeedTenths, SuddenDeath.timeEntry };
     }
 
     public static void resetMatch() {

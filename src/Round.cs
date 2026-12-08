@@ -19,6 +19,8 @@ public static class Round {
     private static bool hideOn;
     private static bool reroll;
     private static bool jumpOn;
+    private static bool jumpsOn;
+    private static int jumps = 1;
     private static bool castOn;
     private static bool projScaleOn;
     private static bool projSpeedOn;
@@ -138,6 +140,8 @@ public static class Round {
         projScaleOn = enabled && Rando.projScaleOn.Value;
         projSpeedOn = enabled && Rando.projSpeedOn.Value;
         jump = jumpOn ? multiplier(Rando.jumpMin.Value, Rando.jumpMax.Value) : 1.0;
+        jumpsOn = enabled && Rando.jumpsOn.Value;
+        if (jumpsOn) jumps = next(steps(Rando.jumpsMin.Value), steps(Rando.jumpsMax.Value));
         cast = castOn ? multiplier(Rando.castMin.Value, Rando.castMax.Value) : 1.0;
         projScale = projScaleOn ? multiplier(Rando.projScaleMin.Value, Rando.projScaleMax.Value) : 1.0;
         projSpeed = projSpeedOn ? multiplier(Rando.projSpeedMin.Value, Rando.projSpeedMax.Value) : 1.0;
@@ -210,6 +214,17 @@ public static class Round {
         }
     }
 
+    private static int steps(double value) {
+        return Mathf.Clamp((int)System.Math.Round(value, System.MidpointRounding.AwayFromZero), 1, 3);
+    }
+
+    public static int jumpCount {
+        get {
+            if (live && jumpsOn) return jumps;
+            return local ? steps(Features.jumps.Value) : 1;
+        }
+    }
+
     public static double castMultiplier {
         get {
             if (live && castOn) return cast;
@@ -257,6 +272,12 @@ public static class Round {
             else rows.Add(row("Cooldown", low, high, false, cooldowns[0]));
         }
         if (jumpOn) rows.Add(row("Jump height", Rando.jumpMin.Value / 10.0, Rando.jumpMax.Value / 10.0, true, jump));
+        if (jumpsOn) {
+            var item = new RollRow();
+            item.label = "Jumps";
+            item.add(jumps.ToString(), RollColors.hex(jumps, steps(Rando.jumpsMin.Value), steps(Rando.jumpsMax.Value), true));
+            rows.Add(item);
+        }
         if (castOn) rows.Add(row("Cast time", Rando.castMin.Value / 10.0, Rando.castMax.Value / 10.0, false, cast));
         if (projScaleOn) rows.Add(row("Projectile scale", Rando.projScaleMin.Value / 10.0, Rando.projScaleMax.Value / 10.0, true, projScale));
         if (projSpeedOn) rows.Add(row("Projectile speed", Rando.projSpeedMin.Value / 10.0, Rando.projSpeedMax.Value / 10.0, true, projSpeed));

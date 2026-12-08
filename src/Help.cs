@@ -30,6 +30,7 @@ public static class Help {
         add("Cooldown multiplier", "Multiplies the cooldowns of abilities", null);
         add("Cast time multiplier", "Multiplies the wind-up time of abilities", null);
         add("Jump height", "Multiplies the jump height of players", null);
+        add("Jumps amount", "Number of jumps before landing. 2 and 3 add jumps in the air", null);
         add("Player scale", "Initial scale of players at the start of a round, in ray hits", null);
         add("Projectile scale", "Multiplies the size of projectiles", null);
         add("Projectile speed", "Multiplies the launch speed of projectiles", null);
@@ -40,6 +41,7 @@ public static class Help {
         add("Random Cooldown multiplier", "Rolls the cooldown multiplier every round", null);
         add("Random Cast time multiplier", "Rolls the wind-up time multiplier every round", null);
         add("Random Jump height", "Rolls the jump height multiplier every round", null);
+        add("Random Jumps amount", "Rolls the jumps amount every round", null);
         add("Random Player scale", "Rolls the initial scale of players every round", null);
         add("Random Projectile scale", "Rolls the size of projectiles every round", null);
         add("Random Projectile speed", "Rolls the launch speed of projectiles every round", null);
@@ -87,6 +89,7 @@ public static class Help {
         add("Beam rotation speed", "Multiplies the rotation speed of beam", null);
         add("Beam duration", "Multiplies how long beam lasts", null);
         add("Ability cooldown", "Cooldown of this ability in seconds. The cooldown multiplier of the match page applies on top", null);
+        add("Pushable", "Lets gust and meteor shockwaves push it back", null);
         add("Ability cast time", "Wind-up time of this ability in seconds. Its wind-up animation plays faster or slower to fit it. The cast time multiplier of the match page applies on top", null);
         add("Random ability property", "Rolls the multiplier in the set range every round", null);
         add("Unique properties", "Rolls randomized ability properties again on every use instead of once per round. Cooldowns and cast times are rolled once per round", null);

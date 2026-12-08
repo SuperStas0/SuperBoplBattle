@@ -23,6 +23,9 @@ public static class Rando {
     public static ConfigEntry<bool> jumpOn;
     public static ConfigEntry<double> jumpMin;
     public static ConfigEntry<double> jumpMax;
+    public static ConfigEntry<bool> jumpsOn;
+    public static ConfigEntry<double> jumpsMin;
+    public static ConfigEntry<double> jumpsMax;
     public static ConfigEntry<bool> castOn;
     public static ConfigEntry<double> castMin;
     public static ConfigEntry<double> castMax;
@@ -78,6 +81,9 @@ public static class Rando {
         jumpOn = bind(config, "JumpHeightOn", false, "Local games: rolls the jump height multiplier every round, the same for all players.");
         jumpMin = bind(config, "JumpHeightMinTenths", 5.0, new AtLeast<double>(0.0), "Lowest rolled jump height multiplier in tenths.");
         jumpMax = bind(config, "JumpHeightMaxTenths", 15.0, new AtLeast<double>(0.0), "Highest rolled jump height multiplier in tenths.");
+        jumpsOn = bind(config, "JumpsAmountOn", false, "Local games: rolls the jumps amount every round, the same for all players.");
+        jumpsMin = bind(config, "JumpsAmountMin", 1.0, new AcceptableValueRange<double>(1.0, 3.0), "Lowest rolled jumps amount.");
+        jumpsMax = bind(config, "JumpsAmountMax", 3.0, new AcceptableValueRange<double>(1.0, 3.0), "Highest rolled jumps amount.");
         castOn = bind(config, "CastTimeOn", false, "Local games: rolls the ability cast time multiplier every round, the same for all players.");
         castMin = bind(config, "CastTimeMinTenths", 5.0, new AtLeast<double>(0.0), "Lowest rolled cast time multiplier in tenths.");
         castMax = bind(config, "CastTimeMaxTenths", 15.0, new AtLeast<double>(0.0), "Highest rolled cast time multiplier in tenths.");

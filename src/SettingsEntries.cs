@@ -114,6 +114,8 @@ public static class SettingsEntries {
     private static readonly Scale multiplierScale = new Scale { origin = 1.0, unit = 10.0, suffix = "x", floor = 0.0 };
     private static readonly Scale holeScaleSteps = new Scale { origin = -5.0, signed = true, whole = true };
     private static readonly Scale playerScaleTenths = new Scale { origin = -20.0, unit = 10.0, signed = true };
+    private static readonly Scale jumpSteps = new Scale { origin = 1.0, whole = true, floor = 1.0, ceiling = 3.0 };
+    private static readonly string[] jumpNames = new string[] { "1", "2", "3" };
 
     public static SettingsEntry[] general() {
         var settings = Settings.Get();
@@ -212,6 +214,11 @@ public static class SettingsEntries {
                 rangeOf(instantNames(), new int[] { 5, 15 }, Rando.castMin, Rando.castMax, instantScale)
             }, null, null),
             multiplierCard("Jump height", Features.jumpTenths, Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
+            card("Jumps amount", Rando.jumpsOn, new SettingsEntry[] {
+                defaults(dial("Jumps amount", jumpNames, 0, jumpSteps, () => Features.jumps.Value, value => Features.jumps.Value = value), Features.jumps, null)
+            }, new SettingsEntry[] {
+                rangeOf(jumpNames, new int[] { 0, 2 }, Rando.jumpsMin, Rando.jumpsMax, jumpSteps)
+            }, null, null),
             card("Player scale", Rando.playerScaleOn, new SettingsEntry[] { playerScale() }, new SettingsEntry[] {
                 rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, playerScaleTenths)
             }, toggle("Unique scales", 0f, () => Rando.playerScaleUnique.Value, value => Rando.playerScaleUnique.Value = value), null),
@@ -253,6 +260,12 @@ public static class SettingsEntries {
         }
         if (info.cast != null && AbilitySettings.baseCast(info.name) > 0.0) list.Add(propertyCard(info.cast));
         if (info.cooldown != null) list.Add(propertyCard(info.cooldown));
+        if (info.pushable != null) {
+            var pushable = info.pushable;
+            list.Add(card("Pushable", null, new SettingsEntry[] {
+                toggle("Pushable", 0f, () => pushable.Value, value => pushable.Value = value)
+            }, new SettingsEntry[0], null, null));
+        }
         return list.ToArray();
     }
 
@@ -314,7 +327,7 @@ public static class SettingsEntries {
         item.helpKey = title;
         item.helpTitle = title;
         item.randomKey = "Random " + title;
-        item.random = toggle("Random", 0f, () => random.Value, value => random.Value = value);
+        if (random != null) item.random = toggle("Random", 0f, () => random.Value, value => random.Value = value);
         item.fixedEntries = fixedEntries;
         item.randomEntries = randomEntries;
         item.sub = sub;

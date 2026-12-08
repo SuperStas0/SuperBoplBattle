@@ -72,7 +72,7 @@ public class Cards {
         Image cardFill;
         var rect = UiKit.frame(parent, item.title, UiKit.cardFill, 3f, out cardFill, 22, 19);
         rect.gameObject.AddComponent<CardFrame>();
-        var on = new Func<bool>(() => item.random.get() == 1);
+        var on = new Func<bool>(() => item.random != null && item.random.get() == 1);
         var row = UiKit.rect("Row", rect);
         UiKit.stretch(row, Vector2.zero, Vector2.one);
         row.offsetMin = new Vector2(left, 0f);
@@ -103,10 +103,12 @@ public class Cards {
                 info.text = text;
             });
         }
-        item.random.helpKey = item.randomKey;
-        item.random.helpTitle = "Randomize";
         nav.addHover(head, item.helpKey, item.helpTitle);
-        dice(row, item.random);
+        if (item.random != null) {
+            item.random.helpKey = item.randomKey;
+            item.random.helpTitle = "Randomize";
+            dice(row, item.random);
+        }
         var controls = UiKit.rect("Controls", row);
         controls.anchorMin = new Vector2(titleShare, 0.5f);
         controls.anchorMax = new Vector2(1f, 0.5f);
