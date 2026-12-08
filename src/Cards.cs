@@ -11,10 +11,10 @@ public class CardFrame : MonoBehaviour {
 
 public class Cards {
     public const float height = 64f;
+    public const float gridHeight = 88f;
     private const float rowHeight = 44f;
-    private const float lineHeight = 40f;
-    private const float lineStep = 46f;
-    private const float stackedHeight = 104f;
+    private const float titleWidth = 230f;
+    private const float subHeight = 30f;
     private const float left = 18f;
     private const float right = 10f;
     private const float titleShare = 0.3f;
@@ -26,7 +26,6 @@ public class Cards {
     private const float pillHeight = 38f;
     private const float switchWidth = 96f;
     private const float entryGap = 16f;
-    private const float bandRow = 48f;
     private const float titleMax = 24f;
     private const float titleMin = 12f;
     private const float titleFloor = 18f;
@@ -45,16 +44,6 @@ public class Cards {
         this.ranges = ranges;
     }
 
-    public static float heightOf(bool stacked) {
-        return stacked ? stackedHeight : height;
-    }
-
-    private static int rowsOf(SettingCard item, bool stacked) {
-        if (!stacked) return 1;
-        var random = item.randomEntries.Length + (item.sub != null ? 1 : 0);
-        return Mathf.Max(1, Mathf.Max(item.fixedEntries.Length, random));
-    }
-
     public void gate(RectTransform target, Func<bool> enabled, Color background) {
         var group = target.gameObject.AddComponent<CanvasGroup>();
         var fade = target.gameObject.AddComponent<FlatFade>();
@@ -71,8 +60,7 @@ public class Cards {
         });
     }
 
-    public RectTransform card(RectTransform parent, SettingCard item, bool stacked) {
-        var rows = rowsOf(item, stacked);
+    public RectTransform card(RectTransform parent, SettingCard item, bool grid) {
         Image cardFill;
         var rect = UiKit.frame(parent, item.title, UiKit.cardFill, 3f, out cardFill, 22, 19);
         rect.gameObject.AddComponent<CardFrame>();
@@ -81,21 +69,17 @@ public class Cards {
         UiKit.stretch(row, Vector2.zero, Vector2.one);
         row.offsetMin = new Vector2(left, 0f);
         row.offsetMax = new Vector2(-right, 0f);
-        var head = holder(row, "Title", 0f, titleShare);
-        if (stacked) {
-            head.anchorMin = new Vector2(0f, 0.5f);
-            head.anchorMax = new Vector2(titleShare, 0.5f);
-            head.offsetMin = new Vector2(0f, -height * 0.5f);
-            head.offsetMax = new Vector2(0f, height * 0.5f);
-        }
+        var head = holder(row, "Title", 0f, grid ? 0f : titleShare);
+        if (grid) head.offsetMax = new Vector2(titleWidth, 0f);
+        var under = grid && item.sub != null;
         var title = UiKit.label(head, item.title, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
         UiKit.stretch(title.rectTransform, Vector2.zero, Vector2.one);
         title.rectTransform.offsetMax = new Vector2(-8f, 0f);
         UiKit.fit(title, titleMin, titleMax);
-        if (stacked) {
+        if (grid) {
             title.enableWordWrapping = true;
             titles.Add(title);
-            titleInfos.Add(item.info != null);
+            titleInfos.Add(item.info != null || under);
             if (titles.Count == 1) refreshers.Add(sizeTitles);
         }
         TextMeshProUGUI info = null;
@@ -120,29 +104,27 @@ public class Cards {
             dice(row, item.random);
         }
         var controls = UiKit.rect("Controls", row);
-        controls.anchorMin = new Vector2(titleShare, 0.5f);
+        controls.anchorMin = new Vector2(grid ? 0f : titleShare, 0.5f);
         controls.anchorMax = new Vector2(1f, 0.5f);
         controls.pivot = new Vector2(0.5f, 0.5f);
-        var span = rows > 1 ? lineHeight + (rows - 1) * lineStep : rowHeight;
-        controls.offsetMin = new Vector2(0f, -span * 0.5f);
-        controls.offsetMax = new Vector2(-diceSize - entryGap, span * 0.5f);
-        var fixedHolder = holder(controls, "Fixed", 0f, 1f);
+        controls.offsetMin = new Vector2(grid ? titleWidth : 0f, -rowHeight * 0.5f);
+        controls.offsetMax = new Vector2(-diceSize - entryGap, rowHeight * 0.5f);
+        var fixedHolder = holder(controls, "Fixed", 0f, grid && item.wide ? 0.5f : 1f);
         var randomHolder = holder(controls, "Randomized", 0f, 1f);
         RectTransform subHolder = null;
-        if (rows > 1) {
-            stack(fixedHolder, item.fixedEntries, item.fixedEntries.Length, item.helpKey, item.helpTitle);
-            stack(randomHolder, item.randomEntries, item.randomEntries.Length + (item.sub != null ? 1 : 0), item.randomKey, item.helpTitle);
-            if (item.sub != null) {
-                subHolder = line(controls, item.randomEntries.Length, item.randomEntries.Length + 1);
-                var option = UiKit.rect("Option", subHolder);
-                option.anchorMin = option.anchorMax = option.pivot = new Vector2(1f, 0.5f);
-                option.anchoredPosition = Vector2.zero;
-                option.sizeDelta = new Vector2(pillWidth, pillHeight);
-                pill(option, item.sub);
+        place(fixedHolder, item.fixedEntries, item.helpKey, item.helpTitle);
+        if (grid) {
+            if (item.randomEntries.Length > 1) Controls.alignCaptions(randomHolder, item.randomEntries);
+            place(randomHolder, item.randomEntries, item.randomKey, item.helpTitle);
+            if (under) {
+                subHolder = UiKit.rect("Option", head);
+                subHolder.anchorMin = subHolder.anchorMax = subHolder.pivot = new Vector2(0f, infoShare * 0.5f);
+                subHolder.anchoredPosition = Vector2.zero;
+                subHolder.sizeDelta = new Vector2(pillWidth, subHeight);
+                pill(subHolder, item.sub);
             }
         }
         else {
-            place(fixedHolder, item.fixedEntries, item.helpKey, item.helpTitle);
             if (item.sub != null) {
                 randomHolder.offsetMax = new Vector2(-pillWidth - entryGap, 0f);
                 subHolder = UiKit.rect("Option", controls);
@@ -161,9 +143,8 @@ public class Cards {
             fixedHolder.gameObject.SetActive(value == 0);
             randomHolder.gameObject.SetActive(value == 1);
             if (subHolder != null) subHolder.gameObject.SetActive(value == 1);
-            if (info == null) return;
-            info.gameObject.SetActive(value == 1);
-            title.rectTransform.anchorMin = new Vector2(0f, value == 1 ? infoShare : 0f);
+            if (info != null) info.gameObject.SetActive(value == 1);
+            if (info != null || under) title.rectTransform.anchorMin = new Vector2(0f, value == 1 ? infoShare : 0f);
         });
         return rect;
     }
@@ -175,7 +156,7 @@ public class Cards {
         for (var i = 0; i < titles.Count; i++) {
             var width = titles[i].rectTransform.rect.width;
             if (width <= 0f) return;
-            sizes[i] = fitted(titles[i], width, titleInfos[i] ? height * (1f - infoShare) : height);
+            sizes[i] = fitted(titles[i], width, titleInfos[i] ? gridHeight * (1f - infoShare) : gridHeight);
             if (sizes[i] >= titleFloor) shared = Mathf.Min(shared, sizes[i]);
         }
         for (var i = 0; i < titles.Count; i++) {
@@ -272,19 +253,18 @@ public class Cards {
         button.colors = colors;
     }
 
-    public RectTransform band(RectTransform parent, string name, SettingsEntry[] entries, int columns) {
+    public RectTransform band(RectTransform parent, string name, SettingsEntry[] entries) {
         Image bandFill;
         var band = UiKit.frame(parent, name, UiKit.cardFill, 3f, out bandFill, 22, 19);
-        var rows = (entries.Length + columns - 1) / columns;
+        var columns = entries.Length;
         for (var i = 0; i < entries.Length; i++) {
-            var from = (i % columns) / (float)columns;
-            var center = ((rows - 1) * 0.5f - i / columns) * bandRow;
+            var from = i / (float)columns;
             var cell = UiKit.rect(entries[i].label, band);
             cell.anchorMin = new Vector2(from, 0.5f);
             cell.anchorMax = new Vector2(from + 1f / columns, 0.5f);
             cell.pivot = new Vector2(0.5f, 0.5f);
-            cell.offsetMin = new Vector2(left, center - rowHeight * 0.5f);
-            cell.offsetMax = new Vector2(0f, center + rowHeight * 0.5f);
+            cell.offsetMin = new Vector2(left, -rowHeight * 0.5f);
+            cell.offsetMax = new Vector2(0f, rowHeight * 0.5f);
             toggleRow(cell, entries[i]).enableWordWrapping = true;
         }
         return band;
@@ -319,13 +299,6 @@ public class Cards {
         }
     }
 
-    private void stack(RectTransform parent, SettingsEntry[] entries, int count, string key, string title) {
-        if (entries.Length > 1) Controls.alignCaptions(parent, entries);
-        for (var i = 0; i < entries.Length; i++) {
-            control(line(parent, i, count), entries[i], key, title);
-        }
-    }
-
     private void control(RectTransform slot, SettingsEntry entry, string key, string title) {
         entry.helpKey = key;
         entry.helpTitle = title;
@@ -335,16 +308,6 @@ public class Cards {
         refreshers.Add(Controls.build(area, entry));
         if (entry.kind == EntryKind.Range) ranges.Add(entry);
         nav.add(slot, entry, null);
-    }
-
-    private static RectTransform line(RectTransform parent, int index, int count) {
-        var item = UiKit.rect("Line", parent);
-        item.anchorMin = new Vector2(0f, 0.5f);
-        item.anchorMax = new Vector2(1f, 0.5f);
-        item.pivot = new Vector2(0.5f, 1f);
-        item.anchoredPosition = new Vector2(0f, (lineHeight + (count - 1) * lineStep) * 0.5f - index * lineStep);
-        item.sizeDelta = new Vector2(0f, lineHeight);
-        return item;
     }
 
     private static RectTransform holder(RectTransform parent, string name, float from, float to) {

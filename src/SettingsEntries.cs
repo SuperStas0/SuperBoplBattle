@@ -25,6 +25,7 @@ public class SettingCard {
     public SettingsEntry[] randomEntries;
     public SettingsEntry sub;
     public Func<string> info;
+    public bool wide;
 }
 
 public class SettingsEntry {
@@ -194,14 +195,13 @@ public static class SettingsEntries {
         });
         amountOne.prefix = "1 ability: ";
         defaults(amountOne, Rando.amountOne, null);
+        var amount = card("Abilities amount", Rando.amountOn, new SettingsEntry[] {
+            choice("Abilities amount", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1)
+        }, new SettingsEntry[] { amountOne, amountTwo }, null,
+            () => "3 abilities: " + Numbers.text(Math.Max(0.0, 100.0 - Rando.amountTwo.Value - Rando.amountOne.Value), 1.0) + "%");
+        amount.wide = true;
         return new SettingCard[] {
-            card("Abilities amount", Rando.amountOn, new SettingsEntry[] {
-                choice("Abilities amount", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1)
-            }, new SettingsEntry[] { amountTwo, amountOne }, null,
-                () => "3 abilities: " + Numbers.text(Math.Max(0.0, 100.0 - Rando.amountTwo.Value - Rando.amountOne.Value), 1.0) + "%"),
-            card("Sudden death", Rando.suddenOn, new SettingsEntry[] { suddenDeath() }, new SettingsEntry[] {
-                rangeOf(numbered(121, "s"), new int[] { 30, 90 }, Rando.suddenMin, Rando.suddenMax, secondsScale)
-            }, toggle("Expose time", 0f, () => Rando.suddenExpose.Value, value => Rando.suddenExpose.Value = value), null),
+            amount,
             card("Hide abilities", Rando.hideOn, new SettingsEntry[] {
                 toggle("Hide abilities", 0f, () => Features.hideAbilities.Value, value => Features.hideAbilities.Value = value)
             }, new SettingsEntry[] { chance("Chance: ", -1, Rando.hideChance) }, toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null),
@@ -214,6 +214,9 @@ public static class SettingsEntries {
             card("Cast time multiplier", Rando.castOn, new SettingsEntry[] { castTime() }, new SettingsEntry[] {
                 rangeOf(instantNames(), new int[] { 5, 15 }, Rando.castMin, Rando.castMax, instantScale)
             }, null, null),
+            card("Sudden death", Rando.suddenOn, new SettingsEntry[] { suddenDeath() }, new SettingsEntry[] {
+                rangeOf(numbered(121, "s"), new int[] { 30, 90 }, Rando.suddenMin, Rando.suddenMax, secondsScale)
+            }, toggle("Expose time", 0f, () => Rando.suddenExpose.Value, value => Rando.suddenExpose.Value = value), null),
             multiplierCard("Jump height", Features.jumpTenths, Rando.jumpOn, Rando.jumpMin, Rando.jumpMax),
             card("Jumps amount", Rando.jumpsOn, new SettingsEntry[] {
                 defaults(dial("Jumps amount", jumpNames, 0, jumpSteps, () => Features.jumps.Value, value => Features.jumps.Value = value), Features.jumps, null)

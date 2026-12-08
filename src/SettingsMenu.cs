@@ -14,7 +14,6 @@ namespace SuperBoplBattle;
 public class SettingsMenu : MonoBehaviour {
     private const float cardGap = 14f;
     private const float cardColumnGap = 24f;
-    private const int bandColumns = 2;
     private const float holdLimit = 3f;
     private const float tabWidth = 240f;
     private const float tabGap = 16f;
@@ -364,10 +363,14 @@ public class SettingsMenu : MonoBehaviour {
         match.offsetMax = new Vector2(-40f, -96f);
         matchPage = match.gameObject;
         var list = SettingsEntries.matchCards();
-        for (var i = 0; i < list.Length; i++) {
-            gridCell(cards.card(match, list[i], true), i);
+        var step = Cards.gridHeight + cardGap;
+        var perColumn = list.Length / 2;
+        matchCell(cards.card(match, list[0], true), 0f, 1f, 0f, Cards.gridHeight);
+        for (var i = 1; i < list.Length; i++) {
+            var side = (i - 1) / perColumn * 0.5f;
+            matchCell(cards.card(match, list[i], true), side, side + 0.5f, (1 + (i - 1) % perColumn) * step, Cards.gridHeight);
         }
-        gridCell(cards.band(match, "Match options", SettingsEntries.matchBand(), bandColumns), list.Length);
+        matchCell(cards.band(match, "Match options", SettingsEntries.matchBand()), 0f, 1f, (1 + perColumn) * step, Cards.height);
         abilities = new AbilitiesPage(inner, nav, cards);
         var resetAction = new System.Action(() => {
             if (page == 1) {
@@ -511,15 +514,12 @@ public class SettingsMenu : MonoBehaviour {
         return item;
     }
 
-    private static void gridCell(RectTransform card, int index) {
-        var height = Cards.heightOf(true);
-        var side = index % 2;
-        card.anchorMin = new Vector2(side * 0.5f, 1f);
-        card.anchorMax = new Vector2(side * 0.5f + 0.5f, 1f);
+    private static void matchCell(RectTransform card, float from, float to, float top, float height) {
+        card.anchorMin = new Vector2(from, 1f);
+        card.anchorMax = new Vector2(to, 1f);
         card.pivot = new Vector2(0.5f, 1f);
-        var top = index / 2 * (height + cardGap);
-        card.offsetMin = new Vector2(side == 0 ? 0f : cardColumnGap * 0.5f, -top - height);
-        card.offsetMax = new Vector2(side == 0 ? -cardColumnGap * 0.5f : 0f, -top);
+        card.offsetMin = new Vector2(from > 0f ? cardColumnGap * 0.5f : 0f, -top - height);
+        card.offsetMax = new Vector2(to < 1f ? -cardColumnGap * 0.5f : 0f, -top);
     }
 
     private void setOpen(bool value) {
