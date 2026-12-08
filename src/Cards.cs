@@ -11,10 +11,13 @@ public class CardFrame : MonoBehaviour {
 
 public class Cards {
     public const float height = 64f;
-    public const float gridHeight = 88f;
+    public const float gridHeight = 100f;
     private const float rowHeight = 44f;
     private const float titleWidth = 230f;
-    private const float subHeight = 30f;
+    private const float titlePad = 8f;
+    private const float subHeight = 28f;
+    private const float subFont = 16f;
+    private const float subTop = titlePad + subHeight + 4f;
     private const float left = 18f;
     private const float right = 10f;
     private const float titleShare = 0.3f;
@@ -77,6 +80,8 @@ public class Cards {
         title.rectTransform.offsetMax = new Vector2(-8f, 0f);
         UiKit.fit(title, titleMin, titleMax);
         if (grid) {
+            title.rectTransform.offsetMin = new Vector2(0f, titlePad);
+            title.rectTransform.offsetMax = new Vector2(-8f, -titlePad);
             title.enableWordWrapping = true;
             titles.Add(title);
             titleInfos.Add(item.info != null || under);
@@ -87,6 +92,11 @@ public class Cards {
             info = UiKit.label(head, "", 18f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
             UiKit.stretch(info.rectTransform, Vector2.zero, new Vector2(1f, infoShare));
             info.rectTransform.offsetMax = new Vector2(-8f, 0f);
+            if (grid) {
+                info.rectTransform.anchorMax = new Vector2(1f, 0f);
+                info.rectTransform.offsetMin = new Vector2(0f, titlePad);
+                info.rectTransform.offsetMax = new Vector2(-8f, titlePad + subHeight);
+            }
             UiKit.fit(info, 10f, 18f);
             var shownText = "";
             refreshers.Add(() => {
@@ -118,10 +128,13 @@ public class Cards {
             place(randomHolder, item.randomEntries, item.randomKey, item.helpTitle);
             if (under) {
                 subHolder = UiKit.rect("Option", head);
-                subHolder.anchorMin = subHolder.anchorMax = subHolder.pivot = new Vector2(0f, infoShare * 0.5f);
-                subHolder.anchoredPosition = Vector2.zero;
-                subHolder.sizeDelta = new Vector2(pillWidth, subHeight);
-                pill(subHolder, item.sub);
+                subHolder.anchorMin = subHolder.anchorMax = subHolder.pivot = Vector2.zero;
+                subHolder.anchoredPosition = new Vector2(0f, titlePad);
+                var label = pill(subHolder, item.sub);
+                label.enableAutoSizing = false;
+                label.fontSize = subFont;
+                label.margin = Vector4.zero;
+                subHolder.sizeDelta = new Vector2(Mathf.Min(titleWidth - 8f, label.GetPreferredValues(label.text).x + 24f), subHeight);
             }
         }
         else {
@@ -144,7 +157,9 @@ public class Cards {
             randomHolder.gameObject.SetActive(value == 1);
             if (subHolder != null) subHolder.gameObject.SetActive(value == 1);
             if (info != null) info.gameObject.SetActive(value == 1);
-            if (info != null || under) title.rectTransform.anchorMin = new Vector2(0f, value == 1 ? infoShare : 0f);
+            if (info == null && !under) return;
+            if (grid) title.rectTransform.offsetMin = new Vector2(0f, value == 1 ? subTop : titlePad);
+            else title.rectTransform.anchorMin = new Vector2(0f, value == 1 ? infoShare : 0f);
         });
         return rect;
     }
@@ -156,7 +171,7 @@ public class Cards {
         for (var i = 0; i < titles.Count; i++) {
             var width = titles[i].rectTransform.rect.width;
             if (width <= 0f) return;
-            sizes[i] = fitted(titles[i], width, titleInfos[i] ? gridHeight * (1f - infoShare) : gridHeight);
+            sizes[i] = fitted(titles[i], width, gridHeight - titlePad - (titleInfos[i] ? subTop : titlePad));
             if (sizes[i] >= titleFloor) shared = Mathf.Min(shared, sizes[i]);
         }
         for (var i = 0; i < titles.Count; i++) {
@@ -219,7 +234,7 @@ public class Cards {
         });
     }
 
-    private void pill(RectTransform rect, SettingsEntry entry) {
+    private TextMeshProUGUI pill(RectTransform rect, SettingsEntry entry) {
         var face = UiKit.fill(rect, Color.white, 19);
         face.raycastTarget = true;
         var button = rect.gameObject.AddComponent<Button>();
@@ -241,6 +256,7 @@ public class Cards {
             soft(button, value == 1 ? UiKit.yellow : UiKit.track);
             text.color = value == 1 ? UiKit.dark : light;
         });
+        return text;
     }
 
     public static void soft(Button button, Color normal) {

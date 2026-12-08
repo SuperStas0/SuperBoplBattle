@@ -364,13 +364,14 @@ public class SettingsMenu : MonoBehaviour {
         matchPage = match.gameObject;
         var list = SettingsEntries.matchCards();
         var step = Cards.gridHeight + cardGap;
+        var first = Cards.height + cardGap;
         var perColumn = list.Length / 2;
-        matchCell(cards.card(match, list[0], true), 0f, 1f, 0f, Cards.gridHeight);
+        matchCell(cards.band(match, "Match options", SettingsEntries.matchBand()), 0f, 1f, 0f, Cards.height);
+        matchCell(cards.card(match, list[0], true), 0f, 1f, first, Cards.gridHeight);
         for (var i = 1; i < list.Length; i++) {
             var side = (i - 1) / perColumn * 0.5f;
-            matchCell(cards.card(match, list[i], true), side, side + 0.5f, (1 + (i - 1) % perColumn) * step, Cards.gridHeight);
+            matchCell(cards.card(match, list[i], true), side, side + 0.5f, first + (1 + (i - 1) % perColumn) * step, Cards.gridHeight);
         }
-        matchCell(cards.band(match, "Match options", SettingsEntries.matchBand()), 0f, 1f, (1 + perColumn) * step, Cards.height);
         abilities = new AbilitiesPage(inner, nav, cards);
         var resetAction = new System.Action(() => {
             if (page == 1) {
