@@ -60,7 +60,6 @@ public static class Help {
         add("General page", "Opens the general page", null);
         add("Match page", "Opens the match page", null);
         add("Abilities page", "Opens the abilities page", null);
-        add("Ability bans", "Enables the ability bans feature, which prevents banned abilities from appearing", "bans.png");
         add("Auto random", "Joined characters get the random ability in every slot", "random.png");
         add("Overwrite settings menu", "Redirects the \"Settings\" option of the main menu to this menu", null);
         add("Overwrite pause menu", "Replaces the in-game pause menu with an extended custom one", "pause.png");
@@ -71,6 +70,7 @@ public static class Help {
         add("Display timers", "Shows shrinking bars for some duration based abilities", "bars.png", 260f);
         add("Fair draw", "Winners dying before the score screen appears make the round a draw with every player who died shortly before", null);
         add("8-directional keyboard aiming", "Movement keys pressed while aiming snap the aim to 8 directions, like on a gamepad", null);
+        add("Mouse coloring", "Colors the cursor with the color of the player on keyboard", null);
         add("Player memory", "Remembers the color, team and loadout of each controller and keyboard", null);
         add("Banned", "Banned abilities do not appear in random rolls and bubbles", null);
         add("Black hole uses", "Number of times a black hole can be used before it becomes inactive", null);

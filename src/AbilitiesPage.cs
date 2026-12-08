@@ -29,7 +29,6 @@ public class AbilitiesPage {
     private const string selectHint = "Click or {A} to select";
     private readonly GameObject hintRow;
     private readonly GameObject selectRow;
-    private const string bansReason = "Disabled by the Ability bans switch";
 
     private static readonly Color bannedBorder = new Color(0.85f, 0.27f, 0.27f, 1f);
     public static readonly Color bannedText = new Color(0.72f, 0.06f, 0.1f, 1f);
@@ -100,10 +99,7 @@ public class AbilitiesPage {
         banRow.anchorMin = banRow.anchorMax = banRow.pivot = new Vector2(1f, 0.5f);
         banRow.anchoredPosition = new Vector2(-16f, 0f);
         banRow.sizeDelta = new Vector2(220f, 44f);
-        var banEntry = SettingsEntries.banned(() => selected);
-        banEntry.reason = bansReason;
-        cards.toggleRow(banRow, banEntry, () => Features.bans.Value);
-        cards.gate(banRow, () => Features.bans.Value, UiKit.cardFill);
+        cards.toggleRow(banRow, SettingsEntries.banned(() => selected));
 
         foreach (var name in AbilitySettings.vanilla) {
             var info = AbilitySettings.find(name);
@@ -154,8 +150,8 @@ public class AbilitiesPage {
         item.anchorMin = item.anchorMax = item.pivot = new Vector2(1f, 0f);
         item.anchoredPosition = new Vector2(-right, 4f);
         item.sizeDelta = new Vector2(buttonWidth, buttonHeight);
-        nav.addButton(item, () => setAll(banned), null, null, () => Features.bans.Value && !OnlineSync.following, () => OnlineSync.following ? OnlineSync.hostReason : bansReason);
-        cards.gate(item, () => Features.bans.Value && !OnlineSync.following, UiKit.panelFill);
+        nav.addButton(item, () => setAll(banned), null, null, () => !OnlineSync.following, () => OnlineSync.hostReason);
+        cards.gate(item, () => !OnlineSync.following, UiKit.panelFill);
     }
 
     private static void setAll(bool banned) {
@@ -164,7 +160,7 @@ public class AbilitiesPage {
     }
 
     private static void ban(string name) {
-        if (Features.bans.Value) BannedAbilities.toggle(name);
+        BannedAbilities.toggle(name);
     }
 
     private static int usable(NamedSpriteList list) {
@@ -272,9 +268,8 @@ public class AbilitiesPage {
         if (!ready) return;
         var size = grid.rect.size;
         if (size.x > 1f && size != laidOut) layout(size);
-        var bans = Features.bans.Value;
         foreach (var tile in tiles) {
-            var banned = bans && BannedAbilities.contains(tile.name);
+            var banned = BannedAbilities.contains(tile.name);
             var state = (banned ? 1 : 0) + (tile.name == selected ? 2 : 0);
             if (state == tile.state) continue;
             tile.state = state;
@@ -285,11 +280,11 @@ public class AbilitiesPage {
         var red = false;
         if (target != null && target.caption != null) {
             text = target.caption;
-            red = bans && BannedAbilities.contains(target.caption);
+            red = BannedAbilities.contains(target.caption);
         }
         caption.color = red ? bannedText : Color.white;
-        headerName.color = bans && BannedAbilities.contains(selected ?? "") ? bannedText : UiKit.yellow;
-        var banning = bans && !OnlineSync.following;
+        headerName.color = BannedAbilities.contains(selected ?? "") ? bannedText : UiKit.yellow;
+        var banning = !OnlineSync.following;
         if (hintRow.activeSelf != (text == null && banning)) hintRow.SetActive(text == null && banning);
         if (selectRow.activeSelf != (text == null && !banning)) selectRow.SetActive(text == null && !banning);
         if (caption.gameObject.activeSelf != (text != null)) caption.gameObject.SetActive(text != null);

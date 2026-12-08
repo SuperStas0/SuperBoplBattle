@@ -46,6 +46,7 @@ Quality of life features:
 - Random ability in every slot of newly joined characters
 - Player memory: color, team and loadout per input device
 - 8-directional keyboard aiming
+- Mouse cursor in the color of the keyboard player
 - Fix for a held leave button on the score screen
 - Auto continue on the score screen
 - Fair draw: winners dying before the score screen appears make the round a draw

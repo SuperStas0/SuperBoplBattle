@@ -10,7 +10,7 @@ public static class StartBlockPatch {
     [HarmonyPrefix]
     private static bool prefix() {
         var manager = SteamManager.instance;
-        if (!Features.bans.Value || manager == null || manager.abilityIcons == null || !BannedAbilities.allBanned(manager.abilityIcons)) return true;
+        if (manager == null || manager.abilityIcons == null || !BannedAbilities.allBanned(manager.abilityIcons)) return true;
         if (Time.unscaledTime - lastSound > 0.5f) {
             lastSound = Time.unscaledTime;
             var audio = AudioManager.Get();

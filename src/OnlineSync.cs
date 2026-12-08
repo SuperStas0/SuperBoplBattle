@@ -58,7 +58,6 @@ public static class OnlineSync {
         var list = new List<ConfigEntryBase>();
         list.AddRange(Features.matchEntries());
         list.Add(Features.preventSwap);
-        list.Add(Features.bans);
         list.Add(Features.fairDraw);
         list.AddRange(Rando.all);
         list.Remove(Rando.display);

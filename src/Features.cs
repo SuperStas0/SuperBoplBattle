@@ -3,7 +3,6 @@ using BepInEx.Configuration;
 namespace SuperBoplBattle;
 
 public static class Features {
-    public static ConfigEntry<bool> bans;
     public static ConfigEntry<bool> autoRandom;
     public static ConfigEntry<bool> overwriteSettings;
     public static ConfigEntry<bool> overwritePause;
@@ -13,6 +12,7 @@ public static class Features {
     public static ConfigEntry<bool> autoContinue;
     public static ConfigEntry<bool> playerMemory;
     public static ConfigEntry<bool> keyboardAim;
+    public static ConfigEntry<bool> mouseColoring;
     public static ConfigEntry<bool> fairDraw;
     public static ConfigEntry<bool> displayTimers;
     public static ConfigEntry<bool> naturalSpawns;
@@ -30,7 +30,6 @@ public static class Features {
     public static ConfigEntry<double> projSpeedTenths;
 
     public static void init(ConfigFile config) {
-        bans = config.Bind("Features", "AbilityBans", true, "Ability bans: right click bans in the ability grid, banned abilities are skipped by random rolls and bubbles. Off hides the ban interface and ignores bans, the banned list is kept.");
         autoRandom = config.Bind("Features", "AutoRandom", true, "New players join with every ability slot set to the random ability.");
         overwriteSettings = config.Bind("Features", "OverwriteVanillaSettings", true, "The Settings button in the main menu opens the SuperBoplBattle settings instead of the vanilla settings screen.");
         overwritePause = config.Bind("Features", "OverwritePauseMenu", true, "Local games: the leave menu pauses the game and every player confirms leaving. Used during a match and on the score screen.");
@@ -39,6 +38,7 @@ public static class Features {
         autoContinue = config.Bind("Features", "AutoContinue", false, "The score screen continues to the next level as soon as its animations end. Online it presses continue for this player once every player is ready. It waits while the settings or the leave menu are open.");
         playerMemory = config.Bind("Features", "PlayerMemory", true, "Local games: remembers the color, team and loadout of every input device on match start and applies them when the device joins character select. The loadout is not applied while Auto random is on.");
         keyboardAim = config.Bind("Features", "KeyboardEightDirectionAim", true, "Pressing movement keys while holding an ability button aims in one of 8 directions, like a gamepad. Moving the mouse with no movement key held aims at the cursor again.");
+        mouseColoring = config.Bind("Features", "MouseColoring", true, "The mouse cursor takes the color of the player on keyboard and mouse in character select and during matches. It has the default color while no player uses the keyboard.");
         fairDraw = config.Bind("Features", "FairDraw", false, "If the winning team dies before the score screen appears, the round is a draw. Every team eliminated within the win sequence length (2 seconds by default) before the last death also wins.");
         displayTimers = config.Bind("Features", "DisplayTimers", true, "Shows bars below players that shrink to the middle while a timed ability runs: rock duration, time stop wind-up, time stop duration and beam duration. Red at the start, cyan at the end.");
         help = config.Bind("Features", "HelpPopups", true, "Settings menu: shows a popup with an explanation next to the hovered or selected setting.");

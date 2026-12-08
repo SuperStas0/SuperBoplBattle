@@ -536,7 +536,7 @@ public static class SettingsEntries {
             toggle("Auto random", 0.68f, () => Features.autoRandom.Value, value => Features.autoRandom.Value = value),
             shared(toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value)),
             toggle("8-directional keyboard aiming", 0.68f, () => Features.keyboardAim.Value, value => Features.keyboardAim.Value = value),
-            shared(toggle("Ability bans", 0.68f, () => Features.bans.Value, value => Features.bans.Value = value)),
+            toggle("Mouse coloring", 0.68f, () => Features.mouseColoring.Value, value => Features.mouseColoring.Value = value),
             shared(toggle("Fair draw", 0.68f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value)),
             toggle("Display timers", 0.68f, () => Features.displayTimers.Value, value => Features.displayTimers.Value = value)
         };

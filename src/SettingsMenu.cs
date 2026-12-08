@@ -102,6 +102,7 @@ public class SettingsMenu : MonoBehaviour {
 
     private void Update() {
         OnlineSync.tick();
+        CursorColor.tick();
         Persist.tick(open && pointerHeld());
         if (ignored.Count > 0 && !open) {
             holdClock += Time.unscaledDeltaTime;

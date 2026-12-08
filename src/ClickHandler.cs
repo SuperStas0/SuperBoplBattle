@@ -35,7 +35,6 @@ public class ClickHandler : MonoBehaviour, IPointerClickHandler {
             grid.CloseGrid();
         }
         else if (eventData.button == PointerEventData.InputButton.Right) {
-            if (!Features.bans.Value) return;
             var sprites = grid.abilityIcons.sprites;
             if (index == 0) {
                 BannedAbilities.setAllIn(grid.abilityIcons, !BannedAbilities.allBanned(grid.abilityIcons));
