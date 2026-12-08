@@ -17,7 +17,17 @@ public enum AbilityProperty {
     RockScale,
     MeteorPower,
     BeamSpeed,
-    BeamDuration
+    BeamDuration,
+    GrenadeBlowTime,
+    SmokeClouds,
+    RollWindUp,
+    RollDuration,
+    MineActivation,
+    MineBlowTime,
+    MineArea,
+    TeleportArea,
+    HookLength,
+    MagnetHold
 }
 
 public static class AbilityProperties {
@@ -331,5 +341,201 @@ public static class BeamValues {
         if (Round.labelled(AbilityProperty.BeamSpeed)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.BeamSpeed, speed, duration);
         __instance.maxTime = duration == 1.0 ? original.second : original.second * (Fix)duration;
         __instance.maxTimeAir = duration == 1.0 ? original.third : original.third * (Fix)duration;
+    }
+}
+
+public static class Once {
+    private static readonly ConditionalWeakTable<object, object> seen = new ConditionalWeakTable<object, object>();
+    private static readonly object marker = new object();
+
+    public static bool first(object item) {
+        object found;
+        if (seen.TryGetValue(item, out found)) return false;
+        seen.Add(item, marker);
+        return true;
+    }
+
+    public static bool copy(Component item) {
+        var transform = item.GetComponent<FixTransform>();
+        return transform != null && transform.IsDuplicated;
+    }
+}
+
+[HarmonyPatch(typeof(Grenade), "UpdateSim")]
+public static class GrenadeBlowTime {
+    [HarmonyPrefix]
+    private static void prefix(Grenade __instance, bool ___timedExplosion, ref Fix ___selfDestructDelay, Item ___item) {
+        if (!Once.first(__instance) || !___timedExplosion || __instance.GetComponent<GrenadeExplode>() == null || Once.copy(__instance)) return;
+        var multiplier = Round.property(AbilityProperty.GrenadeBlowTime);
+        ___selfDestructDelay = AbilityProperties.times(___selfDestructDelay, multiplier);
+        if (Round.labelled(AbilityProperty.GrenadeBlowTime) && ___item != null) ValueLabels.show(___item.OwnerId, AbilityProperty.GrenadeBlowTime, multiplier);
+    }
+}
+
+[HarmonyPatch(typeof(SmokeGrenadeExplode2), "SpawnCloud")]
+public static class SmokeClouds {
+    [HarmonyPrefix]
+    private static void prefix(ref Vec2[] ___cloudOffsets, Item ___idHolder, out Vec2[] __state) {
+        __state = null;
+        var original = ___cloudOffsets;
+        if (original == null || original.Length == 0) return;
+        var multiplier = Round.property(AbilityProperty.SmokeClouds);
+        if (Round.labelled(AbilityProperty.SmokeClouds) && ___idHolder != null) ValueLabels.show(___idHolder.OwnerId, AbilityProperty.SmokeClouds, multiplier);
+        var count = Math.Max(1, (int)Math.Round(original.Length * multiplier));
+        if (count == original.Length) return;
+        __state = original;
+        ___cloudOffsets = spread(original, count);
+    }
+
+    [HarmonyFinalizer]
+    private static void finalizer(ref Vec2[] ___cloudOffsets, Vec2[] __state) {
+        if (__state != null) ___cloudOffsets = __state;
+    }
+
+    private static Vec2[] spread(Vec2[] original, int count) {
+        var result = new Vec2[count];
+        if (count == 1) return result;
+        var radius = 0.0;
+        foreach (var item in original) {
+            radius += Math.Sqrt((float)item.x * (float)item.x + (float)item.y * (float)item.y);
+        }
+        radius /= original.Length;
+        var start = Math.Atan2((float)original[0].y, (float)original[0].x);
+        for (var i = 0; i < count; i++) {
+            var angle = start + Math.PI * 2.0 * i / count;
+            result[i] = new Vec2((Fix)(Math.Cos(angle) * radius), (Fix)(Math.Sin(angle) * radius));
+        }
+        return result;
+    }
+}
+
+[HarmonyPatch(typeof(Roll), "OnEnterAbility")]
+public static class RollValues {
+    private static readonly ConditionalWeakTable<Roll, AbilityProperties.Base> originals = new ConditionalWeakTable<Roll, AbilityProperties.Base>();
+
+    [HarmonyPrefix]
+    private static void prefix(Roll __instance, Ability ___ability, ref Fix ___chargeTime, ref Fix ___dashTime) {
+        AbilityProperties.Base original;
+        if (!originals.TryGetValue(__instance, out original)) {
+            original = new AbilityProperties.Base();
+            original.first = ___chargeTime;
+            original.second = ___dashTime;
+            originals.Add(__instance, original);
+        }
+        var windUp = Round.property(AbilityProperty.RollWindUp);
+        var duration = Round.property(AbilityProperty.RollDuration);
+        ___chargeTime = AbilityProperties.times(original.first, windUp);
+        ___dashTime = AbilityProperties.times(original.second, duration);
+        if (Round.labelled(AbilityProperty.RollWindUp)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.RollWindUp, windUp, duration);
+    }
+}
+
+[HarmonyPatch(typeof(Invisibility), "CastInvisibility")]
+public static class InvisibleRecharge {
+    public static bool on {
+        get {
+            return Round.local && AbilitySettings.invisibleRecharge.Value;
+        }
+    }
+
+    [HarmonyPostfix]
+    private static void postfix(InstantAbility ___ia, Fix ___cooldown) {
+        if (on && ___ia != null) ___ia.SetCoolDown(___cooldown);
+    }
+}
+
+[HarmonyPatch(typeof(Invisibility), "OnInvisibiltyEnded")]
+public static class InvisibleRechargeEnd {
+    [HarmonyPrefix]
+    private static bool prefix() {
+        return !InvisibleRecharge.on;
+    }
+}
+
+[HarmonyPatch(typeof(Mine), "LateUpdateSim")]
+public static class MineValues {
+    [HarmonyPrefix]
+    private static void prefix(Mine __instance, ref Fix ___TimeBeforeArmed, ref Fix ___chaseTime, ref Fix ___anticipationDuration, ref Fix ___scanRadius, Item ___item) {
+        if (!Once.first(__instance) || Once.copy(__instance)) return;
+        var activation = Round.property(AbilityProperty.MineActivation);
+        var blow = Round.property(AbilityProperty.MineBlowTime);
+        var area = Round.property(AbilityProperty.MineArea);
+        ___TimeBeforeArmed = AbilityProperties.times(___TimeBeforeArmed, activation);
+        ___chaseTime = AbilityProperties.times(___chaseTime, blow);
+        ___anticipationDuration = AbilityProperties.times(___anticipationDuration, blow);
+        ___scanRadius = AbilityProperties.times(___scanRadius, area);
+        if (Round.labelled(AbilityProperty.MineActivation) && ___item != null) ValueLabels.show(___item.OwnerId, AbilityProperty.MineActivation, activation, blow, area);
+    }
+}
+
+[HarmonyPatch(typeof(TeleportIndicator), "DoTeleport")]
+public static class TeleportArea {
+    [HarmonyPrefix]
+    private static void prefix(ref Fix ___playerTeleportRadius, ref Fix ___teleportRadius, int ___ownerId, out AbilityProperties.Base __state) {
+        __state = new AbilityProperties.Base();
+        __state.first = ___playerTeleportRadius;
+        __state.second = ___teleportRadius;
+        var multiplier = Round.property(AbilityProperty.TeleportArea);
+        if (Round.labelled(AbilityProperty.TeleportArea)) ValueLabels.show(___ownerId, AbilityProperty.TeleportArea, multiplier);
+        ___playerTeleportRadius = AbilityProperties.times(___playerTeleportRadius, multiplier);
+        ___teleportRadius = AbilityProperties.times(___teleportRadius, multiplier);
+    }
+
+    [HarmonyFinalizer]
+    private static void finalizer(ref Fix ___playerTeleportRadius, ref Fix ___teleportRadius, AbilityProperties.Base __state) {
+        if (__state == null) return;
+        ___playerTeleportRadius = __state.first;
+        ___teleportRadius = __state.second;
+    }
+}
+
+[HarmonyPatch(typeof(HookshotInstant), "FireHook")]
+public static class HookLength {
+    [HarmonyPrefix]
+    private static void prefix(ref Fix ___startingSegmentSeparation, PlayerInfo ___playerInfo, out Fix __state) {
+        __state = ___startingSegmentSeparation;
+        var multiplier = Round.property(AbilityProperty.HookLength);
+        if (Round.labelled(AbilityProperty.HookLength)) ValueLabels.show(___playerInfo.playerId, AbilityProperty.HookLength, multiplier);
+        ___startingSegmentSeparation = AbilityProperties.times(___startingSegmentSeparation, multiplier);
+    }
+
+    [HarmonyFinalizer]
+    private static void finalizer(ref Fix ___startingSegmentSeparation, Fix __state) {
+        ___startingSegmentSeparation = __state;
+    }
+}
+
+[HarmonyPatch(typeof(MagnetGun), "OnEnterAbility")]
+public static class MagnetHold {
+    public class Rolled {
+        public double value = 1.0;
+    }
+
+    public static readonly ConditionalWeakTable<MagnetGun, Rolled> rolls = new ConditionalWeakTable<MagnetGun, Rolled>();
+
+    [HarmonyPostfix]
+    private static void postfix(MagnetGun __instance, Ability ___ability) {
+        var rolled = rolls.GetOrCreateValue(__instance);
+        rolled.value = Round.property(AbilityProperty.MagnetHold);
+        if (Round.labelled(AbilityProperty.MagnetHold)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.MagnetHold, rolled.value);
+    }
+}
+
+[HarmonyPatch(typeof(MagnetGun), "UpdateSim")]
+public static class MagnetHoldRun {
+    private const int holding = 3;
+    private static readonly System.Reflection.FieldInfo state = AccessTools.Field(typeof(MagnetGun), "state");
+
+    [HarmonyPrefix]
+    private static void prefix(MagnetGun __instance, ref Fix ___maxPullDuration, out Fix __state) {
+        __state = ___maxPullDuration;
+        MagnetHold.Rolled rolled;
+        if (!MagnetHold.rolls.TryGetValue(__instance, out rolled) || rolled.value == 1.0 || Convert.ToInt32(state.GetValue(__instance)) != holding) return;
+        ___maxPullDuration = AbilityProperties.times(___maxPullDuration, rolled.value);
+    }
+
+    [HarmonyFinalizer]
+    private static void finalizer(ref Fix ___maxPullDuration, Fix __state) {
+        ___maxPullDuration = __state;
     }
 }

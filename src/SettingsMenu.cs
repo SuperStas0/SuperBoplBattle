@@ -14,7 +14,7 @@ namespace SuperBoplBattle;
 public class SettingsMenu : MonoBehaviour {
     private const float cardGap = 14f;
     private const float cardColumnGap = 24f;
-    private const int bandColumns = 4;
+    private const int bandColumns = 2;
     private const float holdLimit = 3f;
     private const float tabWidth = 240f;
     private const float tabGap = 16f;
@@ -34,6 +34,7 @@ public class SettingsMenu : MonoBehaviour {
     private AbilitiesPage abilities;
     private Cards cards;
     private PresetsPopup presets;
+    private ContactPopup contact;
     private HelpPopup help;
     private RectTransform mainArea;
     private GameObject reset;
@@ -129,9 +130,10 @@ public class SettingsMenu : MonoBehaviour {
         }
         if (closePressed()) {
             if (presets.open) presets.close();
+            else if (contact.open) contact.close();
             else setOpen(false);
         }
-        else if (!presets.open && pagePressed() >= 0) {
+        else if (!presets.open && !contact.open && pagePressed() >= 0) {
             var target = pagePressed();
             AudioManager.Get().Play("navigateMenu");
             showPage(target);
@@ -151,7 +153,7 @@ public class SettingsMenu : MonoBehaviour {
             pointerMode = false;
         }
         var target = pointerMode && mouse != null ? nav.at(mouse.position.ReadValue()) : nav.focus;
-        if (page == 0 && !presets.open) {
+        if (page == 0 && !presets.open && !contact.open) {
             if (pointerMode && mouse != null) {
                 var header = headerAt(mouse.position.ReadValue());
                 if (header != null) target = header;
@@ -311,10 +313,19 @@ public class SettingsMenu : MonoBehaviour {
         panel = panelRect.gameObject;
         var inner = panelFill.rectTransform;
         cards = new Cards(nav, refreshers, ranges);
-        var credit = UiKit.label(inner, "by SuperStas0", 22f, UiKit.dark, TextAlignmentOptions.MidlineLeft);
+        var credit = UiKit.label(inner, "by SuperStas0", 22f, Color.white, TextAlignmentOptions.MidlineLeft);
+        credit.fontStyle |= FontStyles.Underline;
         credit.rectTransform.anchorMin = credit.rectTransform.anchorMax = credit.rectTransform.pivot = Vector2.zero;
         credit.rectTransform.anchoredPosition = new Vector2(48f, 22f);
-        credit.rectTransform.sizeDelta = new Vector2(400f, 36f);
+        credit.rectTransform.sizeDelta = new Vector2(credit.GetPreferredValues().x + 8f, 36f);
+        var creditButton = credit.gameObject.AddComponent<Button>();
+        creditButton.targetGraphic = credit;
+        Cards.soft(creditButton, UiKit.yellow);
+        creditButton.onClick.AddListener(() => {
+            contact.show();
+            UiKit.deselect();
+        });
+        nav.addButton(credit.rectTransform, () => contact.show(), "Contact", null, null);
         var version = UiKit.label(inner, Plugin.version, 22f, UiKit.dark, TextAlignmentOptions.MidlineRight);
         version.rectTransform.anchorMin = version.rectTransform.anchorMax = version.rectTransform.pivot = new Vector2(1f, 0f);
         version.rectTransform.anchoredPosition = new Vector2(-48f, 22f);
@@ -353,26 +364,10 @@ public class SettingsMenu : MonoBehaviour {
         match.offsetMax = new Vector2(-40f, -96f);
         matchPage = match.gameObject;
         var list = SettingsEntries.matchCards();
-        var height = Cards.heightOf(true);
         for (var i = 0; i < list.Length; i++) {
-            var card = cards.card(match, list[i], true);
-            var side = i % 2;
-            card.anchorMin = new Vector2(side * 0.5f, 1f);
-            card.anchorMax = new Vector2(side * 0.5f + 0.5f, 1f);
-            card.pivot = new Vector2(0.5f, 1f);
-            var top = i / 2 * (height + cardGap);
-            card.offsetMin = new Vector2(side == 0 ? 0f : cardColumnGap * 0.5f, -top - height);
-            card.offsetMax = new Vector2(side == 0 ? -cardColumnGap * 0.5f : 0f, -top);
+            gridCell(cards.card(match, list[i], true), i);
         }
-        var bandEntries = SettingsEntries.matchBand();
-        var bandTop = (list.Length + 1) / 2 * (height + cardGap);
-        var bandHeight = Cards.bandHeight(bandEntries.Length, bandColumns);
-        var band = cards.band(match, "Match options", bandEntries, bandColumns);
-        band.anchorMin = new Vector2(0f, 1f);
-        band.anchorMax = Vector2.one;
-        band.pivot = new Vector2(0.5f, 1f);
-        band.offsetMin = new Vector2(0f, -bandTop - bandHeight);
-        band.offsetMax = new Vector2(0f, -bandTop);
+        gridCell(cards.band(match, "Match options", SettingsEntries.matchBand(), bandColumns), list.Length);
         abilities = new AbilitiesPage(inner, nav, cards);
         var resetAction = new System.Action(() => {
             if (page == 1) {
@@ -407,6 +402,7 @@ public class SettingsMenu : MonoBehaviour {
         UiKit.fit(presetsRect.GetComponentInChildren<TextMeshProUGUI>(), 14f, 24f);
         nav.addButton(presetsRect, () => presets.show(), "Presets", null, null);
         presets = new PresetsPopup(inner, nav);
+        contact = new ContactPopup(inner, nav);
         nav.build(inner);
         help = new HelpPopup((RectTransform)root.transform);
         showPage(0);
@@ -515,11 +511,23 @@ public class SettingsMenu : MonoBehaviour {
         return item;
     }
 
+    private static void gridCell(RectTransform card, int index) {
+        var height = Cards.heightOf(true);
+        var side = index % 2;
+        card.anchorMin = new Vector2(side * 0.5f, 1f);
+        card.anchorMax = new Vector2(side * 0.5f + 0.5f, 1f);
+        card.pivot = new Vector2(0.5f, 1f);
+        var top = index / 2 * (height + cardGap);
+        card.offsetMin = new Vector2(side == 0 ? 0f : cardColumnGap * 0.5f, -top - height);
+        card.offsetMax = new Vector2(side == 0 ? -cardColumnGap * 0.5f : 0f, -top);
+    }
+
     private void setOpen(bool value) {
         if (panel == null || open == value) return;
         open = value;
         ValueField.close();
         presets.close();
+        contact.close();
         nav.clear();
         help.hide();
         panel.SetActive(value);

@@ -267,6 +267,12 @@ public static class SettingsEntries {
                 toggle("Pushable", 0f, () => pushable.Value, value => pushable.Value = value)
             }, new SettingsEntry[0], null, null));
         }
+        foreach (var item in info.toggles) {
+            var entry = item.entry;
+            list.Add(card(item.label, null, new SettingsEntry[] {
+                toggle(item.label, 0f, () => entry.Value, value => entry.Value = value)
+            }, new SettingsEntry[0], null, null));
+        }
         return list.ToArray();
     }
 

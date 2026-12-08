@@ -26,12 +26,18 @@ public class Cards {
     private const float pillHeight = 38f;
     private const float switchWidth = 96f;
     private const float entryGap = 16f;
-    private const float bandRow = 52f;
+    private const float bandRow = 48f;
+    private const float titleMax = 24f;
+    private const float titleMin = 12f;
+    private const float titleFloor = 18f;
     private static readonly Color light = new Color(0.56f, 0.76f, 0.95f, 1f);
 
     private readonly PadNav nav;
     private readonly List<Action> refreshers;
     private readonly List<SettingsEntry> ranges;
+    private readonly List<TextMeshProUGUI> titles = new List<TextMeshProUGUI>();
+    private readonly List<bool> titleInfos = new List<bool>();
+    private bool titlesSized;
 
     public Cards(PadNav nav, List<Action> refreshers, List<SettingsEntry> ranges) {
         this.nav = nav;
@@ -47,10 +53,6 @@ public class Cards {
         if (!stacked) return 1;
         var random = item.randomEntries.Length + (item.sub != null ? 1 : 0);
         return Mathf.Max(1, Mathf.Max(item.fixedEntries.Length, random));
-    }
-
-    public static float bandHeight(int count, int columns) {
-        return (count + columns - 1) / columns * bandRow + 12f;
     }
 
     public void gate(RectTransform target, Func<bool> enabled, Color background) {
@@ -89,7 +91,13 @@ public class Cards {
         var title = UiKit.label(head, item.title, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
         UiKit.stretch(title.rectTransform, Vector2.zero, Vector2.one);
         title.rectTransform.offsetMax = new Vector2(-8f, 0f);
-        UiKit.fit(title, 12f, 24f);
+        UiKit.fit(title, titleMin, titleMax);
+        if (stacked) {
+            title.enableWordWrapping = true;
+            titles.Add(title);
+            titleInfos.Add(item.info != null);
+            if (titles.Count == 1) refreshers.Add(sizeTitles);
+        }
         TextMeshProUGUI info = null;
         if (item.info != null) {
             info = UiKit.label(head, "", 18f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
@@ -160,6 +168,37 @@ public class Cards {
         return rect;
     }
 
+    private void sizeTitles() {
+        if (titlesSized) return;
+        var sizes = new float[titles.Count];
+        var shared = titleMax;
+        for (var i = 0; i < titles.Count; i++) {
+            var width = titles[i].rectTransform.rect.width;
+            if (width <= 0f) return;
+            sizes[i] = fitted(titles[i], width, titleInfos[i] ? height * (1f - infoShare) : height);
+            if (sizes[i] >= titleFloor) shared = Mathf.Min(shared, sizes[i]);
+        }
+        for (var i = 0; i < titles.Count; i++) {
+            titles[i].enableAutoSizing = false;
+            titles[i].fontSize = Mathf.Min(shared, sizes[i]);
+        }
+        titlesSized = true;
+    }
+
+    private static float fitted(TextMeshProUGUI title, float width, float tall) {
+        title.enableAutoSizing = false;
+        var words = title.text.Split(' ');
+        for (var size = titleMax; size > titleMin; size -= 1f) {
+            title.fontSize = size;
+            var longest = 0f;
+            foreach (var word in words) {
+                longest = Mathf.Max(longest, title.GetPreferredValues(word).x);
+            }
+            if (longest <= width && title.GetPreferredValues(title.text, width, 0f).y <= tall) return size;
+        }
+        return titleMin;
+    }
+
     private void dice(RectTransform row, SettingsEntry entry) {
         var rect = UiKit.rect("Random", row);
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0.5f);
@@ -223,7 +262,7 @@ public class Cards {
         });
     }
 
-    private static void soft(Button button, Color normal) {
+    public static void soft(Button button, Color normal) {
         var colors = button.colors;
         colors.normalColor = normal;
         colors.highlightedColor = Color.Lerp(normal, Color.white, 0.25f);
@@ -236,24 +275,26 @@ public class Cards {
     public RectTransform band(RectTransform parent, string name, SettingsEntry[] entries, int columns) {
         Image bandFill;
         var band = UiKit.frame(parent, name, UiKit.cardFill, 3f, out bandFill, 22, 19);
+        var rows = (entries.Length + columns - 1) / columns;
         for (var i = 0; i < entries.Length; i++) {
             var from = (i % columns) / (float)columns;
+            var center = ((rows - 1) * 0.5f - i / columns) * bandRow;
             var cell = UiKit.rect(entries[i].label, band);
-            cell.anchorMin = new Vector2(from, 1f);
-            cell.anchorMax = new Vector2(from + 1f / columns, 1f);
-            cell.pivot = new Vector2(0.5f, 1f);
-            cell.offsetMin = new Vector2(left, -10f - i / columns * bandRow - rowHeight);
-            cell.offsetMax = new Vector2(0f, -10f - i / columns * bandRow);
-            toggleRow(cell, entries[i]);
+            cell.anchorMin = new Vector2(from, 0.5f);
+            cell.anchorMax = new Vector2(from + 1f / columns, 0.5f);
+            cell.pivot = new Vector2(0.5f, 0.5f);
+            cell.offsetMin = new Vector2(left, center - rowHeight * 0.5f);
+            cell.offsetMax = new Vector2(0f, center + rowHeight * 0.5f);
+            toggleRow(cell, entries[i]).enableWordWrapping = true;
         }
         return band;
     }
 
-    public void toggleRow(RectTransform row, SettingsEntry entry) {
-        toggleRow(row, entry, null);
+    public TextMeshProUGUI toggleRow(RectTransform row, SettingsEntry entry) {
+        return toggleRow(row, entry, null);
     }
 
-    public void toggleRow(RectTransform row, SettingsEntry entry, Func<bool> enabled) {
+    public TextMeshProUGUI toggleRow(RectTransform row, SettingsEntry entry, Func<bool> enabled) {
         var area = UiKit.rect("Switch", row);
         area.anchorMin = area.anchorMax = area.pivot = new Vector2(0f, 0.5f);
         area.anchoredPosition = Vector2.zero;
@@ -265,6 +306,7 @@ public class Cards {
         label.rectTransform.offsetMin = new Vector2(switchWidth + 16f, 0f);
         label.rectTransform.offsetMax = new Vector2(-12f, 0f);
         UiKit.fit(label, 12f, 22f);
+        return label;
     }
 
     private void place(RectTransform parent, SettingsEntry[] entries, string key, string title) {

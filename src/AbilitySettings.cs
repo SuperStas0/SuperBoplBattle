@@ -31,9 +31,15 @@ public class PropertySetting {
     }
 }
 
+public class AbilityToggle {
+    public string label;
+    public ConfigEntry<bool> entry;
+}
+
 public class AbilityInfo {
     public string name;
     public readonly List<PropertySetting> properties = new List<PropertySetting>();
+    public readonly List<AbilityToggle> toggles = new List<AbilityToggle>();
     public PropertySetting cooldown;
     public PropertySetting cast;
     public ConfigEntry<bool> pushable;
@@ -60,7 +66,8 @@ public static class AbilitySettings {
     public static ConfigEntry<bool> uniqueProperties;
     public static readonly string[] pushables = new string[] { "Black hole", "Teleport", "Revival" };
 
-    public static readonly PropertySetting[] specific = new PropertySetting[11];
+    public static readonly PropertySetting[] specific = new PropertySetting[Enum.GetValues(typeof(AbilityProperty)).Length];
+    public static ConfigEntry<bool> invisibleRecharge;
     public static readonly List<PropertySetting> settings = new List<PropertySetting>();
 
     private class Named {
@@ -150,6 +157,14 @@ public static class AbilitySettings {
         return found;
     }
 
+    private static ConfigEntry<bool> toggle(ConfigFile config, string ability, string label, string key, string description) {
+        var item = new AbilityToggle();
+        item.label = label;
+        item.entry = bind(config, key, false, null, description);
+        info(ability).toggles.Add(item);
+        return item.entry;
+    }
+
     public static bool pushable(string name) {
         var found = find(name);
         return found != null && found.pushable != null && found.pushable.Value;
@@ -174,13 +189,24 @@ public static class AbilitySettings {
         define(config, AbilityProperty.DashLength, "Dash", "Length", "DashLength", true, "dash length");
         define(config, AbilityProperty.DashSpeed, "Dash", "Speed", "DashSpeed", true, "dash speed");
         define(config, AbilityProperty.EnginePower, "Engine", "Power", "EnginePower", true, "engine power");
-        define(config, AbilityProperty.EngineLifespan, "Engine", "Lifespan", "EngineLifespan", true, "engine lifespan");
+        define(config, AbilityProperty.EngineLifespan, "Engine", "Duration", "EngineLifespan", true, "engine duration");
         define(config, AbilityProperty.BlinkDuration, "Blink gun", "Duration", "BlinkGunDuration", true, "blink gun duration");
         define(config, AbilityProperty.RockDuration, "Rock", "Duration", "RockDuration", false, "rock duration");
         define(config, AbilityProperty.RockScale, "Rock", "Scale", "RockScale", true, "rock scale");
         define(config, AbilityProperty.MeteorPower, "Meteor", "Power", "MeteorPower", true, "meteor power");
         define(config, AbilityProperty.BeamSpeed, "Beam", "Rotation speed", "BeamRotationSpeed", true, "beam rotation speed");
         define(config, AbilityProperty.BeamDuration, "Beam", "Duration", "BeamDuration", true, "beam duration");
+        define(config, AbilityProperty.GrenadeBlowTime, "Grenade", "Blow time", "GrenadeBlowTime", false, "grenade blow time");
+        define(config, AbilityProperty.SmokeClouds, "Smoke", "Clouds", "SmokeClouds", true, "smoke cloud amount");
+        define(config, AbilityProperty.RollWindUp, "Roll", "Wind-up time", "RollWindUpTime", false, "roll wind-up time");
+        define(config, AbilityProperty.RollDuration, "Roll", "Duration", "RollDuration", true, "roll duration");
+        define(config, AbilityProperty.MineActivation, "Mine", "Activation time", "MineActivationTime", false, "mine activation time");
+        define(config, AbilityProperty.MineBlowTime, "Mine", "Blow up time", "MineBlowUpTime", false, "mine blow up time");
+        define(config, AbilityProperty.MineArea, "Mine", "Trigger area", "MineTriggerArea", true, "mine trigger area");
+        define(config, AbilityProperty.TeleportArea, "Teleport", "Area", "TeleportArea", true, "teleport area");
+        define(config, AbilityProperty.HookLength, "Grappling hook", "Length", "GrapplingHookLength", true, "grappling hook length");
+        define(config, AbilityProperty.MagnetHold, "Magnet gun", "Hold duration", "MagnetGunHoldDuration", true, "magnet gun hold duration");
+        invisibleRecharge = toggle(config, "Invisibility", "Recharge while invisible", "InvisibilityRechargeWhileInvisible", "Local games: the invisibility cooldown recharges while the player is invisible.");
         foreach (var name in pushables) {
             info(name).pushable = bind(config, id(name) + "Pushable", false, null, "Local games: gust and meteor shockwaves push the " + name.ToLowerInvariant() + " back.");
         }

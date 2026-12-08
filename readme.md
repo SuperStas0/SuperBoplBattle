@@ -35,7 +35,7 @@ Match settings, each fixed or randomized every round in a set range with the dic
 - Projectile speed
 - Natural ability spawning, guaranteed offensive weapon and random mirroring switches
 
-Ability properties, each fixed or randomized: cooldown for every ability, cast time for abilities with a wind-up, values such as dash length or beam duration, and a Pushable switch for black hole, teleport and revival. Modded abilities only have bans.
+Ability properties, each fixed or randomized: cooldown for every ability, cast time for abilities with a wind-up, values such as dash length, mine trigger area or magnet gun hold duration, a Pushable switch for black hole, teleport and revival, and a Recharge while invisible switch for invisibility. Modded abilities only have bans.
 
 Quality of life features:
 - Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Mayhem, Secrets and Chaos)
