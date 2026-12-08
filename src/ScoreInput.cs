@@ -10,6 +10,8 @@ namespace SuperBoplBattle;
 public static class ScoreInput {
     public static bool active;
 
+    private const float pressGap = 1f;
+
     private static readonly FieldInfo loadingField = AccessTools.Field(typeof(CharacterStatsList), "isLoading");
     private static readonly AccessTools.FieldRef<CharacterStatsList, float> shownTime = AccessTools.FieldRefAccess<CharacterStatsList, float>("timeSinceDisabled");
     private static readonly AccessTools.FieldRef<CharacterStatsList, float> inputDelay = AccessTools.FieldRefAccess<CharacterStatsList, float>("TimeBeforeInputsAreAllowed");
@@ -17,6 +19,7 @@ public static class ScoreInput {
     private static bool forceStart;
     private static int shownScene = -1;
     private static int shownRolls = -1;
+    private static float pressed = -pressGap;
 
     private static readonly Dictionary<int, bool> leaveArmed = new Dictionary<int, bool>();
     private static readonly Dictionary<int, bool> startArmed = new Dictionary<int, bool>();
@@ -37,6 +40,12 @@ public static class ScoreInput {
         get {
             if (shownRolls >= 0 && shownRolls != Round.rollCount) return true;
             return shownScene >= 0 && SceneManager.GetActiveScene().handle != shownScene;
+        }
+    }
+
+    private static bool continuing {
+        get {
+            return Features.autoContinue.Value && !GameLobby.isPlayingAReplay;
         }
     }
 
@@ -82,7 +91,6 @@ public static class ScoreInput {
             result = false;
             return;
         }
-        if (!local) return;
         if (leave) {
             if (menuOn || (Features.fixHeldLeave.Value && !armed(leaveArmed, player.Id, false))) result = false;
         }
@@ -104,14 +112,30 @@ public static class ScoreInput {
             }
         }
         forceStart = ready(players);
+        if (forceStart && GameLobby.isOnlineGame) pressed = Time.unscaledTime;
         active = true;
     }
 
-    private static bool ready(IEnumerable<Player> players) {
-        if (!Features.autoContinue.Value || !local || loading || stale || showing > 0) return false;
+    private static bool ready(List<Player> players) {
+        if (!continuing || loading || stale || showing > 0) return false;
         if (PauseMenu.open || PauseMenu.closedNow || SettingsMenu.blocking) return false;
+        var online = GameLobby.isOnlineGame;
         foreach (var player in players) {
-            if (player.HasAbilitySelectOpenend) return false;
+            if ((!online || player.IsLocalPlayer) && player.HasAbilitySelectOpenend) return false;
+        }
+        return !online || Time.unscaledTime - pressed >= pressGap && othersReady(players);
+    }
+
+    private static bool othersReady(List<Player> players) {
+        var manager = SteamManager.instance;
+        if (manager == null || manager.connectedPlayers == null) return false;
+        foreach (var connection in manager.connectedPlayers) {
+            if (connection.lobby_isReady) continue;
+            var won = false;
+            foreach (var player in players) {
+                if (player.steamId.Value == connection.id.Value) won = player.WonThisRound;
+            }
+            if (!won) return false;
         }
         return true;
     }
@@ -121,7 +145,7 @@ public static class ScoreInput {
         [HarmonyPrefix]
         private static void prefix(CharacterStatsList __instance, GameObject ___nextLevelRef, GameObject ___changeAbilitiesRef) {
             update();
-            if (!Features.autoContinue.Value || !local) return;
+            if (!continuing) return;
             if (forceStart) shownTime(__instance) = Mathf.Max(shownTime(__instance), inputDelay(__instance));
             if (___nextLevelRef != null && ___nextLevelRef.activeSelf) ___nextLevelRef.SetActive(false);
             if (___changeAbilitiesRef != null && ___changeAbilitiesRef.activeSelf) ___changeAbilitiesRef.SetActive(false);
@@ -152,7 +176,7 @@ public static class ScoreInput {
     public static class HideButtons {
         [HarmonyPrefix]
         private static bool prefix(float __1, ref IEnumerator __result) {
-            if (!Features.autoContinue.Value || !local) return true;
+            if (!continuing) return true;
             showing++;
             __result = wait(__1);
             return false;
