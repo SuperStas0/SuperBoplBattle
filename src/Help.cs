@@ -49,10 +49,10 @@ public static class Help {
         add("Unique cooldowns", "Rolls a separate cooldown multiplier for each ability slot", null);
         add("Unique blackholes", "Rolls a separate scale for each black hole", null);
         add("Unique hide", "Rolls hiding separately for each ability slot", "uniquehide.png", 300f);
-        add("Unique scales", "Rolls a separate scale for each player", null);
+        add("Unique scales", "Rolls a separate scale for each player", "scales.png", 470f);
         add("Display randomizations", "Displays randomized values on round start", "display.png", 480f);
         add("Natural ability spawning", "Abilities drop from the sky during a match", null);
-        add("Random mirroring", "Random ability slots in the same position get the same ability for every player", null);
+        add("Random mirroring", "Random ability slots in the same position get the same ability for every player", "mirror.png", 340f);
         add("Help", "Shows help popups for all settings on hover", null);
         add("Presets", "Opens the settings presets menu", null);
         add("Reset match", "Resets match settings to default values", null);
@@ -68,7 +68,7 @@ public static class Help {
         add("Sudden death timer", "Adds a visual sudden death timer", "timer.png");
         add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", "swap.png", 500f);
         add("Auto continue", "Automatically advances the score screen", null);
-        add("Display timers", "Shows bars below players that shrink while a rock, time stop wind-up, time stop or beam lasts, and below grenades until they explode", null);
+        add("Display timers", "Shows bars below players that shrink while a rock, time stop wind-up, time stop or beam lasts, and below grenades until they explode", "bars.png", 260f);
         add("Fair draw", "Winners dying before the score screen appears make the round a draw with every player who died shortly before", null);
         add("8-directional keyboard aiming", "Movement keys pressed while aiming snap the aim to 8 directions, like on a gamepad", null);
         add("Player memory", "Remembers the color, team and loadout of each controller and keyboard", null);

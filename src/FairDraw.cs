@@ -9,6 +9,7 @@ public static class FairDraw {
 
     private static readonly Dictionary<Player, Fix> deaths = new Dictionary<Player, Fix>();
     private static readonly Dictionary<Player, int> bodies = new Dictionary<Player, int>();
+    private static readonly HashSet<Player> spawned = new HashSet<Player>();
     private static int winner = none;
     private static Fix window;
 
@@ -20,7 +21,8 @@ public static class FairDraw {
 
     private static void record() {
         foreach (var player in PlayerHandler.Get().PlayerList()) {
-            if (!player.IsAlive && !deaths.ContainsKey(player)) died(player);
+            if (player.IsAlive) spawned.Add(player);
+            else if (spawned.Contains(player) && !deaths.ContainsKey(player)) died(player);
         }
     }
 
@@ -55,6 +57,7 @@ public static class FairDraw {
         private static void prefix() {
             deaths.Clear();
             bodies.Clear();
+            spawned.Clear();
             winner = none;
         }
     }

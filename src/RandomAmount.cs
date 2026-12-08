@@ -25,8 +25,8 @@ public static class RandomAmountSpawn {
     [HarmonyPrefix]
     private static void prefix(GameSessionHandler __instance, out List<Saved> __state) {
         __state = null;
-        var count = Round.abilityCount;
-        if (count <= 0) return;
+        if (!Round.local || Settings.Get() == null) return;
+        var count = Mathf.Clamp(Settings.Get().NumberOfAbilities, 1, 3);
         var list = __instance.PlayerPrefab.abilityIcons;
         var index = JoinRandomizer.indexIn(list);
         __state = new List<Saved>();

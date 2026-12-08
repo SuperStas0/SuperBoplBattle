@@ -133,26 +133,32 @@ public static class PlayerMemory {
         box.UpdatePlayerInit();
     }
 
-    private static void resolveColors() {
+    private static void resolveColors(CharacterSelectBox joined) {
         var boxes = handler().characterSelectBoxes;
+        var own = colorOf(joined);
+        if (own != null && usedByRemembered(boxes, joined, own.selectedIndex)) moveColor(boxes, joined, own);
         foreach (var box in boxes) {
             if (box.menuState == CharSelectMenu.join || remembered.Contains(box)) continue;
             var color = colorOf(box);
-            if (color == null || !usedByRemembered(boxes, color.selectedIndex)) continue;
-            var count = color.playerColors.Length;
-            for (var step = 1; step < count; step++) {
-                var index = (color.selectedIndex + step) % count;
-                if (used(boxes, box, index)) continue;
-                color.Select(index);
-                box.UpdatePlayerInit();
-                break;
-            }
+            if (color == null || !usedByRemembered(boxes, box, color.selectedIndex)) continue;
+            moveColor(boxes, box, color);
         }
     }
 
-    private static bool usedByRemembered(CharacterSelectBox[] boxes, int index) {
+    private static void moveColor(CharacterSelectBox[] boxes, CharacterSelectBox box, SelectColor color) {
+        var count = color.playerColors.Length;
+        for (var step = 1; step < count; step++) {
+            var index = (color.selectedIndex + step) % count;
+            if (used(boxes, box, index)) continue;
+            color.Select(index);
+            box.UpdatePlayerInit();
+            return;
+        }
+    }
+
+    private static bool usedByRemembered(CharacterSelectBox[] boxes, CharacterSelectBox self, int index) {
         foreach (var box in boxes) {
-            if (box.menuState == CharSelectMenu.join || !remembered.Contains(box)) continue;
+            if (box == self || box.menuState == CharSelectMenu.join || !remembered.Contains(box)) continue;
             var color = colorOf(box);
             if (color != null && color.selectedIndex == index) return true;
         }
@@ -209,7 +215,7 @@ public static class PlayerMemory {
             remembered.Remove(__instance);
             if (!Features.playerMemory.Value) return;
             apply(__instance);
-            resolveColors();
+            resolveColors(__instance);
         }
     }
 
