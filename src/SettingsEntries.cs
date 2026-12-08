@@ -196,7 +196,7 @@ public static class SettingsEntries {
         amountOne.prefix = "1 ability: ";
         defaults(amountOne, Rando.amountOne, null);
         var amount = card("Abilities amount", Rando.amountOn, new SettingsEntry[] {
-            choice("Abilities amount", false, new string[] { "1", "2", "3" }, () => settings.NumberOfAbilities - 1, value => settings.NumberOfAbilities = value + 1)
+            choice("Abilities amount", false, new string[] { "1", "2", "3" }, () => RandomAmountGetter.stored(settings) - 1, value => settings.NumberOfAbilities = value + 1)
         }, new SettingsEntry[] { amountOne, amountTwo }, null,
             () => "3 abilities: " + Numbers.text(Math.Max(0.0, 100.0 - Rando.amountTwo.Value - Rando.amountOne.Value), 1.0) + "%");
         amount.wide = true;
@@ -242,6 +242,8 @@ public static class SettingsEntries {
 
     public static SettingCard[] abilityCards(AbilityInfo info) {
         var list = new List<SettingCard>();
+        if (info.cooldown != null) list.Add(propertyCard(info.cooldown));
+        if (info.cast != null && AbilitySettings.baseCast(info.name) > 0.0) list.Add(propertyCard(info.cast));
         if (info.name == "Black hole") {
             var usesRange = range(useNames(), null, () => AbilitySettings.holeUsesMin.Value, value => AbilitySettings.holeUsesMin.Value = Numbers.whole(value), () => AbilitySettings.holeUsesMax.Value, value => AbilitySettings.holeUsesMax.Value = Numbers.whole(value));
             uses(usesRange);
@@ -262,8 +264,6 @@ public static class SettingsEntries {
         foreach (var setting in info.properties) {
             list.Add(propertyCard(setting));
         }
-        if (info.cast != null && AbilitySettings.baseCast(info.name) > 0.0) list.Add(propertyCard(info.cast));
-        if (info.cooldown != null) list.Add(propertyCard(info.cooldown));
         if (info.pushable != null) {
             var pushable = info.pushable;
             list.Add(card("Pushable", null, new SettingsEntry[] {

@@ -139,7 +139,7 @@ public static class Presets {
             }
             if (part == abilities) values.Add(keyOf(BannedAbilities.stored) + equal + BannedAbilities.stored.GetSerializedValue());
             var settings = Settings.Get();
-            if (part == match && settings != null) values.Add(abilitiesKey + equal + settings.NumberOfAbilities);
+            if (part == match && settings != null) values.Add(abilitiesKey + equal + RandomAmountGetter.stored(settings));
         }
         if (codes.Length == 0) return;
         var named = clean(title);

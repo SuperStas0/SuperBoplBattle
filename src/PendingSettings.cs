@@ -25,7 +25,7 @@ public static class PendingSettings {
 
     public static void open() {
         var settings = Settings.Get();
-        if (abilities < 0 && settings != null) roundAbilities = settings.NumberOfAbilities;
+        if (abilities < 0 && settings != null) roundAbilities = RandomAmountGetter.stored(settings);
         foreach (var pair in changes) {
             pair.Key.BoxedValue = pair.Value.value;
         }
@@ -51,9 +51,10 @@ public static class PendingSettings {
         opened.Clear();
         var settings = Settings.Get();
         if (settings == null || roundAbilities < 0) return;
-        if (settings.NumberOfAbilities == roundAbilities) abilities = -1;
+        var stored = RandomAmountGetter.stored(settings);
+        if (stored == roundAbilities) abilities = -1;
         else {
-            abilities = settings.NumberOfAbilities;
+            abilities = stored;
             settings.NumberOfAbilities = roundAbilities;
             Persist.dirty = true;
         }

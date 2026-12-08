@@ -6,8 +6,21 @@ namespace SuperBoplBattle;
 
 [HarmonyPatch(typeof(Settings), nameof(Settings.NumberOfAbilities), MethodType.Getter)]
 public static class RandomAmountGetter {
+    private static bool reading;
+
+    public static int stored(Settings settings) {
+        reading = true;
+        try {
+            return settings.NumberOfAbilities;
+        }
+        finally {
+            reading = false;
+        }
+    }
+
     [HarmonyPostfix]
     private static void postfix(ref int __result) {
+        if (reading) return;
         var rolled = Round.abilityCount;
         if (rolled > 0) __result = rolled;
     }

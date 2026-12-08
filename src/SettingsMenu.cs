@@ -11,6 +11,18 @@ using UnityEngine.UI;
 
 namespace SuperBoplBattle;
 
+public class PageFit : MonoBehaviour {
+    public float needed;
+
+    private void LateUpdate() {
+        var rect = (RectTransform)transform;
+        var height = rect.rect.height;
+        if (height <= 0f) return;
+        var scale = Mathf.Min(1f, height / needed);
+        if (rect.localScale.x != scale) rect.localScale = new Vector3(scale, scale, 1f);
+    }
+}
+
 public class SettingsMenu : MonoBehaviour {
     private const float cardGap = 14f;
     private const float cardColumnGap = 24f;
@@ -359,6 +371,7 @@ public class SettingsMenu : MonoBehaviour {
 
         var match = UiKit.rect("Match", inner);
         UiKit.stretch(match, Vector2.zero, Vector2.one);
+        match.pivot = new Vector2(0.5f, 1f);
         match.offsetMin = new Vector2(40f, 66f);
         match.offsetMax = new Vector2(-40f, -96f);
         matchPage = match.gameObject;
@@ -372,6 +385,7 @@ public class SettingsMenu : MonoBehaviour {
             var side = (i - 1) / perColumn * 0.5f;
             matchCell(cards.card(match, list[i], true), side, side + 0.5f, first + (1 + (i - 1) % perColumn) * step, Cards.gridHeight);
         }
+        match.gameObject.AddComponent<PageFit>().needed = first + (perColumn + 1) * step - cardGap;
         abilities = new AbilitiesPage(inner, nav, cards);
         var resetAction = new System.Action(() => {
             if (page == 1) {

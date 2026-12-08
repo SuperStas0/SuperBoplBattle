@@ -17,7 +17,8 @@ public class Cards {
     private const float titlePad = 8f;
     private const float subHeight = 28f;
     private const float subFont = 16f;
-    private const float subTop = titlePad + subHeight + 4f;
+    private const float subGap = 4f;
+    private const float subTop = titlePad + subHeight + subGap;
     private const float left = 18f;
     private const float right = 10f;
     private const float titleShare = 0.3f;
@@ -157,11 +158,37 @@ public class Cards {
             randomHolder.gameObject.SetActive(value == 1);
             if (subHolder != null) subHolder.gameObject.SetActive(value == 1);
             if (info != null) info.gameObject.SetActive(value == 1);
-            if (info == null && !under) return;
-            if (grid) title.rectTransform.offsetMin = new Vector2(0f, value == 1 ? subTop : titlePad);
-            else title.rectTransform.anchorMin = new Vector2(0f, value == 1 ? infoShare : 0f);
+            if (!grid && info != null) title.rectTransform.anchorMin = new Vector2(0f, value == 1 ? infoShare : 0f);
         });
+        if (grid && (info != null || under)) {
+            var laid = -1;
+            refreshers.Add(() => {
+                var state = (on() ? 1 : 0) + (titlesSized ? 2 : 0);
+                if (state == laid) return;
+                laid = state;
+                stackTitle(title, info, subHolder, on());
+            });
+        }
         return rect;
+    }
+
+    private static void stackTitle(TextMeshProUGUI title, TextMeshProUGUI info, RectTransform option, bool shown) {
+        var rect = title.rectTransform;
+        if (!shown) {
+            rect.offsetMin = new Vector2(0f, titlePad);
+            rect.offsetMax = new Vector2(-8f, -titlePad);
+            return;
+        }
+        var width = rect.rect.width;
+        var room = gridHeight - titlePad - subTop;
+        var tall = width > 0f ? Mathf.Min(title.GetPreferredValues(title.text, width, 0f).y, room) : room;
+        var bottom = (gridHeight - tall - subGap - subHeight) * 0.5f;
+        rect.offsetMin = new Vector2(0f, bottom + subHeight + subGap);
+        rect.offsetMax = new Vector2(-8f, -bottom);
+        if (option != null) option.anchoredPosition = new Vector2(0f, bottom);
+        if (info == null) return;
+        info.rectTransform.offsetMin = new Vector2(0f, bottom);
+        info.rectTransform.offsetMax = new Vector2(-8f, bottom + subHeight);
     }
 
     private void sizeTitles() {

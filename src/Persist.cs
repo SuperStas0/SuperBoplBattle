@@ -43,7 +43,7 @@ public static class Persist {
         dirty = false;
         var settings = Settings.Get();
         if (settings == null) return;
-        PlayerPrefs.SetInt("NumberOfAbilities", settings.NumberOfAbilities);
+        PlayerPrefs.SetInt("NumberOfAbilities", RandomAmountGetter.stored(settings));
         PlayerPrefs.SetInt("AllowScreenShake", settings.AllowScreenShake ? 1 : 0);
         PlayerPrefs.SetInt("MusicVolume", settings.MusicVolume);
         PlayerPrefs.SetInt("SfxVolume", settings.SfxVolume);
