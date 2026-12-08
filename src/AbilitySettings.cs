@@ -239,7 +239,7 @@ public static class AbilitySettings {
         return named.name;
     }
 
-    private static GameObject prefabOf(string name) {
+    public static GameObject prefabOf(string name) {
         if (SteamManager.instance == null || SteamManager.instance.abilityIcons == null) return null;
         foreach (var entry in SteamManager.instance.abilityIcons.sprites) {
             if (entry.name == name && entry.associatedGameObject != null) return entry.associatedGameObject;

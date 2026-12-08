@@ -301,6 +301,11 @@ public static class SettingsEntries {
             seconds(fixedEntry, full);
             seconds(rangeEntry, full);
         }
+        else {
+            var property = (AbilityProperty)Array.IndexOf(AbilitySettings.specific, setting);
+            based(fixedEntry, property);
+            based(rangeEntry, property);
+        }
         var item = card(setting.label, setting.random, new SettingsEntry[] { fixedEntry }, new SettingsEntry[] { rangeEntry }, null, null);
         item.helpKey = setting.helpKey;
         item.helpTitle = setting.title;
@@ -322,6 +327,18 @@ public static class SettingsEntries {
             double number;
             if (!Numbers.read(text, 1.0, out number)) return null;
             return Math.Max(0.0, number / full * 10.0);
+        };
+    }
+
+    private static void based(SettingsEntry entry, AbilityProperty property) {
+        var multiplierText = entry.format;
+        var multiplierValue = entry.parse;
+        entry.format = tenths => BaseValues.known(property) ? BaseValues.text(property, tenths / 10.0) : multiplierText(tenths);
+        entry.parse = text => {
+            if (!BaseValues.known(property)) return multiplierValue(text);
+            double number;
+            if (!Numbers.read(text, 1.0, out number)) return null;
+            return Math.Max(0.0, number / BaseValues.of(property) * 10.0);
         };
     }
 
