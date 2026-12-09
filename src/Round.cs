@@ -307,9 +307,6 @@ public static class Round {
             else addScale(item, playerScaleShared);
             rows.Add(item);
         }
-        foreach (var setting in AbilitySettings.settings) {
-            if (setting.rolledOn && (!propertiesUnique || setting.perRound)) rows.Add(row(setting.title, setting.min.Value / 10.0, setting.max.Value / 10.0, setting.higherBetter, setting.rolled));
-        }
         return rows;
     }
 
