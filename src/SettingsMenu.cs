@@ -29,6 +29,12 @@ public class SettingsMenu : MonoBehaviour {
     private const float holdLimit = 3f;
     private const float tabWidth = 240f;
     private const float tabGap = 16f;
+    private const float warningRight = 137f;
+    private const float warningTop = 54f;
+    private const float warningWidth = 400f;
+    private const float warningHeight = 140f;
+    private const float warningSize = 24f;
+    private const float warningPad = 10f;
     private static readonly string[] pageNames = new string[] { "General", "Match", "Abilities", "Maps" };
 
     private static SettingsMenu instance;
@@ -473,27 +479,42 @@ public class SettingsMenu : MonoBehaviour {
 
         warningRect = UiKit.rect("Version warning", root.transform);
         warningRect.anchorMin = warningRect.anchorMax = warningRect.pivot = new Vector2(1f, 1f);
-        warningRect.anchoredPosition = new Vector2(-136f, -24f);
-        UiKit.fill(warningRect, new Color(0f, 0f, 0f, 0.6f), 22);
-        warning = UiKit.label(warningRect, "", 22f, UiKit.yellow, TextAlignmentOptions.Center);
+        warningRect.anchoredPosition = new Vector2(-warningRight, -warningTop);
+        UiKit.fill(warningRect, new Color(0f, 0f, 0f, 0.6f), 16);
+        warning = UiKit.label(warningRect, "", warningSize, Color.white, TextAlignmentOptions.TopLeft);
         UiKit.stretch(warning.rectTransform, Vector2.zero, Vector2.one);
         warning.enableWordWrapping = true;
-        warning.margin = new Vector4(16f, 6f, 16f, 6f);
+        warning.richText = true;
+        warning.margin = new Vector4(warningPad, warningPad, warningPad, warningPad);
+        UiKit.fit(warning, 18f, warningSize);
         warningRect.gameObject.SetActive(false);
     }
 
     private void updateWarning() {
         var lines = new List<string>();
-        if (OnlineSync.mismatch != null) lines.Add("Settings are not shared. Every player needs SuperBoplBattle " + Plugin.version + ": " + OnlineSync.mismatch);
-        if (OnlineSync.modMismatch != null) lines.Add("Different mods: " + OnlineSync.modMismatch);
+        var title = "<color=#" + ColorUtility.ToHtmlStringRGB(UiKit.yellow) + ">";
+        if (OnlineSync.settling && SteamManager.LocalPlayerIsLobbyOwner) lines.Add(title + "Sending settings to players</color>");
+        if (OnlineSync.versionIssues.Count > 0) {
+            lines.Add(title + "Settings not shared</color>");
+            lines.AddRange(OnlineSync.versionIssues);
+        }
+        if (OnlineSync.modIssues.Count > 0) {
+            lines.Add(title + "Different mods</color>");
+            lines.AddRange(OnlineSync.modIssues);
+        }
         var text = onlineLobby && !open && lines.Count > 0 ? string.Join("\n", lines) : null;
         if (warningRect.gameObject.activeSelf != (text != null)) warningRect.gameObject.SetActive(text != null);
         if (text == null || text == shownWarning) return;
         shownWarning = text;
         warning.text = text;
-        var width = Mathf.Min(warning.GetPreferredValues(text).x + 32f, 760f);
-        var height = warning.GetPreferredValues(text, width - 32f, 0f).y + 12f;
-        warningRect.sizeDelta = new Vector2(width, Mathf.Max(96f, height));
+        warning.enableAutoSizing = false;
+        warning.fontSize = warningSize;
+        var height = warning.GetPreferredValues(text, warningWidth - 2f * warningPad, 0f).y + 2f * warningPad;
+        if (height > warningHeight) {
+            height = warningHeight;
+            warning.enableAutoSizing = true;
+        }
+        warningRect.sizeDelta = new Vector2(warningWidth, height);
     }
 
     private static void anchorTop(RectTransform item, Vector2 position, Vector2 size) {

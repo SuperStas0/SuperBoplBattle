@@ -11,10 +11,12 @@ public static class OnlineSync {
 
     private const string key = "SuperBoplBattle";
     private const string modsKey = "SuperBoplBattle.mods";
+    private const string ackKey = "SuperBoplBattle.applied";
     private const int chunkSize = 4000;
     private const int chunkLimit = 64;
     private const float interval = 0.5f;
     private const float changeDelay = 0.2f;
+    private const float joinGrace = 5f;
 
     private static float lastPoll = -interval;
     private static ulong lobbyId;
@@ -24,9 +26,12 @@ public static class OnlineSync {
     private static bool shared;
     private static bool failed;
     private static bool pending;
+    private static string acked;
 
-    public static string mismatch;
-    public static string modMismatch;
+    public static bool settling;
+    public static readonly List<string> versionIssues = new List<string>();
+    public static readonly List<string> modIssues = new List<string>();
+    private static readonly Dictionary<ulong, float> seen = new Dictionary<ulong, float>();
 
     public static bool following {
         get {
@@ -94,8 +99,9 @@ public static class OnlineSync {
         catch (System.Exception error) {
             failed = true;
             shared = false;
-            mismatch = null;
-            modMismatch = null;
+            settling = false;
+            versionIssues.Clear();
+            modIssues.Clear();
             Plugin.log.LogError(error);
         }
     }
@@ -105,14 +111,17 @@ public static class OnlineSync {
         if (manager == null || !Steamworks.SteamClient.IsValid || !manager.currentLobby.Id.IsValid) {
             restore();
             shared = false;
-            mismatch = null;
-            modMismatch = null;
+            settling = false;
+            versionIssues.Clear();
+            modIssues.Clear();
             return;
         }
         var lobby = manager.currentLobby;
         if (lobby.Id.Value != lobbyId) {
             lobbyId = lobby.Id.Value;
             published = null;
+            acked = null;
+            seen.Clear();
         }
         var owner = SteamManager.LocalPlayerIsLobbyOwner;
         PublicLobby.update(lobby, owner);
@@ -122,18 +131,33 @@ public static class OnlineSync {
             sendAmount(manager);
         }
         else if (Round.current != null) return;
-        else if (!(lobby.GetData(key) ?? "").StartsWith(Plugin.version + "|")) restore();
+        else if (!(lobby.GetData(key) ?? "").StartsWith(Plugin.version + "|")) {
+            restore();
+            acknowledge(lobby, "");
+        }
         else {
             var body = read(lobby);
-            if (body != null) follow(body);
+            if (body != null) {
+                follow(body);
+                acknowledge(lobby, hash(body));
+            }
         }
-        shared = everyone(lobby) && (owner || following);
+        shared = everyone(lobby, owner) && (owner || following);
     }
 
-    private static bool everyone(Steamworks.Data.Lobby lobby) {
+    private static void acknowledge(Steamworks.Data.Lobby lobby, string value) {
+        if (value == acked) return;
+        lobby.SetMemberData(ackKey, value);
+        acked = value;
+    }
+
+    private static bool everyone(Steamworks.Data.Lobby lobby, bool owner) {
         var all = true;
-        var others = new List<string>();
-        var mods = new List<string>();
+        var waiting = false;
+        var expected = owner && published != null ? hash(published) : null;
+        var vanilla = string.IsNullOrEmpty(lobby.GetData(PublicLobby.codeKey));
+        versionIssues.Clear();
+        modIssues.Clear();
         foreach (var member in lobby.Members) {
             var version = lobby.GetMemberData(member, key);
             if (member.Id.Value == Steamworks.SteamClient.SteamId.Value) {
@@ -143,16 +167,23 @@ public static class OnlineSync {
                 all = false;
                 continue;
             }
+            float since;
+            if (!seen.TryGetValue(member.Id.Value, out since)) {
+                since = Time.unscaledTime;
+                seen[member.Id.Value] = since;
+            }
             if (version != Plugin.version) {
                 all = false;
-                others.Add(member.Name + " (" + (string.IsNullOrEmpty(version) ? "missing" : version) + ")");
+                if (vanilla) continue;
+                if (!string.IsNullOrEmpty(version)) versionIssues.Add(member.Name + ": version " + version);
+                else if (Time.unscaledTime - since >= joinGrace) versionIssues.Add(member.Name + ": no SuperBoplBattle");
                 continue;
             }
+            if (expected != null && lobby.GetMemberData(member, ackKey) != expected) waiting = true;
             var difference = ModList.compare(lobby.GetMemberData(member, modsKey));
-            if (difference != null) mods.Add(member.Name + " " + difference);
+            if (difference != null && !vanilla) modIssues.Add(member.Name + ": " + difference);
         }
-        mismatch = others.Count == 0 ? null : string.Join(", ", others);
-        modMismatch = mods.Count == 0 ? null : string.Join("; ", mods);
+        settling = waiting;
         return all;
     }
 

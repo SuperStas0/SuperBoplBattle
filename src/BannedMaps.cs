@@ -126,6 +126,21 @@ public static class BannedMaps {
         return list;
     }
 
+    public static void pickOnline() {
+        var list = allowed(count);
+        AccessTools.StaticFieldRefAccess<byte>(typeof(GameSession), "currentLevel") = (byte)(list.Count == 0 ? 0 : list[Random.Range(0, list.Count)]);
+    }
+
+    public static void loadOnline(string scene) {
+        var level = SteamManager.startParameters.currentLevel;
+        if (!OnlineSync.active || level == 0 || level >= count) {
+            SceneManager.LoadScene(scene);
+            return;
+        }
+        GameSession.SetCurrentLevel(level);
+        SceneManager.LoadScene(firstScene + level);
+    }
+
     public static void loadFirst(string scene) {
         var list = allowed(count);
         if (list.Count == 0 || list[0] == 0) {
@@ -175,5 +190,41 @@ public static class FirstMapPatch {
             return codes;
         }
         throw new System.InvalidOperationException("CharacterSelectHandler.TryStartGame_inner: first level load not found");
+    }
+}
+
+[HarmonyPatch(typeof(CharacterSelectHandler_online), nameof(CharacterSelectHandler_online.ForceStartGame))]
+public static class OnlineFirstMapPatch {
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> transpiler(IEnumerable<CodeInstruction> instructions) {
+        var target = AccessTools.Method(typeof(SceneManager), nameof(SceneManager.LoadScene), new System.Type[] { typeof(string) });
+        var replacement = AccessTools.Method(typeof(BannedMaps), nameof(BannedMaps.loadOnline));
+        var codes = new List<CodeInstruction>(instructions);
+        for (var i = 1; i < codes.Count; i++) {
+            if (!codes[i].Calls(target) || !codes[i - 1].Is(OpCodes.Ldstr, "Level1")) continue;
+            codes[i] = new CodeInstruction(OpCodes.Call, replacement).MoveLabelsFrom(codes[i]);
+            return codes;
+        }
+        throw new System.InvalidOperationException("CharacterSelectHandler_online.ForceStartGame: first level load not found");
+    }
+}
+
+[HarmonyPatch(typeof(CharacterSelectHandler_online), nameof(CharacterSelectHandler_online.TryStartGame))]
+public static class OnlineStartPatch {
+    private static float lastSound = -10f;
+
+    [HarmonyPrefix]
+    private static bool prefix() {
+        if (GameLobby.isPlayingAReplay || !SteamManager.LocalPlayerIsLobbyOwner) return true;
+        if (OnlineSync.settling) {
+            if (Time.unscaledTime - lastSound > 0.5f) {
+                lastSound = Time.unscaledTime;
+                var audio = AudioManager.Get();
+                if (audio != null) audio.Play("decline");
+            }
+            return false;
+        }
+        if (OnlineSync.active) BannedMaps.pickOnline();
+        return true;
     }
 }
