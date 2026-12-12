@@ -119,8 +119,14 @@ public static class TimerBars {
         return RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRect, screen, null, out local);
     }
 
+    private static bool covered(TimerBar bar) {
+        if (bar.target == null) return false;
+        var center = bar.target.bounds.center;
+        return SmokeCover.covers(new Vector2(center.x, center.y), radius(bar.target));
+    }
+
     private static void place(TimerBar bar, bool placed, float x, float y) {
-        var visible = placed && bar.shown();
+        var visible = placed && bar.shown() && !covered(bar);
         if (bar.gameObject.activeSelf != visible) bar.gameObject.SetActive(visible);
         if (!visible) return;
         var half = (1f - Mathf.Clamp01(bar.progress())) * 0.5f;
@@ -176,6 +182,51 @@ public static class TimerBars {
             }
             if (placed && y < local.y - gap) bottoms[first.player] = y + spacing;
         }
+    }
+}
+
+[HarmonyPatch(typeof(FlammableSmoke), "Awake")]
+public static class SmokeCover {
+    private const float hiddenShare = 0.95f;
+    private const int samples = 11;
+    private static readonly List<FlammableSmoke> clouds = new List<FlammableSmoke>();
+    private static readonly List<Vector3> circles = new List<Vector3>();
+    private static readonly AccessTools.FieldRef<FlammableSmoke, DPhysicsCircle> collider = AccessTools.FieldRefAccess<FlammableSmoke, DPhysicsCircle>("circleCollider");
+
+    [HarmonyPostfix]
+    private static void postfix(FlammableSmoke __instance) {
+        clouds.Add(__instance);
+    }
+
+    public static bool covers(Vector2 center, float size) {
+        clouds.RemoveAll(cloud => cloud == null || cloud.IsDestroyed);
+        if (clouds.Count == 0 || size <= 0f) return false;
+        circles.Clear();
+        foreach (var cloud in clouds) {
+            var circle = collider(cloud);
+            if (circle == null || !cloud.isActiveAndEnabled) continue;
+            var position = cloud.transform.position;
+            var reach = (float)circle.radius;
+            if (reach <= 0f || (new Vector2(position.x, position.y) - center).sqrMagnitude >= (reach + size) * (reach + size)) continue;
+            circles.Add(new Vector3(position.x, position.y, reach));
+        }
+        if (circles.Count == 0) return false;
+        var total = 0;
+        var inside = 0;
+        for (var i = 0; i < samples; i++) {
+            for (var j = 0; j < samples; j++) {
+                var offset = new Vector2(i * 2f / (samples - 1) - 1f, j * 2f / (samples - 1) - 1f);
+                if (offset.sqrMagnitude > 1f) continue;
+                var point = center + offset * size;
+                total++;
+                foreach (var circle in circles) {
+                    if ((new Vector2(circle.x, circle.y) - point).sqrMagnitude > circle.z * circle.z) continue;
+                    inside++;
+                    break;
+                }
+            }
+        }
+        return inside >= total * hiddenShare;
     }
 }
 
