@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace SuperBoplBattle;
@@ -11,8 +12,8 @@ public class MapsPage {
     private const float strip = 64f;
     private const float gap = 10f;
     private const float aspect = 16f / 9f;
-    private const float maxWidth = 260f;
-    private const float minWidth = 40f;
+    private const float tileWidth = 320f;
+    private const float barWidth = 8f;
     private const float buttonWidth = 180f;
     private const float buttonHeight = 52f;
     private const float tabWidth = 180f;
@@ -43,6 +44,9 @@ public class MapsPage {
 
     private readonly RectTransform page;
     private readonly RectTransform grid;
+    private readonly RectTransform content;
+    private readonly RectTransform bar;
+    private readonly RectTransform handle;
     private readonly PadNav nav;
     private readonly List<Tile> tiles = new List<Tile>();
     private readonly GameObject hintRow;
@@ -50,6 +54,10 @@ public class MapsPage {
     private readonly List<Tile> shown = new List<Tile>();
     private int group = -1;
     private Vector2 laidOut;
+    private float scroll;
+    private float maxScroll;
+    private float rowStep;
+    private Focus lastFocus;
 
     public MapsPage(RectTransform parent, PadNav nav, Cards cards) {
         this.nav = nav;
@@ -59,7 +67,27 @@ public class MapsPage {
         page.offsetMax = new Vector2(-40f, -96f);
         grid = UiKit.rect("Grid", page);
         UiKit.stretch(grid, Vector2.zero, Vector2.one);
+        grid.offsetMin = new Vector2(0f, strip);
         grid.offsetMax = new Vector2(0f, -buttonHeight - gap);
+        grid.gameObject.AddComponent<RectMask2D>();
+        content = UiKit.rect("Content", grid);
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = Vector2.one;
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = Vector2.zero;
+        bar = UiKit.rect("Scroll bar", grid);
+        bar.anchorMin = new Vector2(1f, 0f);
+        bar.anchorMax = Vector2.one;
+        bar.pivot = new Vector2(1f, 0.5f);
+        bar.anchoredPosition = Vector2.zero;
+        bar.sizeDelta = new Vector2(barWidth, 0f);
+        UiKit.fill(bar, UiKit.track, 4).raycastTarget = false;
+        handle = UiKit.rect("Handle", bar);
+        handle.anchorMin = new Vector2(0f, 1f);
+        handle.anchorMax = Vector2.one;
+        handle.pivot = new Vector2(0.5f, 1f);
+        UiKit.fill(handle, Color.white, 4).raycastTarget = false;
         for (var i = 0; i < groupNames.Length; i++) {
             groupTab(i);
         }
@@ -142,6 +170,7 @@ public class MapsPage {
         for (var i = 0; i < groupButtons.Count; i++) {
             UiKit.tint(groupButtons[i], i == group ? UiKit.yellow : UiKit.pillFill);
         }
+        scroll = 0f;
         laidOut = Vector2.zero;
     }
 
@@ -162,7 +191,7 @@ public class MapsPage {
 
     private void create(int map, CustomMap custom) {
         Image fill;
-        var rect = UiKit.frame(grid, custom == null ? "Map " + map : "Custom map " + custom.id, Color.white, 3f, out fill, 16, 13);
+        var rect = UiKit.frame(content, custom == null ? "Map " + map : "Custom map " + custom.id, Color.white, 3f, out fill, 16, 13);
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
         var tile = new Tile();
         var button = rect.gameObject.AddComponent<Button>();
@@ -230,31 +259,57 @@ public class MapsPage {
     private void layout(Vector2 area) {
         laidOut = area;
         var count = shown.Count;
-        var height = area.y - strip;
-        var best = 0f;
-        var bestColumns = 1;
-        for (var columns = 1; columns <= count; columns++) {
-            var rows = (count + columns - 1) / columns;
-            var width = Mathf.Min((area.x - (columns - 1) * gap) / columns, (height - (rows - 1) * gap) / rows * aspect);
-            if (width <= best) continue;
-            best = width;
-            bestColumns = columns;
-        }
-        best = Mathf.Clamp(best, minWidth, maxWidth);
-        var tall = best / aspect;
-        var used = (count + bestColumns - 1) / bestColumns;
-        var left = (area.x - (bestColumns * best + (bestColumns - 1) * gap)) / 2f;
-        var top = Mathf.Max(0f, (height - (used * tall + (used - 1) * gap)) / 2f);
+        var width = Mathf.Min(tileWidth, area.x - 2f * barWidth);
+        var tall = width / aspect;
+        var columns = Mathf.Max(1, Mathf.FloorToInt((area.x - 2f * barWidth + gap) / (width + gap)));
+        var rows = (count + columns - 1) / columns;
+        var used = Mathf.Min(count, columns);
+        var height = rows * tall + Mathf.Max(0, rows - 1) * gap;
+        var left = (area.x - (used * width + (used - 1) * gap)) / 2f;
+        var top = Mathf.Max(0f, (area.y - height) / 2f);
         for (var i = 0; i < count; i++) {
             var rect = shown[i].rect;
-            rect.sizeDelta = new Vector2(best, tall);
-            rect.anchoredPosition = new Vector2(left + i % bestColumns * (best + gap), -(top + i / bestColumns * (tall + gap)));
+            rect.sizeDelta = new Vector2(width, tall);
+            rect.anchoredPosition = new Vector2(left + i % columns * (width + gap), -(top + i / columns * (tall + gap)));
         }
+        content.sizeDelta = new Vector2(0f, Mathf.Max(area.y, height));
+        maxScroll = Mathf.Max(0f, height - area.y);
+        rowStep = tall + gap;
+        bar.gameObject.SetActive(maxScroll > 0f);
+        scrollTo(scroll);
+    }
+
+    private void scrollTo(float value) {
+        scroll = Mathf.Clamp(value, 0f, maxScroll);
+        content.anchoredPosition = new Vector2(0f, scroll);
+        if (maxScroll <= 0f) return;
+        var view = grid.rect.height;
+        var size = view * view / (view + maxScroll);
+        handle.sizeDelta = new Vector2(0f, size);
+        handle.anchoredPosition = new Vector2(0f, -(view - size) * scroll / maxScroll);
+    }
+
+    private void follow() {
+        var focus = nav.focus;
+        if (focus == lastFocus) return;
+        lastFocus = focus;
+        if (focus == null || focus.rect.parent != content) return;
+        scrollTo(-focus.rect.anchoredPosition.y + focus.rect.rect.height / 2f - grid.rect.height / 2f);
+    }
+
+    private void wheel() {
+        var mouse = Mouse.current;
+        if (mouse == null || maxScroll <= 0f) return;
+        var delta = mouse.scroll.ReadValue().y;
+        if (delta == 0f || !RectTransformUtility.RectangleContainsScreenPoint(grid, mouse.position.ReadValue(), null)) return;
+        scrollTo(scroll - Mathf.Sign(delta) * rowStep);
     }
 
     public void update() {
         var size = grid.rect.size;
         if (size.x > 1f && size != laidOut) layout(size);
+        follow();
+        wheel();
         foreach (var tile in tiles) {
             var state = banned(tile) ? 1 : 0;
             if (state == tile.state) continue;

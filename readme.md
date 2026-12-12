@@ -65,6 +65,7 @@ Quality of life features:
 | Click or `A` on an ability | Select it on the Abilities page |
 | Right click or `X` on an ability | Ban it on the Abilities page |
 | Click or `A` on a map | Ban it on the Maps page |
+| Mouse wheel | Scroll the Maps page |
 | Click or `A` on a lobby | Join it in the Lobbies window |
 
 # Building
