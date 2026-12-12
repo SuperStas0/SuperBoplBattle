@@ -25,6 +25,8 @@ public class MapsPage {
         public Image picture;
         public TextMeshProUGUI number;
         public int map;
+        public bool own;
+        public bool real;
         public int state = -1;
     }
 
@@ -92,24 +94,36 @@ public class MapsPage {
         tile.rect = rect;
         tile.border = rect.GetComponent<Image>();
         tile.map = map;
-        var texture = load(map);
-        if (texture != null) {
-            var pictureRect = UiKit.rect("Picture", fill.transform);
-            UiKit.stretch(pictureRect, Vector2.zero, Vector2.one);
-            tile.picture = pictureRect.gameObject.AddComponent<Image>();
-            tile.picture.sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
-            tile.picture.raycastTarget = false;
-        }
-        tile.number = UiKit.label(fill.transform, map.ToString(), 40f, Color.white, texture == null ? TextAlignmentOptions.Center : TextAlignmentOptions.BottomRight);
+        var pictureRect = UiKit.rect("Picture", fill.transform);
+        UiKit.stretch(pictureRect, Vector2.zero, Vector2.one);
+        tile.picture = pictureRect.gameObject.AddComponent<Image>();
+        tile.picture.raycastTarget = false;
+        tile.number = UiKit.label(fill.transform, map.ToString(), 40f, Color.white, TextAlignmentOptions.Center);
         UiKit.stretch(tile.number.rectTransform, Vector2.zero, Vector2.one);
         tile.number.margin = new Vector4(6f, 2f, 8f, 2f);
-        UiKit.fit(tile.number, 10f, texture == null ? 40f : 26f);
-        if (texture != null) {
-            tile.number.outlineWidth = 0.2f;
-            tile.number.outlineColor = Color.black;
-        }
+        tile.number.outlineColor = Color.black;
+        var texture = load(map);
+        tile.own = texture != null;
+        show(tile, texture == null ? null : Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f)));
         tiles.Add(tile);
         nav.addButton(rect, () => BannedMaps.toggle(map), "Map", null, () => !OnlineSync.following, () => OnlineSync.hostReason);
+    }
+
+    private static void show(Tile tile, Sprite sprite) {
+        tile.picture.sprite = sprite;
+        tile.picture.enabled = sprite != null;
+        tile.number.alignment = sprite == null ? TextAlignmentOptions.Center : TextAlignmentOptions.BottomRight;
+        tile.number.outlineWidth = sprite == null ? 0f : 0.2f;
+        UiKit.fit(tile.number, 10f, sprite == null ? 40f : 26f);
+    }
+
+    private static void preview(Tile tile) {
+        if (tile.own || tile.real) return;
+        var level = tile.map - 1;
+        MapPreviews.prepare(level);
+        var sprite = MapPreviews.sprite(level);
+        tile.real = MapPreviews.real(level);
+        if (sprite != tile.picture.sprite) show(tile, sprite);
     }
 
     private static Texture2D load(int map) {
@@ -155,6 +169,7 @@ public class MapsPage {
         var size = grid.rect.size;
         if (size.x > 1f && size != laidOut) layout(size);
         foreach (var tile in tiles) {
+            preview(tile);
             var state = BannedMaps.contains(tile.map) ? 1 : 0;
             if (state == tile.state) continue;
             tile.state = state;

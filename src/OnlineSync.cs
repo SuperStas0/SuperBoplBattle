@@ -24,6 +24,8 @@ public static class OnlineSync {
     private static bool failed;
     private static bool pending;
 
+    public static string mismatch;
+
     public static bool following {
         get {
             return own != null;
@@ -89,6 +91,7 @@ public static class OnlineSync {
         catch (System.Exception error) {
             failed = true;
             shared = false;
+            mismatch = null;
             Plugin.log.LogError(error);
         }
     }
@@ -98,6 +101,7 @@ public static class OnlineSync {
         if (manager == null || !Steamworks.SteamClient.IsValid || !manager.currentLobby.Id.IsValid) {
             restore();
             shared = false;
+            mismatch = null;
             return;
         }
         var lobby = manager.currentLobby;
@@ -122,11 +126,15 @@ public static class OnlineSync {
 
     private static bool everyone(Steamworks.Data.Lobby lobby) {
         var all = true;
+        var others = new List<string>();
         foreach (var member in lobby.Members) {
-            if (lobby.GetMemberData(member, key) == Plugin.version) continue;
-            if (member.Id.Value == Steamworks.SteamClient.SteamId.Value) lobby.SetMemberData(key, Plugin.version);
+            var version = lobby.GetMemberData(member, key);
+            if (version == Plugin.version) continue;
             all = false;
+            if (member.Id.Value == Steamworks.SteamClient.SteamId.Value) lobby.SetMemberData(key, Plugin.version);
+            else others.Add(member.Name + " (" + (string.IsNullOrEmpty(version) ? "missing" : version) + ")");
         }
+        mismatch = others.Count == 0 ? null : string.Join(", ", others);
         return all;
     }
 

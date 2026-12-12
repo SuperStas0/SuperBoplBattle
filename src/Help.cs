@@ -103,6 +103,7 @@ public static class Help {
         add("Magnet gun hold duration", "How long magnet gun holds an object before releasing it, in seconds", null);
         add("Spike size", "Length of spike. Its width scales with it", null);
         add("Recharge while invisible", "Lets the cooldown of invisibility recharge while the player is invisible", null);
+        add("Cancellable", "Jump cancels the meteor before it drops. With an air jump left, the player jumps and spends it, otherwise falls", null);
         add("Ability cooldown", "Cooldown of this ability in seconds. The cooldown multiplier of the match page applies on top", null);
         add("Pushable", "Lets gust and meteor shockwaves push it back", null);
         add("Ability cast time", "Wind-up time of this ability in seconds. Its wind-up animation plays faster or slower to fit it. The cast time multiplier of the match page applies on top", null);

@@ -40,6 +40,9 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject panel;
     private GameObject ownEvents;
     private RectTransform buttonRect;
+    private RectTransform warningRect;
+    private TextMeshProUGUI warning;
+    private string shownWarning;
     private GameObject mainPage;
     private GameObject matchPage;
     private AbilitiesPage abilities;
@@ -135,6 +138,7 @@ public class SettingsMenu : MonoBehaviour {
             return;
         }
         if (buttonRect.gameObject.activeSelf != (!open && !inRound)) buttonRect.gameObject.SetActive(!open && !inRound);
+        updateWarning();
         if (EventSystem.current == null && ownEvents == null) ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
         var tab = (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) || combo;
         if (!open) {
@@ -465,6 +469,27 @@ public class SettingsMenu : MonoBehaviour {
         colors.pressedColor = new Color(0.65f, 0.65f, 0.65f, 1f);
         button.colors = colors;
         button.onClick.AddListener(() => setOpen(!open));
+
+        warningRect = UiKit.rect("Version warning", root.transform);
+        warningRect.anchorMin = warningRect.anchorMax = warningRect.pivot = new Vector2(1f, 1f);
+        warningRect.anchoredPosition = new Vector2(-136f, -24f);
+        UiKit.fill(warningRect, new Color(0f, 0f, 0f, 0.6f), 22);
+        warning = UiKit.label(warningRect, "", 22f, UiKit.yellow, TextAlignmentOptions.Center);
+        UiKit.stretch(warning.rectTransform, Vector2.zero, Vector2.one);
+        warning.enableWordWrapping = true;
+        warning.margin = new Vector4(16f, 6f, 16f, 6f);
+        warningRect.gameObject.SetActive(false);
+    }
+
+    private void updateWarning() {
+        var text = onlineLobby && !open && OnlineSync.mismatch != null ? "Settings are not shared. Every player needs SuperBoplBattle " + Plugin.version + ": " + OnlineSync.mismatch : null;
+        if (warningRect.gameObject.activeSelf != (text != null)) warningRect.gameObject.SetActive(text != null);
+        if (text == null || text == shownWarning) return;
+        shownWarning = text;
+        warning.text = text;
+        var width = Mathf.Min(warning.GetPreferredValues(text).x + 32f, 760f);
+        var height = warning.GetPreferredValues(text, width - 32f, 0f).y + 12f;
+        warningRect.sizeDelta = new Vector2(width, Mathf.Max(96f, height));
     }
 
     private static void anchorTop(RectTransform item, Vector2 position, Vector2 size) {

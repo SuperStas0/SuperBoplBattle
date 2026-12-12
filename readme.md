@@ -19,11 +19,11 @@ QoL mod with extended settings and randomizer
 # Usage
 Open the menu with `Settings` in the main menu, the button in the top right corner, `Tab` or `LT` + `RT`. During a round, `Tab` or `LT` + `RT` pause it and open the menu. Changes apply from the next round.
 
-Online: the lobby host changes match settings, ability properties, ability bans and map bans, and every player receives them. They apply only when every player in the lobby has the same SuperBoplBattle version. Other players can view them and change their own settings, such as the vanilla settings and display timers. Features that only work in local games are grayed out online. The game turns off public matchmaking when mods are installed, so players join through friend invites.
+Online: the lobby host changes match settings, ability properties, ability bans and map bans, and every player receives them. They apply only when every player in the lobby has the same SuperBoplBattle version. Otherwise the online lobby shows a warning with the players who have another version or none. Other players can view them and change their own settings, such as the vanilla settings and display timers. Features that only work in local games are grayed out online. The game turns off public matchmaking when mods are installed, so players join through friend invites.
 
 Ability bans: banned abilities never appear in random rolls and ability bubbles, modded abilities included.
 
-Map bans: banned maps are skipped when the next map is picked. When every map is banned, all maps are played. The first map of an online match is always map 1.
+Map bans: banned maps are skipped when the next map is picked. When every map is banned, all maps are played. The first map of an online match is always map 1. With [MapPreviewGenerator](https://thunderstore.io/c/bopl-battle/p/PmodTeam/MapPreviewGenerator/) installed, the Maps page shows its map screenshots.
 
 Match settings, each fixed or randomized every round in a set range with the dice button:
 - Abilities amount
@@ -39,7 +39,7 @@ Match settings, each fixed or randomized every round in a set range with the dic
 - Projectile speed
 - Natural ability spawning, guaranteed offensive weapon and random mirroring switches
 
-Ability properties, each fixed or randomized: cooldown for every ability, cast time for abilities with a wind-up, values such as dash length, mine trigger area or magnet gun hold duration, a Pushable switch for black hole, teleport and revival, and a Recharge while invisible switch for invisibility. Modded abilities only have bans.
+Ability properties, each fixed or randomized: cooldown for every ability, cast time for abilities with a wind-up, values such as dash length, mine trigger area or magnet gun hold duration, a Pushable switch for black hole, teleport and revival, a Recharge while invisible switch for invisibility, and a Cancellable switch for meteor (jump cancels it before it drops, using an air jump if one is left). Modded abilities only have bans.
 
 Quality of life features:
 - Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Mayhem, Secrets and Chaos)
