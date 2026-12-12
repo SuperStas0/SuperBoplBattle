@@ -130,7 +130,6 @@ public static class OnlineSync {
             publish(lobby);
             sendAmount(manager);
         }
-        else if (Round.current != null) return;
         else if (!(lobby.GetData(key) ?? "").StartsWith(Plugin.version + "|")) {
             restore();
             acknowledge(lobby, "");

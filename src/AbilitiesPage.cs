@@ -196,6 +196,16 @@ public class AbilitiesPage {
         return null;
     }
 
+    public string current {
+        get {
+            return selected;
+        }
+    }
+
+    public void show(string name) {
+        if (name != selected && find(name) != null) select(name);
+    }
+
     private void select(string name) {
         selected = name;
         var tile = find(name);

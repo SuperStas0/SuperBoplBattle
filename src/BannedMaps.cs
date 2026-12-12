@@ -229,10 +229,29 @@ public static class OnlineStartPatch {
         return true;
     }
 
-    private static void decline() {
+    public static void decline() {
         if (Time.unscaledTime - lastSound < 0.5f) return;
         lastSound = Time.unscaledTime;
         var audio = AudioManager.Get();
         if (audio != null) audio.Play("decline");
+    }
+}
+
+[HarmonyPatch(typeof(CharacterStatsList), "TryStartNextLevel_online")]
+public static class OnlineNextPatch {
+    [HarmonyPrefix]
+    private static bool prefix(bool allReady) {
+        if (!allReady || GameLobby.isPlayingAReplay || !PublicLobby.currentModded) return true;
+        if (SteamManager.LocalPlayerIsLobbyOwner && !OnlineSync.settling && !SettingsMenu.open) return true;
+        OnlineStartPatch.decline();
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(CharacterStatsList), nameof(CharacterStatsList.OnNextLevelWasSuggested))]
+public static class OnlineSuggestPatch {
+    [HarmonyPrefix]
+    private static bool prefix() {
+        return GameLobby.isPlayingAReplay || !PublicLobby.currentModded;
     }
 }

@@ -169,6 +169,16 @@ public class MapsPage {
         }
     }
 
+    public int current {
+        get {
+            return group;
+        }
+    }
+
+    public void show(int index) {
+        if (index >= 0 && index < groupButtons.Count && groupButtons[index].gameObject.activeSelf) select(index);
+    }
+
     private void select(int index) {
         if (index == group) return;
         group = index;

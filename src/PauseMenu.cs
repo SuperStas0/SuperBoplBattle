@@ -44,6 +44,18 @@ public class PauseMenu : MonoBehaviour {
         }
     }
 
+    public static bool onlineOn {
+        get {
+            return Features.overwritePause.Value && GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay && PublicLobby.currentModded;
+        }
+    }
+
+    public static bool onlineHeld {
+        get {
+            return (open || closedNow) && GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay;
+        }
+    }
+
     public static bool show(PauseMode mode) {
         if (instance == null) return false;
         if (open || closedNow) return true;
@@ -59,6 +71,7 @@ public class PauseMenu : MonoBehaviour {
         if (Settings.Get() == null || LocalizedText.localizationTable == null) return false;
         mode = value;
         players = new List<Player>(PlayerHandler.Get().PlayerList());
+        if (GameLobby.isOnlineGame) players.RemoveAll(player => !player.IsLocalPlayer);
         if (players.Count == 0) return false;
         confirmed = new bool[players.Count];
         try {
@@ -72,7 +85,7 @@ public class PauseMenu : MonoBehaviour {
         }
         openedFrame = Time.frameCount;
         ScoreInput.disarm();
-        if (mode == PauseMode.match) {
+        if (mode == PauseMode.match && !GameLobby.isOnlineGame) {
             if (!holding) {
                 ignored.Clear();
                 foreach (var player in players) {
@@ -253,11 +266,15 @@ public class PauseMenu : MonoBehaviour {
     private void unpause() {
         hide();
         AudioManager.Get().Play("return");
-        if (mode == PauseMode.match) Time.timeScale = 1f;
+        if (mode == PauseMode.match && !GameLobby.isOnlineGame) Time.timeScale = 1f;
     }
 
     private void leave() {
         hide();
+        if (GameLobby.isOnlineGame) {
+            GameSessionHandler.LeaveGame(false, true);
+            return;
+        }
         Time.timeScale = 1f;
         if (mode == PauseMode.match) {
             releaseInputs();
@@ -290,7 +307,7 @@ public class PauseMenu : MonoBehaviour {
         [HarmonyPrefix]
         private static bool prefix() {
             if (SettingsMenu.blocking) return false;
-            if (!ScoreInput.menuOn) return true;
+            if (!ScoreInput.menuOn && !onlineOn) return true;
             return !show(PauseMode.match);
         }
     }

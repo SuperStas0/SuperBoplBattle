@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
+using System.Threading.Tasks;
 using HarmonyLib;
 using Steamworks;
 using Lobby = Steamworks.Data.Lobby;
+using LobbyQuery = Steamworks.Data.LobbyQuery;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,6 +31,7 @@ public class OnlineScreen : MonoBehaviour {
     private const float rowGap = 6f;
     private const int rowCount = 6;
     private const int searchLimit = 50;
+    private static readonly string[] tierNames = { "Near", "Region", "Far", "World" };
     private const float textInterval = 0.5f;
     private const float joinDelay = 2f;
     private const float joinTimeout = 6f;
@@ -46,6 +49,11 @@ public class OnlineScreen : MonoBehaviour {
     private const float typeHeight = 117f;
     private const float leaveWidth = 230f;
     private const float typeGap = 16f;
+    private const float codeHeight = 52f;
+    private const float codeGap = 8f;
+    private const float codeSize = 26f;
+    private static readonly int[] pingSteps = { 50, 100, 150, 250 };
+    private static readonly float[] tierSteps = { 0.25f, 0.5f, 0.75f, 1f };
     private const string lobbyScene = "ChSelect_online";
     private const string menuScene = "MainMenu";
     private static readonly Color greyFill = new Color(0.42f, 0.55f, 0.68f, 1f);
@@ -62,6 +70,7 @@ public class OnlineScreen : MonoBehaviour {
         public bool vanilla;
         public ulong owner;
         public int ping;
+        public int tier;
         public int players;
         public int limit;
         public bool current;
@@ -89,6 +98,8 @@ public class OnlineScreen : MonoBehaviour {
     private TextMeshProUGUI findText;
     private Button lobbyButton;
     private TextMeshProUGUI lobbyText;
+    private RectTransform codeRect;
+    private TextMeshProUGUI codeLabel;
     private TMP_InputField field;
     private TextMeshProUGUI message;
     private TextMeshProUGUI status;
@@ -241,6 +252,15 @@ public class OnlineScreen : MonoBehaviour {
         lobbyButton = lobbyRect.GetComponent<Button>();
         lobbyText = lobbyRect.GetComponentInChildren<TextMeshProUGUI>();
         UiKit.fit(lobbyText, 14f, 30f);
+        codeRect = UiKit.rect("SuperBoplBattleLobbyCode", canvas.transform);
+        codeRect.anchorMin = codeRect.anchorMax = codeRect.pivot = new Vector2(0.5f, 0.5f);
+        codeRect.localScale = new Vector3(scale, scale, 1f);
+        UiKit.fill(codeRect, UiKit.dark, 16);
+        codeLabel = UiKit.label(codeRect, "", codeSize, Color.white, TextAlignmentOptions.Center);
+        UiKit.stretch(codeLabel.rectTransform, Vector2.zero, Vector2.one);
+        codeLabel.richText = true;
+        codeRect.gameObject.SetActive(false);
+        follow();
 
         Image inner;
         var box = UiKit.frame(panel, "Code", Color.white, 4f, out inner, 16, 12);
@@ -385,6 +405,7 @@ public class OnlineScreen : MonoBehaviour {
         if (findText == null || lobbyRect == null) return;
         lobbyRect.position = findText.rectTransform.TransformPoint(findText.rectTransform.rect.center);
         leaveRect.position = lobbyRect.TransformPoint(new Vector3(-(typeWidth + leaveWidth) * 0.5f - typeGap, 0f, 0f));
+        if (codeRect != null) codeRect.position = lobbyRect.TransformPoint(new Vector3(0f, (typeHeight + codeHeight) * 0.5f + codeGap, 0f));
     }
 
     private void hideFind() {
@@ -400,7 +421,7 @@ public class OnlineScreen : MonoBehaviour {
     private void navigate() {
         var keyboard = Keyboard.current;
         if (!navOn) {
-            if (typing || SettingsMenu.open || !togglePressed(keyboard)) return;
+            if (typing || SettingsMenu.open || Chat.blocking || !togglePressed(keyboard)) return;
             navOn = true;
             line = visible().Count > 0 ? rowLine : topLine;
             slot = 0;
@@ -732,10 +753,17 @@ public class OnlineScreen : MonoBehaviour {
                     list.Add(entry(lobby, false));
                 }
             }
-            var vanilla = await SteamMatchmaking.LobbyList.FilterDistanceWorldwide().WithKeyValue(PublicLobby.gameVersionKey, Constants.version).WithKeyValue(PublicLobby.vanillaSearchKey, "1").WithMaxResults(searchLimit).RequestAsync();
-            if (vanilla != null) {
+            var vanilla = await vanillaQuery().FilterDistanceWorldwide().RequestAsync();
+            if (vanilla != null && vanilla.Length > 0) {
+                var tiers = new Dictionary<ulong, int>();
+                await markTier(tiers, vanillaQuery().FilterDistanceClose(), 0);
+                await markTier(tiers, vanillaQuery(), 1);
+                await markTier(tiers, vanillaQuery().FilterDistanceFar(), 2);
                 foreach (var lobby in vanilla) {
-                    list.Add(entry(lobby, true));
+                    var item = entry(lobby, true);
+                    int tier;
+                    item.tier = tiers.TryGetValue(lobby.Id.Value, out tier) ? tier : tierNames.Length - 1;
+                    list.Add(item);
                 }
             }
         }
@@ -744,16 +772,34 @@ public class OnlineScreen : MonoBehaviour {
             Plugin.log.LogWarning("Lobby search failed: " + error.Message);
         }
         list.Sort((first, second) => {
+            if (first.vanilla != second.vanilla) return first.vanilla.CompareTo(second.vanilla);
+            if (first.vanilla) return first.tier.CompareTo(second.tier);
             var a = first.ping < 0 ? int.MaxValue : first.ping;
             var b = second.ping < 0 ? int.MaxValue : second.ping;
-            if (a != b) return a.CompareTo(b);
-            return first.vanilla.CompareTo(second.vanilla);
+            return a.CompareTo(b);
         });
         found = list;
         if (reset) scroll = 0;
         searching = false;
         searched = true;
         if (this != null && panel != null) refresh();
+    }
+
+    private static LobbyQuery vanillaQuery() {
+        return SteamMatchmaking.LobbyList.WithKeyValue(PublicLobby.gameVersionKey, Constants.version).WithKeyValue(PublicLobby.vanillaSearchKey, "1").WithMaxResults(searchLimit);
+    }
+
+    private static async Task markTier(Dictionary<ulong, int> tiers, LobbyQuery query, int tier) {
+        var lobbies = await query.RequestAsync();
+        if (lobbies == null) return;
+        foreach (var lobby in lobbies) {
+            if (!tiers.ContainsKey(lobby.Id.Value)) tiers[lobby.Id.Value] = tier;
+        }
+    }
+
+    private static string pingText(Entry item) {
+        if (item.vanilla && !item.current) return tierNames[item.tier];
+        return item.ping < 0 ? "?" : item.ping + " ms";
     }
 
     private static Entry entry(Lobby lobby, bool vanilla) {
@@ -833,7 +879,8 @@ public class OnlineScreen : MonoBehaviour {
             row.tag.text = typeOf(item);
             row.tag.color = item.current ? Color.white : UiKit.yellow;
             row.players.text = item.players + "/" + item.limit;
-            row.ping.text = item.ping < 0 ? "?" : item.ping + " ms";
+            row.ping.text = pingText(item);
+            row.ping.color = item.current ? Color.white : pingColor(item);
             var alpha = usable || item.current ? 1f : 0.6f;
             row.host.alpha = row.tag.alpha = row.players.alpha = row.ping.alpha = alpha;
         }
@@ -847,6 +894,7 @@ public class OnlineScreen : MonoBehaviour {
         status.text = statusText(list.Count - (inLobby ? 1 : 0));
         status.gameObject.SetActive(status.text.Length > 0);
         lobbyText.text = typeText();
+        showCode();
         lobbyButton.interactable = ownLobby();
         var leaving = canLeave();
         if (leaveRect.gameObject.activeSelf != leaving) leaveRect.gameObject.SetActive(leaving);
@@ -888,10 +936,27 @@ public class OnlineScreen : MonoBehaviour {
     private static string typeText() {
         if (!inLobby) return "No lobby";
         var lobby = SteamManager.instance.currentLobby;
-        var code = lobby.GetData(PublicLobby.codeKey);
-        if (string.IsNullOrEmpty(code)) return "Vanilla lobby";
-        var type = string.IsNullOrEmpty(lobby.GetData(PublicLobby.versionKey)) ? "Private" : "Public";
-        return type + "\nCode " + code;
+        if (string.IsNullOrEmpty(lobby.GetData(PublicLobby.codeKey))) return "Vanilla lobby";
+        return string.IsNullOrEmpty(lobby.GetData(PublicLobby.versionKey)) ? "Private" : "Public";
+    }
+
+    private void showCode() {
+        var code = inLobby ? SteamManager.instance.currentLobby.GetData(PublicLobby.codeKey) : "";
+        var shown = !string.IsNullOrEmpty(code);
+        if (codeRect.gameObject.activeSelf != shown) codeRect.gameObject.SetActive(shown);
+        if (!shown) return;
+        var text = "Code  <size=130%><color=#" + ColorUtility.ToHtmlStringRGB(UiKit.yellow) + "><cspace=0.12em>" + code + "</cspace></color></size>";
+        if (codeLabel.text == text) return;
+        codeLabel.text = text;
+        codeRect.sizeDelta = new Vector2(codeLabel.GetPreferredValues().x + codeHeight, codeHeight);
+    }
+
+    private static Color pingColor(Entry item) {
+        if (item.vanilla) return RollColors.at(tierSteps[item.tier]);
+        if (item.ping < 0) return Color.white;
+        var step = 0;
+        while (step < pingSteps.Length && item.ping >= pingSteps[step]) step++;
+        return RollColors.at(step / (float)pingSteps.Length);
     }
 
     private void join(Entry item) {
@@ -985,7 +1050,7 @@ public static class OnlineScreenPatches {
 
         [HarmonyPrefix]
         private static bool prefix(CharacterSelectHandler_online __instance) {
-            if (OnlineScreen.typing) return false;
+            if (OnlineScreen.typing || Chat.blocking) return false;
             var box = __instance.characterSelectBox;
             if (!OnlineScreen.navigating || box == null) return true;
             swapped = true;

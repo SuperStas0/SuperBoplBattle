@@ -21,6 +21,7 @@ public partial class Plugin : BaseUnityPlugin {
         config = Config;
         Persist.init(Config);
         OnlineSync.init(Config);
+        FrozenSettings.init(Config);
         BannedAbilities.init(Config);
         BannedMaps.init(Config);
         Features.init(Config);
@@ -38,6 +39,7 @@ public partial class Plugin : BaseUnityPlugin {
         menu.AddComponent<SettingsMenu>();
         menu.AddComponent<PauseMenu>();
         menu.AddComponent<OnlineScreen>();
+        menu.AddComponent<Chat>();
     }
 
     private void Start() {

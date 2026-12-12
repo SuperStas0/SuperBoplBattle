@@ -36,6 +36,13 @@ public static class PublicLobby {
         }
     }
 
+    public static bool currentModded {
+        get {
+            var manager = SteamManager.instance;
+            return manager != null && SteamClient.IsValid && manager.currentLobby.Id.IsValid && !string.IsNullOrEmpty(manager.currentLobby.GetData(codeKey));
+        }
+    }
+
     public static string ownVersion {
         get {
             return Constants.version + suffix;

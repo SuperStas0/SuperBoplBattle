@@ -35,6 +35,9 @@ public class SettingsMenu : MonoBehaviour {
     private const float warningHeight = 140f;
     private const float warningSize = 24f;
     private const float warningPad = 10f;
+    private const string menuKey = "SuperBoplBattle.menu";
+    private const float hostLabelSize = 30f;
+    private const float hostLabelBottom = 20f;
     private static readonly string[] pageNames = new string[] { "General", "Match", "Abilities", "Maps" };
 
     private static SettingsMenu instance;
@@ -48,6 +51,13 @@ public class SettingsMenu : MonoBehaviour {
     private RectTransform buttonRect;
     private RectTransform warningRect;
     private TextMeshProUGUI warning;
+    private RectTransform hostBusyRect;
+    private TextMeshProUGUI hostBusy;
+    private string publishedMenu;
+    private ulong menuLobby;
+    private bool hostWasOpen;
+    private bool mirrorOpened;
+    private string mirrored;
     private string shownWarning;
     private GameObject mainPage;
     private GameObject matchPage;
@@ -77,6 +87,8 @@ public class SettingsMenu : MonoBehaviour {
     private bool mapWasEnabled;
     private bool restoreMap;
     private bool inRound;
+    private bool onlineGame;
+    private bool onlineScores;
     private bool roundPaused;
     private readonly Dictionary<Player, bool> ignored = new Dictionary<Player, bool>();
     private float holdClock;
@@ -85,7 +97,13 @@ public class SettingsMenu : MonoBehaviour {
 
     public static bool blocking {
         get {
-            return open || closedFrame == Time.frameCount || OnlineScreen.typing || OnlineScreen.navigating;
+            return open || closedFrame == Time.frameCount || OnlineScreen.typing || OnlineScreen.navigating || Chat.blocking;
+        }
+    }
+
+    public static bool onlineHeld {
+        get {
+            return instance != null && instance.onlineGame && blocking;
         }
     }
 
@@ -132,23 +150,27 @@ public class SettingsMenu : MonoBehaviour {
             onlineScene = onlineLobby || game && GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay;
             inMenuScene = !onlineLobby && !game && (FindObjectOfType<MainMenu>(true) != null || FindObjectOfType<CharacterSelectHandler>(true) != null);
         }
-        inRound = !inMenuScene && Round.local && Round.current != null && !scoreScreen;
+        onlineGame = onlineScene && !onlineLobby && PublicLobby.currentModded;
+        onlineScores = onlineGame && statsShown();
+        inRound = !inMenuScene && Round.current != null && (Round.local && !scoreScreen || onlineGame && !onlineScores);
         if (!inRound && !open && PendingSettings.waiting) PendingSettings.apply();
-        var show = (inMenuScene && GameSession.inMenus || onlineLobby || scoreScreen || inRound) && !PauseMenu.open && Settings.Get() != null && LocalizedText.localizationTable != null;
+        var show = (inMenuScene && GameSession.inMenus || onlineLobby || scoreScreen || onlineScores || inRound) && !PauseMenu.open && Settings.Get() != null && LocalizedText.localizationTable != null;
         if (show && root == null) build();
         ScoreFreeze.set(show && open && scoreScreen && ScoreInput.loading);
         if (root == null) return;
         if (root.activeSelf != show) root.SetActive(show);
         if (!show) {
             setOpen(false);
+            mirror();
             return;
         }
         if (buttonRect.gameObject.activeSelf != (!open && !inRound)) buttonRect.gameObject.SetActive(!open && !inRound);
         updateWarning();
+        mirror();
         if (EventSystem.current == null && ownEvents == null) ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
         var tab = (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) || combo;
         if (!open) {
-            if (tab && closedFrame != Time.frameCount && !OnlineScreen.typing) setOpen(true);
+            if (tab && closedFrame != Time.frameCount && !OnlineScreen.typing && !Chat.blocking) setOpen(true);
             return;
         }
         if (ValueField.busy) {
@@ -206,6 +228,11 @@ public class SettingsMenu : MonoBehaviour {
     private void LateUpdate() {
         if (failed || root == null || !root.activeSelf || buttonRect == null || !inMenuScene && !onlineLobby) return;
         LabelShift.run(buttonRect);
+    }
+
+    private static bool statsShown() {
+        var canvas = WinnerTriangleCanvas.instance;
+        return canvas != null && canvas.charStatsList != null && canvas.charStatsList.isActiveAndEnabled;
     }
 
     private static bool comboPressed() {
@@ -488,6 +515,59 @@ public class SettingsMenu : MonoBehaviour {
         warning.margin = new Vector4(warningPad, warningPad, warningPad, warningPad);
         UiKit.fit(warning, 18f, warningSize);
         warningRect.gameObject.SetActive(false);
+        hostBusyRect = UiKit.rect("Host changing settings", root.transform);
+        hostBusyRect.anchorMin = hostBusyRect.anchorMax = hostBusyRect.pivot = new Vector2(0.5f, 0f);
+        hostBusyRect.anchoredPosition = new Vector2(0f, hostLabelBottom);
+        UiKit.fill(hostBusyRect, new Color(0f, 0f, 0f, 0.6f), 16);
+        hostBusy = UiKit.label(hostBusyRect, "Host is changing settings...", hostLabelSize, UiKit.yellow, TextAlignmentOptions.Center);
+        UiKit.stretch(hostBusy.rectTransform, Vector2.zero, Vector2.one);
+        hostBusyRect.sizeDelta = new Vector2(hostBusy.GetPreferredValues().x + warningPad * 4f, hostLabelSize * 1.8f);
+        hostBusyRect.gameObject.SetActive(false);
+    }
+
+    private void mirror() {
+        var manager = SteamManager.instance;
+        if (manager == null || !Steamworks.SteamClient.IsValid || !manager.currentLobby.Id.IsValid) {
+            hostWasOpen = false;
+            if (hostBusyRect.gameObject.activeSelf) hostBusyRect.gameObject.SetActive(false);
+            return;
+        }
+        var lobby = manager.currentLobby;
+        if (lobby.Id.Value != menuLobby) {
+            menuLobby = lobby.Id.Value;
+            publishedMenu = null;
+            hostWasOpen = false;
+        }
+        var owner = SteamManager.LocalPlayerIsLobbyOwner;
+        var state = owner && open && onlineScores ? page + "|" + (abilities.current ?? "") + "|" + maps.current : "";
+        if (state != publishedMenu) {
+            publishedMenu = state;
+            lobby.SetMemberData(menuKey, state);
+        }
+        var host = owner || !onlineScores ? "" : lobby.GetMemberData(lobby.Owner, menuKey) ?? "";
+        var hostOpen = host.Length > 0;
+        if (hostBusyRect.gameObject.activeSelf != hostOpen) hostBusyRect.gameObject.SetActive(hostOpen);
+        if (hostOpen && !hostWasOpen && !open && !PauseMenu.open && !Chat.typing) {
+            setOpen(true);
+            mirrorOpened = true;
+            mirrored = null;
+        }
+        if (!hostOpen && hostWasOpen && open && mirrorOpened) setOpen(false);
+        if (!open) mirrorOpened = false;
+        hostWasOpen = hostOpen;
+        if (!hostOpen) {
+            mirrored = null;
+            return;
+        }
+        if (!open || host == mirrored || ValueField.busy) return;
+        mirrored = host;
+        var parts = host.Split(new char[] { '|' }, 3);
+        int target;
+        if (parts.Length < 3 || !int.TryParse(parts[0], out target) || target < 0 || target >= pageNames.Length) return;
+        if (target != page) showPage(target);
+        abilities.show(parts[1]);
+        int group;
+        if (int.TryParse(parts[2], out group)) maps.show(group);
     }
 
     private void updateWarning() {
@@ -622,7 +702,7 @@ public class SettingsMenu : MonoBehaviour {
         blocker.SetActive(value);
         buttonRect.gameObject.SetActive(!value && !inRound);
         if (value) {
-            if (inRound) pauseRound();
+            if (inRound && !onlineGame) pauseRound();
             showPage(page);
             var map = MenuInputHandler.Instance;
             mapWasEnabled = map != null && map.MenuMap.enabled;
