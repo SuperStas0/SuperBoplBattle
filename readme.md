@@ -16,70 +16,40 @@ QoL mod with extended settings and randomizer
 
 ## Manual
 1. Extract `BepInEx_win_x64_5.4.23.5.zip` into the game folder so that `winhttp.dll` is next to `BoplBattle.exe`.
-2. Download `SuperBoplBattle.zip` from the [releases page](https://github.com/SuperStas0/SuperBoplBattle/releases).
-3. Extract `SuperBoplBattle.dll` from it into `BepInEx\plugins` of the game folder.
+2. Download the mod from the [releases page](https://thunderstore.io/c/bopl-battle/p/SuperStas0/SuperBoplBattle/).
+3. Extract `SuperBoplBattle.dll` from the archive into `BepInEx\plugins` of the game folder.
 4. Start the game.
 
 # Usage
-Open the menu with `Settings` in the main menu, the button in the top right corner, `Tab` or `LT` + `RT`. During a round, `Tab` or `LT` + `RT` pause it and open the menu. Changes apply from the next round. In online SuperBoplBattle lobbies the menu also opens during matches: it doesn't pause the round, but your character stands still while it is open. When the host opens it on the score screen, the next round waits for the host, and the other players see `Host is changing settings...` and a menu that follows the host's page, selected ability and map tab; they can close it.
+Open the settings menu with `Settings` in the main menu, the button in the top right corner, `Tab` or `LT` + `RT`. During a local round it pauses the game. Changes apply from the next round.
 
-Online: the lobby host changes match settings, ability properties, ability bans and map bans, and every player receives them. They apply only when every player in the lobby has the same SuperBoplBattle version. Otherwise a warning in the top right of the online lobby lists the players who have another version or none, and the mods that differ between players who have SuperBoplBattle, one player per line. Vanilla lobbies show no warning. The host can start only after every SuperBoplBattle player has received the current settings; until then the warning shows `Sending settings to players`. In SuperBoplBattle lobbies only the host can start the match and the next round. Other players can view them and change their own settings, such as the vanilla settings and display timers. Features that only work in local games are grayed out online. Players without SuperBoplBattle can't join SuperBoplBattle lobbies.
+Online:
+- In SuperBoplBattle lobbies the host's settings and bans apply to every player. Everyone needs the same SuperBoplBattle version; otherwise a warning in the lobby lists who doesn't have it.
+- Only the host starts the match and the next round.
+- Your lobby is Private when the online screen opens. Share the code shown above the lobby type button, or switch the lobby to Public to list it for others.
+- To play vanilla, join a vanilla lobby from the list. All SuperBoplBattle gameplay changes are off there, and no other mods may be installed.
+- `Enter` opens the chat in SuperBoplBattle lobbies, `Enter` sends the message and `Escape` closes it.
 
-Lobbies: the online lobby screen lists public SuperBoplBattle lobbies with the same version and vanilla lobbies that are looking for players. SuperBoplBattle lobbies come first, sorted by ping, then vanilla lobbies, sorted by distance. The list refreshes every 15 seconds, when players join or leave your lobby, when you change lobby or lobby type, and with `Refresh`. Each row shows the host, the lobby type (Public, Private or Vanilla), the player count and the ping. The lobby you are in is the first row, marked green. Full lobbies are grayed out. Vanilla lobbies show a distance (Near, Region, Far or World) instead of the ping, since their ping is measured only after joining. Pings in the list and below the player boxes are colored cyan, green, yellow, orange or red (under 50, 100, 150 and 250 ms, then above), distances green, yellow, orange or red. Below each other player in your lobby, bubbles on a dark background show their abilities: live while SuperBoplBattle players choose, and once vanilla players are ready. With hidden abilities they show the random ability icon. The button in place of `Find players` switches the lobby you host between Public and Private. The lobby's 6 character code is shown above it. The lobby is Private each time the online lobby screen opens. Public lobbies are listed for other players. Private lobbies are joined with the code in the `Code` field or with a friend invite. `Invite` opens the Steam invite window. `Leave`, next to the lobby type button, leaves a lobby with other players and creates your own; going back to the main menu leaves it too. In vanilla lobbies every SuperBoplBattle gameplay change is off, and they can be joined only when no other mods are installed.
-
-Chat: in SuperBoplBattle lobbies `Enter` opens the chat, on the lobby screen and during matches. `Enter` sends the message and `Escape` closes the chat without sending. While the chat is open every keyboard input goes to the chat, so your character stands still. The chat box in the bottom left fades 8 seconds after the last message. Each message shows the player's character in their color, their name in their color and the text. Players who are typing show `...` above their character.
-
-Ability bans: banned abilities never appear in random rolls and ability bubbles, modded abilities included.
-
-Map bans: banned maps are skipped when the next map is picked. When every map is banned, all maps are played. This includes the first map of an online match. The Maps page groups maps into Grass, Snow and Space tabs. Maps from [Map Loader](https://thunderstore.io/c/bopl-battle/p/MapMakerTeam/Map_Loader/) appear in the tab of their type with their ID and mod name, and show "No preview". Maps without a known type appear in a Custom tab. Map Loader maps can be banned like the built-in maps. `Ban all` and `Unban all` change only the open tab.
-
-Match settings, each fixed or randomized every round in a set range with the dice button:
-- Abilities amount
-- Sudden death
-- Hide abilities
-- Randomize abilities after use
-- Cooldown multiplier
-- Cast time multiplier, also applied to the recovery after the cast
-- Jump height
-- Jumps amount
-- Player scale
-- Projectile scale
-- Projectile speed
-- Natural ability spawning, guaranteed offensive weapon and random mirroring switches
-
-Ability properties, each fixed or randomized: cooldown for every ability, cast time for abilities with a wind-up, values such as dash length, mine trigger area or magnet gun hold duration, a Pushable switch for black hole, teleport and revival, a Recharge while invisible switch for invisibility, and a Cancellable switch for meteor (jump cancels it before it drops, using an air jump if one is left). Modded abilities only have bans.
-
-Quality of life features:
-- Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Mayhem, Secrets and Chaos)
-- Enhanced pause menu, every player confirms leaving. Online it shows only your character and doesn't pause the match
-- Sudden death timer, below the Steam avatars
-- Random ability in every slot of newly joined characters
-- Player memory: color, team and loadout per input device
-- 8-directional keyboard aiming
-- Mouse cursor in the color of the keyboard player
-- Fix for a held leave button on the score screen
-- Auto continue on the score screen
-- Fair draw: winners dying before the score screen appears make the round a draw
-- Timer bars below players for rock, time stop wind-up, time stop, beam and magnet durations (the magnet bar restarts when it grabs an item), below grenades for their fuse (duplicated grenades too), and below duplicated rocks until they disappear; bars stay after a blink; hidden while the object is at least 95% covered by smoke
-- Working ability slots with 1 and 2 abilities
+Features:
+- Match settings, each fixed or randomized every round: abilities amount, sudden death, hidden abilities, cooldown and cast time, jumps, player and projectile scale, projectile speed and more
+- Ability editor: cooldown, cast time and values of every ability, fixed or randomized
+- Ability bans and map bans
+- Presets: built-in Competitive, Relaxed, Mayhem, Secrets and Chaos, and your own
+- Help popups and gamepad navigation in the menu
+- Timer bars for ability durations and a sudden death timer
+- Enhanced pause menu where every player confirms leaving
+- Player memory, 8-directional keyboard aiming, mouse coloring, fair draw and auto continue
+- Online lobby list with ping, chat and the abilities of other players
 
 | Key | Action |
 | --- | --- |
 | `Q` / `E`, `1` to `4`, `LB` / `RB` | Switch pages |
-| Click a slider value | Type an exact number. For black hole uses, `0`, `inf` or `infinity` is unlimited |
+| Click a slider value | Type an exact number |
 | Right click a slider or its value | Reset it to the default |
-| Click or `A` on an ability | Select it on the Abilities page |
-| Right click or `X` on an ability | Ban it on the Abilities page |
-| Click or `A` on a map | Ban it on the Maps page |
-| Mouse wheel | Scroll the Maps page or the lobby list |
-| Click a lobby | Join it on the online lobby screen |
+| Left click or `A` on an ability | Select it |
+| Right click or `X` on an ability | Ban it |
+| Left click or `A` on a map | Ban it |
 | `L` or `Y` | Switch between the lobby list and character select on the online lobby screen |
-| Arrow keys, `WASD`, D-pad or left stick | Move in the lobby list |
-| `Enter`, `Space` or `A` | Press the focused button, join the focused lobby or edit the `Code` field |
-| `Escape`, `Backspace` or `B` | Leave the lobby list |
-| `Enter` | Open the chat or send the message in SuperBoplBattle lobbies |
-| `Escape` in the chat | Close the chat without sending |
-| D-pad or left stick in the `Code` field | Gamepad code entry: up and down change the character, left and right move, `X` deletes, `A` joins, `B` stops editing |
 
 # Building
 Requirements:
