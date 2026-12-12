@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text;
 using HarmonyLib;
 using Steamworks;
 using Lobby = Steamworks.Data.Lobby;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -33,6 +35,11 @@ public class OnlineScreen : MonoBehaviour {
     private const float messageTime = 4f;
     private const float searchInterval = 30f;
     private const ulong accountBase = 76561197960265728UL;
+    private const float ringPad = 8f;
+    private const float hintAlpha = 0.45f;
+    private const int topLine = 0;
+    private const int rowLine = 1;
+    private const int typeLine = 2;
     private static readonly Color greyFill = new Color(0.42f, 0.55f, 0.68f, 1f);
 
     private static readonly MethodInfo joinMethod = AccessTools.Method(typeof(SteamManager), "JoinLobby", new Type[] { typeof(Lobby) });
@@ -88,6 +95,23 @@ public class OnlineScreen : MonoBehaviour {
     private float messageClock;
     private float searchClock;
     private int focusFrame = -10;
+    private bool navOn;
+    private int releasedFrame = -10;
+    private int line;
+    private int slot;
+    private int selected;
+    private bool editing;
+    private int cursor;
+    private int activateFrame = -10;
+    private int heldKey;
+    private RectTransform ring;
+    private TextMeshProUGUI codeText;
+    private TextMeshProUGUI codeHint;
+    private TextMeshProUGUI editText;
+    private RectTransform[] topRects;
+    private Button[] topButtons;
+    private readonly Repeater moveRepeat = new Repeater(0.4f, 0.14f);
+    private readonly Vector3[] corners = new Vector3[4];
 
     public static bool overPanel {
         get {
@@ -115,6 +139,12 @@ public class OnlineScreen : MonoBehaviour {
         }
     }
 
+    public static bool navigating {
+        get {
+            return instance != null && (instance.navOn || instance.releasedFrame == Time.frameCount);
+        }
+    }
+
     private void Awake() {
         instance = this;
     }
@@ -123,6 +153,8 @@ public class OnlineScreen : MonoBehaviour {
         if (panel == null) {
             rows.Clear();
             handler = null;
+            navOn = false;
+            editing = false;
             if (SceneManager.GetActiveScene().name != "ChSelect_online" || UiKit.font == null) return;
             handler = FindObjectOfType<CharacterSelectHandler_online>();
             if (handler == null) return;
@@ -140,6 +172,11 @@ public class OnlineScreen : MonoBehaviour {
             search(true);
         }
         if (field != null && field.isFocused) focusFrame = Time.frameCount;
+        if (activateFrame == Time.frameCount) {
+            field.Select();
+            field.ActivateInputField();
+        }
+        navigate();
         hideFind();
         follow();
         wheel();
@@ -184,8 +221,14 @@ public class OnlineScreen : MonoBehaviour {
         viewport.gameObject.AddComponent<RectMask2D>();
         var text = UiKit.label(viewport, "", 30f, UiKit.dark, TextAlignmentOptions.Center);
         UiKit.stretch(text.rectTransform, Vector2.zero, Vector2.one);
-        var hint = UiKit.label(viewport, "Code", 30f, new Color(UiKit.dark.r, UiKit.dark.g, UiKit.dark.b, 0.45f), TextAlignmentOptions.Center);
+        var hint = UiKit.label(viewport, "Code", 30f, new Color(UiKit.dark.r, UiKit.dark.g, UiKit.dark.b, hintAlpha), TextAlignmentOptions.Center);
         UiKit.stretch(hint.rectTransform, Vector2.zero, Vector2.one);
+        editText = UiKit.label(viewport, "", 30f, UiKit.dark, TextAlignmentOptions.Center);
+        UiKit.stretch(editText.rectTransform, Vector2.zero, Vector2.one);
+        editText.richText = true;
+        editText.gameObject.SetActive(false);
+        codeText = text;
+        codeHint = hint;
         field = box.gameObject.AddComponent<TMP_InputField>();
         field.textViewport = viewport;
         field.textComponent = text;
@@ -212,6 +255,8 @@ public class OnlineScreen : MonoBehaviour {
         placeRight(refreshButton, pad, pad, 160f, topHeight);
         var invite = UiKit.button(panel, "Invite", "Invite", 28f, openInvite);
         placeRight(invite, pad + 170f, pad, 150f, topHeight);
+        topRects = new RectTransform[] { box, join, invite, refreshButton };
+        topButtons = new Button[] { null, join.GetComponent<Button>(), invite.GetComponent<Button>(), refreshButton.GetComponent<Button>() };
 
         var header = UiKit.rect("Header", panel);
         header.anchorMin = new Vector2(0f, 1f);
@@ -241,6 +286,9 @@ public class OnlineScreen : MonoBehaviour {
         UiKit.stretch(status.rectTransform, Vector2.zero, Vector2.one);
         status.enableWordWrapping = true;
         UiKit.fit(status, 14f, 28f);
+        ring = UiKit.outline(panel, "Focus", UiKit.hover, 18, 4).rectTransform;
+        ring.anchorMin = ring.anchorMax = ring.pivot = new Vector2(0.5f, 0.5f);
+        ring.gameObject.SetActive(false);
     }
 
     private static void place(RectTransform item, float left, float top, float width, float height) {
@@ -315,6 +363,230 @@ public class OnlineScreen : MonoBehaviour {
         group.alpha = 0f;
         group.interactable = false;
         group.blocksRaycasts = false;
+    }
+
+    private void navigate() {
+        var keyboard = Keyboard.current;
+        if (!navOn) {
+            if (typing || SettingsMenu.open || !togglePressed(keyboard)) return;
+            navOn = true;
+            line = visible().Count > 0 ? rowLine : topLine;
+            slot = 0;
+            selected = scroll;
+            moveRepeat.reset();
+            placeRing();
+            return;
+        }
+        if (SettingsMenu.open) {
+            stopNav();
+            return;
+        }
+        if (typing) {
+            placeRing();
+            return;
+        }
+        if (editing) {
+            edit();
+            placeRing();
+            return;
+        }
+        if (togglePressed(keyboard) || backPressed(keyboard)) {
+            stopNav();
+            return;
+        }
+        var key = keyOf(keyboard);
+        if (key != heldKey) {
+            heldKey = key;
+            moveRepeat.reset();
+        }
+        if (moveRepeat.step(key != 0)) move(key);
+        fixFocus();
+        if (padPressed(pad => pad.buttonSouth)) press(false);
+        else if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame)) press(true);
+        placeRing();
+    }
+
+    private void stopNav() {
+        if (editing) endEdit();
+        navOn = false;
+        releasedFrame = Time.frameCount;
+        ring.gameObject.SetActive(false);
+    }
+
+    private static bool togglePressed(Keyboard keyboard) {
+        return keyboard != null && keyboard.lKey.wasPressedThisFrame || padPressed(pad => pad.buttonNorth);
+    }
+
+    private static bool backPressed(Keyboard keyboard) {
+        return keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame) || padPressed(pad => pad.buttonEast);
+    }
+
+    private static bool padPressed(Func<Gamepad, ButtonControl> button) {
+        foreach (var pad in Gamepad.all) {
+            if (button(pad).wasPressedThisFrame) return true;
+        }
+        return false;
+    }
+
+    private static int keyOf(Keyboard keyboard) {
+        if (keyboard != null) {
+            if (keyboard.upArrowKey.isPressed || keyboard.wKey.isPressed) return 3;
+            if (keyboard.downArrowKey.isPressed || keyboard.sKey.isPressed) return 4;
+            if (keyboard.leftArrowKey.isPressed || keyboard.aKey.isPressed) return 1;
+            if (keyboard.rightArrowKey.isPressed || keyboard.dKey.isPressed) return 2;
+        }
+        return PadNav.readKey();
+    }
+
+    private void move(int key) {
+        var count = visible().Count;
+        var before = line * 1000 + slot * 100 + selected;
+        if (key == 1 || key == 2) {
+            if (line == topLine) slot = Mathf.Clamp(slot + (key == 2 ? 1 : -1), 0, topRects.Length - 1);
+        }
+        else if (key == 3) {
+            if (line == typeLine) {
+                line = count > 0 ? rowLine : topLine;
+                selected = Mathf.Min(count, scroll + rowCount) - 1;
+            }
+            else if (line == rowLine && selected > 0) {
+                selected--;
+                if (selected < scroll) scroll = selected;
+            }
+            else line = topLine;
+        }
+        else if (line == topLine) {
+            if (count > 0) {
+                line = rowLine;
+                selected = scroll;
+            }
+            else if (lobbyButton.interactable) line = typeLine;
+        }
+        else if (line == rowLine) {
+            if (selected < count - 1) {
+                selected++;
+                if (selected >= scroll + rowCount) scroll = selected - rowCount + 1;
+            }
+            else if (lobbyButton.interactable) line = typeLine;
+        }
+        if (line * 1000 + slot * 100 + selected == before) return;
+        AudioManager.Get().Play("navigateMenu");
+        refresh();
+    }
+
+    private void fixFocus() {
+        var count = visible().Count;
+        if (line == typeLine && !lobbyButton.interactable) {
+            line = count > 0 ? rowLine : topLine;
+            selected = scroll;
+        }
+        if (line != rowLine) return;
+        if (count == 0) line = topLine;
+        else selected = Mathf.Clamp(selected, scroll, Mathf.Min(count, scroll + rowCount) - 1);
+    }
+
+    private RectTransform focusRect() {
+        if (line == topLine) return topRects[slot];
+        if (line == typeLine) return lobbyRect;
+        var index = selected - scroll;
+        return index >= 0 && index < rows.Count ? rows[index].rect : null;
+    }
+
+    private void press(bool fromKeyboard) {
+        if (line == typeLine) {
+            if (lobbyButton.interactable) lobbyButton.onClick.Invoke();
+            return;
+        }
+        if (line == rowLine) {
+            var row = rows[selected - scroll];
+            if (row.entry != null && row.button.interactable) row.button.onClick.Invoke();
+            return;
+        }
+        if (slot > 0) {
+            topButtons[slot].onClick.Invoke();
+            return;
+        }
+        if (fromKeyboard) activateFrame = Time.frameCount + 1;
+        else beginEdit();
+    }
+
+    private void placeRing() {
+        var target = navOn ? focusRect() : null;
+        if (target == null || !target.gameObject.activeInHierarchy) {
+            ring.gameObject.SetActive(false);
+            return;
+        }
+        ring.gameObject.SetActive(true);
+        ring.SetAsLastSibling();
+        target.GetWorldCorners(corners);
+        var low = panel.InverseTransformPoint(corners[0]);
+        var high = panel.InverseTransformPoint(corners[2]);
+        ring.position = (corners[0] + corners[2]) * 0.5f;
+        ring.sizeDelta = new Vector2(high.x - low.x + 2f * ringPad, high.y - low.y + 2f * ringPad);
+    }
+
+    private void beginEdit() {
+        editing = true;
+        field.text = PublicLobby.clean(field.text);
+        cursor = Mathf.Min(field.text.Length, PublicLobby.codeLength - 1);
+        moveRepeat.reset();
+        heldKey = PadNav.readKey();
+        codeText.alpha = 0f;
+        codeHint.alpha = 0f;
+        editText.gameObject.SetActive(true);
+        showEdit();
+    }
+
+    private void endEdit() {
+        editing = false;
+        codeText.alpha = 1f;
+        codeHint.alpha = hintAlpha;
+        editText.gameObject.SetActive(false);
+    }
+
+    private void edit() {
+        if (padPressed(pad => pad.buttonEast) || padPressed(pad => pad.buttonNorth)) {
+            endEdit();
+            return;
+        }
+        if (padPressed(pad => pad.buttonSouth)) {
+            endEdit();
+            joinCode();
+            return;
+        }
+        var text = field.text;
+        if (padPressed(pad => pad.buttonWest) && cursor < text.Length) text = text.Remove(cursor, 1);
+        var key = PadNav.readKey();
+        if (key != heldKey) {
+            heldKey = key;
+            moveRepeat.reset();
+        }
+        if (moveRepeat.step(key != 0)) {
+            if (key == 1 || key == 2) cursor += key == 2 ? 1 : -1;
+            else text = cycle(text, key == 3 ? 1 : -1);
+        }
+        cursor = Mathf.Clamp(cursor, 0, Mathf.Min(text.Length, PublicLobby.codeLength - 1));
+        if (text != field.text) field.text = text;
+        showEdit();
+    }
+
+    private string cycle(string text, int direction) {
+        var alphabet = PublicLobby.alphabet;
+        if (cursor >= text.Length) return text + (direction > 0 ? alphabet[0] : alphabet[alphabet.Length - 1]);
+        var index = (alphabet.IndexOf(text[cursor]) + direction + alphabet.Length) % alphabet.Length;
+        return text.Substring(0, cursor) + alphabet[index] + text.Substring(cursor + 1);
+    }
+
+    private void showEdit() {
+        var text = field.text;
+        var builder = new StringBuilder();
+        var mark = ColorUtility.ToHtmlStringRGB(UiKit.hover);
+        for (var i = 0; i < Mathf.Max(text.Length, cursor + 1); i++) {
+            var value = i < text.Length ? text[i].ToString() : "_";
+            if (i == cursor) builder.Append("<color=#" + mark + "><u>" + value + "</u></color>");
+            else builder.Append(value);
+        }
+        editText.text = builder.ToString();
     }
 
     private void wheel() {
@@ -584,10 +856,31 @@ public static class OnlineScreenPatches {
     }
 
     [HarmonyPatch(typeof(CharacterSelectHandler_online), "Update")]
-    public static class Typing {
+    public static class Handler {
+        private static bool swapped;
+        private static Gamepad pad;
+        private static bool occupied;
+
         [HarmonyPrefix]
-        private static bool prefix() {
-            return !OnlineScreen.typing;
+        private static bool prefix(CharacterSelectHandler_online __instance) {
+            if (OnlineScreen.typing) return false;
+            var box = __instance.characterSelectBox;
+            if (!OnlineScreen.navigating || box == null) return true;
+            swapped = true;
+            pad = box.currentGamePad;
+            occupied = CharacterSelectBox.keyboardMouseIsOccupied;
+            box.currentGamePad = null;
+            CharacterSelectBox.keyboardMouseIsOccupied = true;
+            return true;
+        }
+
+        [HarmonyFinalizer]
+        private static void finalizer(CharacterSelectHandler_online __instance) {
+            if (!swapped) return;
+            swapped = false;
+            if (__instance.characterSelectBox != null) __instance.characterSelectBox.currentGamePad = pad;
+            CharacterSelectBox.keyboardMouseIsOccupied = occupied;
+            pad = null;
         }
     }
 }

@@ -10,7 +10,7 @@ namespace SuperBoplBattle;
 public static class CastAnimation {
     private class State {
         public AbilityMonoBehaviour ability;
-        public HashSet<SpriteFrame[]> windup;
+        public HashSet<SpriteFrame[]> scaled;
         public double carry;
     }
 
@@ -26,10 +26,11 @@ public static class CastAnimation {
         if (!states.TryGetValue(__instance, out state)) {
             state = new State();
             state.ability = __instance.GetComponent<AbilityMonoBehaviour>();
-            state.windup = new HashSet<SpriteFrame[]>(AbilitySettings.windupOf(__instance.gameObject));
+            state.scaled = new HashSet<SpriteFrame[]>(AbilitySettings.windupOf(__instance.gameObject));
+            state.scaled.UnionWith(AbilitySettings.recoveryOf(__instance.gameObject));
             states.Add(__instance, state);
         }
-        if (state.ability == null || !state.windup.Contains(__instance.GetCurrentAnimation())) {
+        if (state.ability == null || !state.scaled.Contains(__instance.GetCurrentAnimation())) {
             state.carry = 0.0;
             return true;
         }
@@ -43,7 +44,7 @@ public static class CastAnimation {
         try {
             for (var i = 1; i < count; i++) {
                 step(__instance);
-                if (!state.windup.Contains(__instance.GetCurrentAnimation())) return false;
+                if (!state.scaled.Contains(__instance.GetCurrentAnimation())) return false;
             }
         }
         finally {

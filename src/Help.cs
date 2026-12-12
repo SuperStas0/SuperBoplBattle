@@ -28,7 +28,7 @@ public static class Help {
         add("Sudden death", "Time before sudden death", null);
         add("Randomize abilities after use", "Turns an ability into another random ability after it is used", null);
         add("Cooldown multiplier", "Multiplies the cooldowns of abilities", null);
-        add("Cast time multiplier", "Multiplies the wind-up time of abilities", null);
+        add("Cast time multiplier", "Multiplies the wind-up time of abilities and the recovery after the cast", null);
         add("Jump height", "Multiplies the jump height of players", null);
         add("Jumps amount", "Number of jumps before landing. More than 1 allows jumping mid air", null);
         add("Player scale", "Initial scale of players at the start of a round, in ray hits", null);
@@ -39,7 +39,7 @@ public static class Help {
         add("Random Hide abilities", "Rolls whether ability icons are masked every round", null);
         add("Random Randomize abilities after use", "Rolls whether abilities turn into other random abilities after use every round", null);
         add("Random Cooldown multiplier", "Rolls the cooldown multiplier every round", null);
-        add("Random Cast time multiplier", "Rolls the wind-up time multiplier every round", null);
+        add("Random Cast time multiplier", "Rolls the wind-up and recovery time multiplier every round", null);
         add("Random Jump height", "Rolls the jump height multiplier every round", null);
         add("Random Jumps amount", "Rolls the jumps amount every round", null);
         add("Random Player scale", "Rolls the initial scale of players every round", null);
@@ -110,7 +110,7 @@ public static class Help {
         add("Cancellable", "Jump cancels the meteor before it drops. With an air jump left, the player jumps and spends it, otherwise falls", null);
         add("Ability cooldown", "Cooldown of this ability in seconds. The cooldown multiplier of the match page applies on top", null);
         add("Pushable", "Lets gust and meteor shockwaves push it back", null);
-        add("Ability cast time", "Wind-up time of this ability in seconds. Its wind-up animation plays faster or slower to fit it. The cast time multiplier of the match page applies on top", null);
+        add("Ability cast time", "Wind-up time of this ability in seconds. Its wind-up and recovery animations play faster or slower by the same multiplier. The cast time multiplier of the match page applies on top", null);
         add("Random ability property", "Rolls the value in the set range every round", null);
         add("Unique properties", "Rolls randomized ability properties again on every use instead of once per round. Cooldowns and cast times are rolled once per round", null);
         add("Preset slot", "Selects this preset slot", null);

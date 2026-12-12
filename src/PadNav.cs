@@ -163,7 +163,7 @@ public class PadNav {
         current.entry.highActive = false;
     }
 
-    private static int readKey() {
+    public static int readKey() {
         foreach (var pad in Gamepad.all) {
             var value = pad.dpad.ReadValue();
             if (value.sqrMagnitude < 0.01f) value = pad.leftStick.ReadValue();

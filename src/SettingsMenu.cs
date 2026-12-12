@@ -32,7 +32,7 @@ public class SettingsMenu : MonoBehaviour {
     private static readonly string[] pageNames = new string[] { "General", "Match", "Abilities", "Maps" };
 
     private static SettingsMenu instance;
-    private static bool open;
+    public static bool open;
     private static int closedFrame = -1;
 
     private GameObject root;
@@ -79,7 +79,7 @@ public class SettingsMenu : MonoBehaviour {
 
     public static bool blocking {
         get {
-            return open || closedFrame == Time.frameCount || OnlineScreen.typing;
+            return open || closedFrame == Time.frameCount || OnlineScreen.typing || OnlineScreen.navigating;
         }
     }
 

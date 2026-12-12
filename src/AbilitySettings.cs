@@ -102,6 +102,22 @@ public static class AbilitySettings {
         { "ThrowItem2", new string[] { "gEnter" } },
         { "UseOrb", new string[] { "enter" } }
     };
+    private static readonly Dictionary<string, string[]> recoveries = new Dictionary<string, string[]> {
+        { "Beam", new string[] { "exit", "exitAir", "exitUp" } },
+        { "BlackHoleClap", new string[] { "exit", "exitAir" } },
+        { "BowTransform", new string[] { "fireGround", "fireAir" } },
+        { "CastSpell", new string[] { "easeOutSpellCast" } },
+        { "Drill", new string[] { "exit" } },
+        { "MachoThrow2", new string[] { "exit" } },
+        { "MagnetGun", new string[] { "exit" } },
+        { "PlantObjectOnPlatform", new string[] { "recover" } },
+        { "QuickSpell", new string[] { "exit" } },
+        { "Spike", new string[] { "recover" } },
+        { "ThrowFireball", new string[] { "exitAir" } },
+        { "ThrowItem", new string[] { "gExit", "aExit" } },
+        { "ThrowItem2", new string[] { "gExit", "aExit" } },
+        { "UseOrb", new string[] { "exit" } }
+    };
     private static readonly AccessTools.FieldRef<CastSpell, Fix> castTime = AccessTools.FieldRefAccess<CastSpell, Fix>("castTime");
     private static readonly FieldInfo frameDuration = AccessTools.Field(typeof(SpriteFrame), "frameDuration");
     private const double ticksPerSecond = 60.0;
@@ -284,11 +300,19 @@ public static class AbilitySettings {
     }
 
     public static List<SpriteFrame[]> windupOf(GameObject owner) {
+        return animationsOf(owner, windups);
+    }
+
+    public static List<SpriteFrame[]> recoveryOf(GameObject owner) {
+        return animationsOf(owner, recoveries);
+    }
+
+    private static List<SpriteFrame[]> animationsOf(GameObject owner, Dictionary<string, string[]> table) {
         var list = new List<SpriteFrame[]>();
         foreach (var component in owner.GetComponents<MonoBehaviour>()) {
             if (component == null) continue;
             string[] names;
-            if (!windups.TryGetValue(component.GetType().Name, out names)) continue;
+            if (!table.TryGetValue(component.GetType().Name, out names)) continue;
             var data = Traverse.Create(component).Field("animData").GetValue() as AnimationData;
             var animations = data == null ? null : Traverse.Create(data).Field("animations").GetValue() as Array;
             if (animations == null) break;

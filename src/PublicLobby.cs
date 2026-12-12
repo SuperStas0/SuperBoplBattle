@@ -19,7 +19,7 @@ public static class PublicLobby {
     public const string vanillaOwnerKey = "accId";
     public const string suffix = "+SuperBoplBattle";
     public const int codeLength = 6;
-    private const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    public const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private const string lobbyScene = "ChSelect_online";
     private const int listed = 1;
     private const int unlisted = 2;

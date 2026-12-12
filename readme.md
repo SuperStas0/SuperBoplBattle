@@ -33,7 +33,7 @@ Match settings, each fixed or randomized every round in a set range with the dic
 - Hide abilities
 - Randomize abilities after use
 - Cooldown multiplier
-- Cast time multiplier
+- Cast time multiplier, also applied to the recovery after the cast
 - Jump height
 - Jumps amount
 - Player scale
@@ -67,6 +67,11 @@ Quality of life features:
 | Click or `A` on a map | Ban it on the Maps page |
 | Mouse wheel | Scroll the Maps page or the lobby list |
 | Click a lobby | Join it on the online lobby screen |
+| `L` or `Y` | Switch between the lobby list and character select on the online lobby screen |
+| Arrow keys, `WASD`, D-pad or left stick | Move in the lobby list |
+| `Enter`, `Space` or `A` | Press the focused button, join the focused lobby or edit the `Code` field |
+| `Escape`, `Backspace` or `B` | Leave the lobby list |
+| D-pad or left stick in the `Code` field | Gamepad code entry: up and down change the character, left and right move, `X` deletes, `A` joins, `B` stops editing |
 
 # Building
 Requirements:
