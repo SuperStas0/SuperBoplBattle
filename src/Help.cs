@@ -69,7 +69,7 @@ public static class Help {
         add("Invite friends", "Opens the Steam invite window for your current lobby", null);
         add("Refresh lobbies", "Searches again for public lobbies", null);
         add("Lobby", "Leaves your current lobby and joins this one", null);
-        add("Map", "Banned maps are skipped when the next map is picked. When every map is banned, all maps are played. The first map of an online match is always map 1. Ban all and Unban all change only the open tab", null);
+        add("Map", "Banned maps are skipped when the next map is picked, unless every map is banned", null);
         add("Auto random", "Joined characters get the random ability in every slot", "random.png");
         add("Overwrite settings menu", "Redirects the \"Settings\" option of the main menu to this menu", null);
         add("Overwrite pause menu", "Replaces the in-game pause menu with an extended custom one", "pause.png");

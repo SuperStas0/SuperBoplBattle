@@ -236,6 +236,7 @@ public class MapsPage {
         tile.picture.sprite = sprite;
         tile.picture.enabled = sprite != null;
         if (tile.custom != null) tile.number.text = "No preview\nID " + tile.custom.id;
+        tile.number.enabled = tile.custom != null || sprite == null;
         tile.number.alignment = sprite == null ? TextAlignmentOptions.Center : TextAlignmentOptions.BottomRight;
         tile.number.outlineWidth = sprite == null ? 0f : 0.2f;
         var size = tile.custom == null ? 40f : 24f;
