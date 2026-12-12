@@ -10,6 +10,8 @@ public static class SuddenTimer {
     private const float warning = 10f;
     private const float holdSeconds = 2.5f;
     private const float fadeSeconds = 1.5f;
+    private const float margin = 20f;
+    private const float avatarGap = 10f;
     private static readonly Color calm = new Color(1f, 0.86f, 0.25f, 1f);
     private static readonly Color urgent = new Color(1f, 0.3f, 0.25f, 1f);
 
@@ -25,6 +27,9 @@ public static class SuddenTimer {
     private static bool fading;
     private static RectTransform box;
     private static RectTransform rail;
+    private static Canvas canvas;
+    private static SteamFrame frame;
+    private static readonly Vector3[] corners = new Vector3[4];
 
     [HarmonyPostfix]
     private static void postfix(GameSessionHandler __instance, bool ___gameInProgress) {
@@ -37,6 +42,7 @@ public static class SuddenTimer {
         var passed = (float)Updater.SimTimeSinceLevelLoaded;
         var remaining = limit - passed;
         if (root == null && (remaining <= -holdSeconds - fadeSeconds || !build(remaining, passed))) return;
+        place();
         if (remaining > 0f) {
             if (countUp) showUp(passed - startTime);
             else show(remaining);
@@ -53,7 +59,8 @@ public static class SuddenTimer {
         fading = false;
         countUp = !Round.exposeTime;
         root = new GameObject("SuperBoplBattleTimer", typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
-        var canvas = root.GetComponent<Canvas>();
+        canvas = root.GetComponent<Canvas>();
+        frame = Object.FindObjectOfType<SteamFrame>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 500;
         var scaler = root.GetComponent<CanvasScaler>();
@@ -66,7 +73,7 @@ public static class SuddenTimer {
 
         box = UiKit.rect("Box", root.transform);
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(0f, 1f);
-        box.anchoredPosition = new Vector2(20f, -20f);
+        box.anchoredPosition = new Vector2(margin, -margin);
         box.sizeDelta = new Vector2(420f, 84f);
         UiKit.fill(box, new Color(0.03f, 0.1f, 0.2f, 0.55f), 28);
 
@@ -95,6 +102,16 @@ public static class SuddenTimer {
             box.sizeDelta = new Vector2(420f, 64f);
         }
         return true;
+    }
+
+    private static void place() {
+        var top = margin;
+        var square = frame == null ? null : frame.SelfSquare;
+        if (square != null && square.isActiveAndEnabled && square.image != null && square.image.enabled && canvas.scaleFactor > 0f) {
+            ((RectTransform)square.transform).GetWorldCorners(corners);
+            top = Mathf.Max(top, (Screen.height - corners[0].y) / canvas.scaleFactor + avatarGap);
+        }
+        box.anchoredPosition = new Vector2(margin, -top);
     }
 
     private static string format(int seconds) {

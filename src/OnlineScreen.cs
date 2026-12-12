@@ -40,7 +40,14 @@ public class OnlineScreen : MonoBehaviour {
     private const int topLine = 0;
     private const int rowLine = 1;
     private const int typeLine = 2;
+    private const float typeWidth = 310f;
+    private const float typeHeight = 117f;
+    private const float leaveWidth = 230f;
+    private const float typeGap = 16f;
+    private const string lobbyScene = "ChSelect_online";
+    private const string menuScene = "MainMenu";
     private static readonly Color greyFill = new Color(0.42f, 0.55f, 0.68f, 1f);
+    private static readonly Color currentFill = new Color(0.2f, 0.66f, 0.3f, 1f);
 
     private static readonly MethodInfo joinMethod = AccessTools.Method(typeof(SteamManager), "JoinLobby", new Type[] { typeof(Lobby) });
     private static readonly FieldInfo findField = AccessTools.Field(typeof(CharacterSelectHandler_online), "findPlayersButton");
@@ -55,6 +62,7 @@ public class OnlineScreen : MonoBehaviour {
         public int ping;
         public int players;
         public int limit;
+        public bool current;
     }
 
     private class Row {
@@ -74,6 +82,8 @@ public class OnlineScreen : MonoBehaviour {
     private Canvas canvas;
     private RectTransform panel;
     private RectTransform lobbyRect;
+    private RectTransform leaveRect;
+    private Button leaveButton;
     private TextMeshProUGUI findText;
     private Button lobbyButton;
     private TextMeshProUGUI lobbyText;
@@ -99,6 +109,8 @@ public class OnlineScreen : MonoBehaviour {
     private int releasedFrame = -10;
     private int line;
     private int slot;
+    private int typeSlot;
+    private string lastScene = "";
     private int selected;
     private bool editing;
     private int cursor;
@@ -150,12 +162,17 @@ public class OnlineScreen : MonoBehaviour {
     }
 
     private void Update() {
+        var scene = SceneManager.GetActiveScene().name;
+        if (scene != lastScene) {
+            if (lastScene == lobbyScene && scene == menuScene && canLeave()) leaveLobby();
+            lastScene = scene;
+        }
         if (panel == null) {
             rows.Clear();
             handler = null;
             navOn = false;
             editing = false;
-            if (SceneManager.GetActiveScene().name != "ChSelect_online" || UiKit.font == null) return;
+            if (scene != lobbyScene || UiKit.font == null) return;
             handler = FindObjectOfType<CharacterSelectHandler_online>();
             if (handler == null) return;
             try {
@@ -168,6 +185,7 @@ public class OnlineScreen : MonoBehaviour {
                 enabled = false;
                 return;
             }
+            PublicLobby.listing = false;
             PublicLobby.startRelay();
             search(true);
         }
@@ -203,8 +221,14 @@ public class OnlineScreen : MonoBehaviour {
 
         lobbyRect = UiKit.button(canvas.transform, "SuperBoplBattleLobbyType", "", 30f, toggleType);
         lobbyRect.anchorMin = lobbyRect.anchorMax = lobbyRect.pivot = new Vector2(0.5f, 0.5f);
-        lobbyRect.sizeDelta = new Vector2(310f, 117f);
+        lobbyRect.sizeDelta = new Vector2(typeWidth, typeHeight);
         lobbyRect.localScale = new Vector3(scale, scale, 1f);
+        leaveRect = UiKit.button(canvas.transform, "SuperBoplBattleLeave", "Leave", 30f, leave);
+        leaveRect.anchorMin = leaveRect.anchorMax = leaveRect.pivot = new Vector2(0.5f, 0.5f);
+        leaveRect.sizeDelta = new Vector2(leaveWidth, typeHeight);
+        leaveRect.localScale = new Vector3(scale, scale, 1f);
+        leaveButton = leaveRect.GetComponent<Button>();
+        leaveRect.gameObject.SetActive(false);
         findText = (TextMeshProUGUI)findTextField.GetValue(handler);
         follow();
         lobbyButton = lobbyRect.GetComponent<Button>();
@@ -353,6 +377,7 @@ public class OnlineScreen : MonoBehaviour {
     private void follow() {
         if (findText == null || lobbyRect == null) return;
         lobbyRect.position = findText.rectTransform.TransformPoint(findText.rectTransform.rect.center);
+        leaveRect.position = lobbyRect.TransformPoint(new Vector3(-(typeWidth + leaveWidth) * 0.5f - typeGap, 0f, 0f));
     }
 
     private void hideFind() {
@@ -440,9 +465,10 @@ public class OnlineScreen : MonoBehaviour {
 
     private void move(int key) {
         var count = visible().Count;
-        var before = line * 1000 + slot * 100 + selected;
+        var before = line * 1000 + slot * 100 + selected + typeSlot * 10;
         if (key == 1 || key == 2) {
             if (line == topLine) slot = Mathf.Clamp(slot + (key == 2 ? 1 : -1), 0, topRects.Length - 1);
+            else if (line == typeLine && leaveRect.gameObject.activeSelf && lobbyButton.interactable) typeSlot = key == 2 ? 1 : 0;
         }
         else if (key == 3) {
             if (line == typeLine) {
@@ -460,26 +486,28 @@ public class OnlineScreen : MonoBehaviour {
                 line = rowLine;
                 selected = scroll;
             }
-            else if (lobbyButton.interactable) line = typeLine;
+            else if (typeAvailable()) line = typeLine;
         }
         else if (line == rowLine) {
             if (selected < count - 1) {
                 selected++;
                 if (selected >= scroll + rowCount) scroll = selected - rowCount + 1;
             }
-            else if (lobbyButton.interactable) line = typeLine;
+            else if (typeAvailable()) line = typeLine;
         }
-        if (line * 1000 + slot * 100 + selected == before) return;
+        if (line * 1000 + slot * 100 + selected + typeSlot * 10 == before) return;
         AudioManager.Get().Play("navigateMenu");
         refresh();
     }
 
     private void fixFocus() {
         var count = visible().Count;
-        if (line == typeLine && !lobbyButton.interactable) {
+        if (line == typeLine && !typeAvailable()) {
             line = count > 0 ? rowLine : topLine;
             selected = scroll;
         }
+        if (!leaveRect.gameObject.activeSelf) typeSlot = 1;
+        else if (!lobbyButton.interactable) typeSlot = 0;
         if (line != rowLine) return;
         if (count == 0) line = topLine;
         else selected = Mathf.Clamp(selected, scroll, Mathf.Min(count, scroll + rowCount) - 1);
@@ -487,14 +515,15 @@ public class OnlineScreen : MonoBehaviour {
 
     private RectTransform focusRect() {
         if (line == topLine) return topRects[slot];
-        if (line == typeLine) return lobbyRect;
+        if (line == typeLine) return typeSlot == 0 ? leaveRect : lobbyRect;
         var index = selected - scroll;
         return index >= 0 && index < rows.Count ? rows[index].rect : null;
     }
 
     private void press(bool fromKeyboard) {
         if (line == typeLine) {
-            if (lobbyButton.interactable) lobbyButton.onClick.Invoke();
+            if (typeSlot == 0) leaveButton.onClick.Invoke();
+            else if (lobbyButton.interactable) lobbyButton.onClick.Invoke();
             return;
         }
         if (line == rowLine) {
@@ -613,8 +642,38 @@ public class OnlineScreen : MonoBehaviour {
 
     private void toggleType() {
         if (!ownLobby()) return;
-        PublicLobby.enabled.Value = !PublicLobby.enabled.Value;
+        PublicLobby.listing = !PublicLobby.listing;
         OnlineSync.changed();
+        refresh();
+    }
+
+    private bool typeAvailable() {
+        return lobbyButton.interactable || leaveRect.gameObject.activeSelf;
+    }
+
+    private static bool canLeave() {
+        if (!inLobby) return false;
+        return SteamManager.instance.currentLobby.MemberCount > 1 || !SteamManager.LocalPlayerIsLobbyOwner;
+    }
+
+    public static void leaveLobby() {
+        var manager = SteamManager.instance;
+        if (SteamManager.LocalPlayerIsLobbyOwner) manager.currentLobby.SetData(PublicLobby.vanillaSearchKey, "0");
+        manager.LeaveLobby();
+        foreach (var player in manager.connectedPlayers) {
+            player.Close();
+            player.Connected = false;
+        }
+        manager.connectedPlayers.Clear();
+    }
+
+    private void leave() {
+        UiKit.deselect();
+        if (!canLeave()) return;
+        leaveLobby();
+        joinTarget = 0;
+        say("Left the lobby", true);
+        search(false);
         refresh();
     }
 
@@ -680,9 +739,27 @@ public class OnlineScreen : MonoBehaviour {
         return item;
     }
 
+    private static Entry currentEntry() {
+        var lobby = SteamManager.instance.currentLobby;
+        var item = new Entry();
+        item.lobby = lobby;
+        item.current = true;
+        item.vanilla = string.IsNullOrEmpty(lobby.GetData(PublicLobby.codeKey));
+        item.limit = lobby.MaxMembers > 0 ? lobby.MaxMembers : 4;
+        item.players = lobby.MemberCount;
+        item.owner = lobby.Owner.Id.Value;
+        item.ping = -1;
+        if (item.owner == SteamClient.SteamId.Value) return item;
+        foreach (var player in SteamManager.instance.connectedPlayers) {
+            if (player.id.Value == item.owner && player.Connected) item.ping = (int)(player.Ping * 1000f);
+        }
+        return item;
+    }
+
     private List<Entry> visible() {
         var own = inLobby ? SteamManager.instance.currentLobby.Id.Value : 0;
         var list = new List<Entry>();
+        if (inLobby) list.Add(currentEntry());
         foreach (var item in found) {
             if (item.lobby.Id.Value != own) list.Add(item);
         }
@@ -690,7 +767,7 @@ public class OnlineScreen : MonoBehaviour {
     }
 
     private static string hostName(Entry item) {
-        if (!item.vanilla) {
+        if (!item.vanilla && !item.current) {
             var host = item.lobby.GetData(PublicLobby.hostKey);
             return string.IsNullOrEmpty(host) ? "Unknown host" : host;
         }
@@ -710,17 +787,20 @@ public class OnlineScreen : MonoBehaviour {
             if (row.rect.gameObject.activeSelf != (row.entry != null)) row.rect.gameObject.SetActive(row.entry != null);
             if (row.entry == null) continue;
             var item = row.entry;
-            if (!item.vanilla && item.ping < 0) item.ping = PublicLobby.ping(item.lobby);
-            var usable = item.players < item.limit && !(item.vanilla && blocked);
+            if (!item.vanilla && !item.current && item.ping < 0) item.ping = PublicLobby.ping(item.lobby);
+            var usable = !item.current && item.players < item.limit && !(item.vanilla && blocked);
             row.button.interactable = usable;
             var colors = row.button.colors;
-            colors.disabledColor = greyFill;
+            colors.disabledColor = item.current ? currentFill : greyFill;
             row.button.colors = colors;
+            row.fill.color = item.current ? Color.white : UiKit.cardFill;
             row.host.text = hostName(item);
-            row.tag.text = item.vanilla ? "Vanilla" : "";
+            row.tag.text = item.current ? "Current" : item.vanilla ? "Vanilla" : "";
+            row.tag.color = item.current ? Color.white : UiKit.yellow;
             row.players.text = item.players + "/" + item.limit;
-            row.ping.text = item.ping < 0 ? "?" : item.ping + " ms";
-            var alpha = usable ? 1f : 0.6f;
+            if (item.current && item.owner == SteamClient.SteamId.Value) row.ping.text = "-";
+            else row.ping.text = item.ping < 0 ? "?" : item.ping + " ms";
+            var alpha = usable || item.current ? 1f : 0.6f;
             row.host.alpha = row.tag.alpha = row.players.alpha = row.ping.alpha = alpha;
         }
         bar.gameObject.SetActive(list.Count > rowCount);
@@ -730,10 +810,12 @@ public class OnlineScreen : MonoBehaviour {
             thumb.offsetMin = thumb.offsetMax = Vector2.zero;
         }
         checkJoin();
-        status.text = statusText(list.Count);
+        status.text = statusText(list.Count - (inLobby ? 1 : 0));
         status.gameObject.SetActive(status.text.Length > 0);
         lobbyText.text = typeText();
         lobbyButton.interactable = ownLobby();
+        var leaving = canLeave();
+        if (leaveRect.gameObject.activeSelf != leaving) leaveRect.gameObject.SetActive(leaving);
     }
 
     private string statusText(int count) {

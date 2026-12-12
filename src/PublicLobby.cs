@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
-using BepInEx.Configuration;
 using HarmonyLib;
 using Steamworks;
 using Steamworks.Data;
@@ -24,16 +23,12 @@ public static class PublicLobby {
     private const int listed = 1;
     private const int unlisted = 2;
 
-    public static ConfigEntry<bool> enabled;
+    public static bool listing;
 
     private static ulong appliedLobby;
     private static int applied = -1;
     private static ulong pingLobby;
     private static bool relayStarted;
-
-    public static void init(ConfigFile config) {
-        enabled = config.Bind("Online", "Public lobby", false, "Lists your online lobby on the online screen of other SuperBoplBattle players. Off keeps it private: players join with its code or a friend invite. Changed in game on the online screen.");
-    }
 
     public static bool inLobbyScene {
         get {
@@ -91,7 +86,7 @@ public static class PublicLobby {
             return;
         }
         publishPing(lobby);
-        var state = enabled.Value && inLobbyScene ? listed : unlisted;
+        var state = listing && inLobbyScene ? listed : unlisted;
         if (lobby.Id.Value == appliedLobby && state == applied) return;
         appliedLobby = lobby.Id.Value;
         applied = state;

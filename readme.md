@@ -21,7 +21,7 @@ Open the menu with `Settings` in the main menu, the button in the top right corn
 
 Online: the lobby host changes match settings, ability properties, ability bans and map bans, and every player receives them. They apply only when every player in the lobby has the same SuperBoplBattle version. Otherwise the online lobby shows a warning with the players who have another version or none. The warning also lists mods that differ between players who have SuperBoplBattle. Other players can view them and change their own settings, such as the vanilla settings and display timers. Features that only work in local games are grayed out online. Players without SuperBoplBattle can't join SuperBoplBattle lobbies.
 
-Lobbies: the online lobby screen lists public SuperBoplBattle lobbies with the same version and vanilla lobbies that are looking for players, sorted by ping. The list refreshes every 30 seconds and with `Refresh`. Each row shows the host, the player count and the ping. Full lobbies are grayed out. The button in place of `Find players` switches the lobby you host between Public and Private and shows its 6 character code. Public lobbies are listed for other players. Private lobbies are joined with the code in the `Code` field or with a friend invite. `Invite` opens the Steam invite window. In vanilla lobbies every SuperBoplBattle gameplay change is off, and they can be joined only when no other mods are installed.
+Lobbies: the online lobby screen lists public SuperBoplBattle lobbies with the same version and vanilla lobbies that are looking for players, sorted by ping. The list refreshes every 30 seconds and with `Refresh`. Each row shows the host, the player count and the ping. The lobby you are in is the first row, marked `Current`. Full lobbies are grayed out. Vanilla lobbies show no ping, since it is measured only after joining. The button in place of `Find players` switches the lobby you host between Public and Private and shows its 6 character code. The lobby is Private each time the online lobby screen opens. Public lobbies are listed for other players. Private lobbies are joined with the code in the `Code` field or with a friend invite. `Invite` opens the Steam invite window. `Leave`, next to the lobby type button, leaves a lobby with other players and creates your own; going back to the main menu leaves it too. In vanilla lobbies every SuperBoplBattle gameplay change is off, and they can be joined only when no other mods are installed.
 
 Ability bans: banned abilities never appear in random rolls and ability bubbles, modded abilities included.
 
@@ -46,7 +46,7 @@ Ability properties, each fixed or randomized: cooldown for every ability, cast t
 Quality of life features:
 - Settings menu with gamepad navigation, help popups and presets (built-in Competitive, Relaxed, Mayhem, Secrets and Chaos)
 - Enhanced pause menu, every player confirms leaving
-- Sudden death timer
+- Sudden death timer, below the Steam avatars
 - Random ability in every slot of newly joined characters
 - Player memory: color, team and loadout per input device
 - 8-directional keyboard aiming
@@ -54,7 +54,7 @@ Quality of life features:
 - Fix for a held leave button on the score screen
 - Auto continue on the score screen
 - Fair draw: winners dying before the score screen appears make the round a draw
-- Timer bars below players for rock, time stop wind-up, time stop and beam durations, and below grenades for their fuse, hidden while the object is at least 95% covered by smoke
+- Timer bars below players for rock, time stop wind-up, time stop, beam and magnet durations (the magnet bar restarts when it grabs an item), and below grenades for their fuse, hidden while the object is at least 95% covered by smoke
 - Working ability slots with 1 and 2 abilities
 
 | Key | Action |

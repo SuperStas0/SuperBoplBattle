@@ -23,7 +23,6 @@ public partial class Plugin : BaseUnityPlugin {
         OnlineSync.init(Config);
         BannedAbilities.init(Config);
         BannedMaps.init(Config);
-        PublicLobby.init(Config);
         Features.init(Config);
         Rando.init(Config);
         AbilitySettings.init(Config);

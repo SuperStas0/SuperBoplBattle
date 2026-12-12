@@ -291,3 +291,15 @@ public static class BeamTimer {
         TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), inAir(__instance) ? __instance.maxTimeAir : __instance.maxTime), () => (int)state(__instance) == firing, () => __instance != null && __instance.isActiveAndEnabled && (int)state(__instance) <= firing);
     }
 }
+
+[HarmonyPatch(typeof(MagnetGun), nameof(MagnetGun.OnEnterAbility))]
+public static class MagnetTimer {
+    private const int locked = 3;
+    private static readonly AccessTools.FieldRef<MagnetGun, Fix> elapsed = AccessTools.FieldRefAccess<MagnetGun, Fix>("timeSpentPulling");
+    private static readonly AccessTools.FieldRef<MagnetGun, MagnetGun.MagnetState> state = AccessTools.FieldRefAccess<MagnetGun, MagnetGun.MagnetState>("state");
+
+    [HarmonyPostfix]
+    private static void postfix(MagnetGun __instance, SpriteRenderer ___spriteRen, Ability ___ability) {
+        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), __instance.maxPullDuration), () => true, () => __instance != null && __instance.isActiveAndEnabled && (int)state(__instance) <= locked);
+    }
+}
