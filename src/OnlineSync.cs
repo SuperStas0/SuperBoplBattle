@@ -68,6 +68,7 @@ public static class OnlineSync {
         list.AddRange(AbilitySettings.all);
         list.Add(BannedAbilities.stored);
         list.Add(BannedMaps.stored);
+        list.Add(BannedMaps.customStored);
         return list;
     }
 

@@ -29,7 +29,8 @@ public class SettingsMenu : MonoBehaviour {
     private const float holdLimit = 3f;
     private const float tabWidth = 240f;
     private const float tabGap = 16f;
-    private static readonly string[] pageNames = new string[] { "General", "Match", "Abilities", "Maps", "Lobbies" };
+    private static readonly string[] pageNames = new string[] { "General", "Match", "Abilities", "Maps" };
+    private const int lobbiesPage = 4;
 
     private static SettingsMenu instance;
     private static bool open;
@@ -40,6 +41,9 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject panel;
     private GameObject ownEvents;
     private RectTransform buttonRect;
+    private RectTransform lobbiesButton;
+    private RectTransform cornerRect;
+    private GameObject presetsButton;
     private RectTransform warningRect;
     private TextMeshProUGUI warning;
     private string shownWarning;
@@ -57,6 +61,8 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject hostNote;
     private readonly List<Button> tabs = new List<Button>();
     private int page;
+    private int menuPage;
+    private bool lobbyView;
     private int lastMoves;
     private bool pointerMode;
     private readonly List<System.Action> refreshers = new List<System.Action>();
@@ -139,6 +145,7 @@ public class SettingsMenu : MonoBehaviour {
             return;
         }
         if (buttonRect.gameObject.activeSelf != (!open && !inRound)) buttonRect.gameObject.SetActive(!open && !inRound);
+        if (lobbiesButton.gameObject.activeSelf != (!open && onlineLobby)) lobbiesButton.gameObject.SetActive(!open && onlineLobby);
         updateWarning();
         if (EventSystem.current == null && ownEvents == null) ownEvents = new GameObject("SuperBoplBattleEvents", typeof(EventSystem), typeof(InputSystemUIInputModule));
         var tab = (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) || combo;
@@ -189,7 +196,7 @@ public class SettingsMenu : MonoBehaviour {
         help.update(target, Features.help.Value, pointerMode);
         if (page == 2) abilities.update(target);
         if (page == 3) maps.update();
-        if (page == 4) lobbies.update();
+        if (page == lobbiesPage) lobbies.update();
     }
 
     private Focus headerAt(Vector2 point) {
@@ -201,7 +208,7 @@ public class SettingsMenu : MonoBehaviour {
 
     private void LateUpdate() {
         if (failed || root == null || !root.activeSelf || buttonRect == null || !inMenuScene && !onlineLobby) return;
-        LabelShift.run(buttonRect);
+        LabelShift.run(onlineLobby ? cornerRect : buttonRect);
     }
 
     private static bool comboPressed() {
@@ -221,6 +228,7 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private int pagePressed() {
+        if (page == lobbiesPage) return -1;
         var keyboard = Keyboard.current;
         var step = 0;
         if (keyboard != null) {
@@ -228,7 +236,6 @@ public class SettingsMenu : MonoBehaviour {
             if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame) return page == 1 ? -1 : 1;
             if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame) return page == 2 ? -1 : 2;
             if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame) return page == 3 ? -1 : 3;
-            if (keyboard.digit5Key.wasPressedThisFrame || keyboard.numpad5Key.wasPressedThisFrame) return page == 4 ? -1 : 4;
             if (keyboard.qKey.wasPressedThisFrame) step--;
             if (keyboard.eKey.wasPressedThisFrame) step++;
         }
@@ -371,7 +378,7 @@ public class SettingsMenu : MonoBehaviour {
             anchorTop(tab, new Vector2((i - (pageNames.Length - 1) * 0.5f) * (tabWidth + tabGap), -24f), new Vector2(tabWidth, 56f));
             UiKit.fit(tab.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
             tabs.Add(tab.GetComponent<Button>());
-            nav.addButton(tab, () => switchPage(index), pageNames[i] + " page", null, null);
+            nav.addButton(tab, () => switchPage(index), pageNames[i] + " page", null, () => page != lobbiesPage);
         }
 
         var content = UiKit.rect("Content", inner);
@@ -446,7 +453,8 @@ public class SettingsMenu : MonoBehaviour {
         presetsRect.anchoredPosition = new Vector2(110f, 18f);
         presetsRect.sizeDelta = new Vector2(160f, 44f);
         UiKit.fit(presetsRect.GetComponentInChildren<TextMeshProUGUI>(), 14f, 24f);
-        nav.addButton(presetsRect, () => presets.show(), "Presets", null, null);
+        nav.addButton(presetsRect, () => presets.show(), "Presets", null, () => page != lobbiesPage);
+        presetsButton = presetsRect.gameObject;
         presets = new PresetsPopup(inner, nav);
         contact = new ContactPopup(inner, nav);
         nav.build(inner);
@@ -473,6 +481,17 @@ public class SettingsMenu : MonoBehaviour {
         colors.pressedColor = new Color(0.65f, 0.65f, 0.65f, 1f);
         button.colors = colors;
         button.onClick.AddListener(() => setOpen(!open));
+
+        lobbiesButton = UiKit.button(root.transform, "Lobbies", "Lobbies", 22f, () => openLobbies());
+        lobbiesButton.anchorMin = lobbiesButton.anchorMax = lobbiesButton.pivot = new Vector2(1f, 1f);
+        lobbiesButton.anchoredPosition = new Vector2(-24f, -132f);
+        lobbiesButton.sizeDelta = new Vector2(96f, 44f);
+        UiKit.fit(lobbiesButton.GetComponentInChildren<TextMeshProUGUI>(), 12f, 22f);
+        lobbiesButton.gameObject.SetActive(false);
+        cornerRect = UiKit.rect("Corner", root.transform);
+        cornerRect.anchorMin = cornerRect.anchorMax = cornerRect.pivot = new Vector2(1f, 1f);
+        cornerRect.anchoredPosition = new Vector2(-24f, -24f);
+        cornerRect.sizeDelta = new Vector2(96f, 152f);
 
         warningRect = UiKit.rect("Version warning", root.transform);
         warningRect.anchorMin = warningRect.anchorMax = warningRect.pivot = new Vector2(1f, 1f);
@@ -605,7 +624,7 @@ public class SettingsMenu : MonoBehaviour {
         buttonRect.gameObject.SetActive(!value && !inRound);
         if (value) {
             if (inRound) pauseRound();
-            showPage(page);
+            showPage(lobbyView ? lobbiesPage : page);
             var map = MenuInputHandler.Instance;
             mapWasEnabled = map != null && map.MenuMap.enabled;
             if (mapWasEnabled) map.MenuMap.Disable();
@@ -614,10 +633,22 @@ public class SettingsMenu : MonoBehaviour {
         else {
             closedFrame = Time.frameCount;
             restoreMap = true;
+            if (lobbyView) {
+                lobbyView = false;
+                page = menuPage;
+            }
             if (roundPaused) resumeRound();
             Settings.Get().Save();
             Persist.write();
         }
+    }
+
+    private void openLobbies() {
+        if (open) return;
+        menuPage = page;
+        lobbyView = true;
+        setOpen(true);
+        UiKit.deselect();
     }
 
     private void switchPage(int index) {
@@ -641,14 +672,16 @@ public class SettingsMenu : MonoBehaviour {
         matchPage.SetActive(index == 1);
         abilities.setActive(index == 2);
         maps.setActive(index == 3);
-        lobbies.setActive(index == 4);
+        lobbies.setActive(index == lobbiesPage);
+        presetsButton.SetActive(index != lobbiesPage);
         hostLabel();
         for (var i = 0; i < tabs.Count; i++) {
             UiKit.tint(tabs[i], i == index ? UiKit.yellow : UiKit.pillFill);
+            tabs[i].gameObject.SetActive(index != lobbiesPage);
         }
         if (index == 2) abilities.update(null);
         if (index == 3) maps.update();
-        if (index == 4) lobbies.update();
+        if (index == lobbiesPage) lobbies.update();
         refresh();
     }
 

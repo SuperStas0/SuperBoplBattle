@@ -178,7 +178,6 @@ public class LobbiesPage {
 
     private string statusText() {
         if (!SteamClient.IsValid) return "Steam is not running";
-        if (!PublicLobby.inLobbyScene) return "Open online play to join a lobby";
         if (searching) return "Searching";
         if (failed) return "Search failed";
         if (!searched) return "";
@@ -197,7 +196,5 @@ public class LobbiesPage {
             shownPublic = value;
             publicText.text = value;
         }
-        var joinable = PublicLobby.inLobbyScene;
-        if (rowArea.gameObject.activeSelf != joinable) rowArea.gameObject.SetActive(joinable);
     }
 }

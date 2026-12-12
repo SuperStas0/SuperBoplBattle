@@ -19,13 +19,13 @@ QoL mod with extended settings and randomizer
 # Usage
 Open the menu with `Settings` in the main menu, the button in the top right corner, `Tab` or `LT` + `RT`. During a round, `Tab` or `LT` + `RT` pause it and open the menu. Changes apply from the next round.
 
-Online: the lobby host changes match settings, ability properties, ability bans and map bans, and every player receives them. They apply only when every player in the lobby has the same SuperBoplBattle version. Otherwise the online lobby shows a warning with the players who have another version or none. The warning also lists mods that differ between players who have SuperBoplBattle. Other players can view them and change their own settings, such as the vanilla settings and display timers. Features that only work in local games are grayed out online. The game turns off public matchmaking when mods are installed, so players join through friend invites or the Lobbies page.
+Online: the lobby host changes match settings, ability properties, ability bans and map bans, and every player receives them. They apply only when every player in the lobby has the same SuperBoplBattle version. Otherwise the online lobby shows a warning with the players who have another version or none. The warning also lists mods that differ between players who have SuperBoplBattle. Other players can view them and change their own settings, such as the vanilla settings and display timers. Features that only work in local games are grayed out online. The game turns off public matchmaking when mods are installed, so players join through friend invites or the Lobbies window.
 
-Lobbies: with Public lobby on, the lobby you host is listed on the Lobbies page of other players with the same SuperBoplBattle version. Players without the mod are never matched into it. Off keeps the lobby friends only. Invite friends opens the Steam invite window.
+Lobbies: the `Lobbies` button below the top right button in the online lobby opens the Lobbies window. With Public lobby on, the lobby you host is listed in the Lobbies window of other players with the same SuperBoplBattle version. Players without the mod are never matched into it. Off keeps the lobby friends only. Invite friends opens the Steam invite window.
 
 Ability bans: banned abilities never appear in random rolls and ability bubbles, modded abilities included.
 
-Map bans: banned maps are skipped when the next map is picked. When every map is banned, all maps are played. The first map of an online match is always map 1. With [MapPreviewGenerator](https://thunderstore.io/c/bopl-battle/p/PmodTeam/MapPreviewGenerator/) installed, the Maps page shows its map screenshots instead of the built-in images.
+Map bans: banned maps are skipped when the next map is picked. When every map is banned, all maps are played. The first map of an online match is always map 1. With [MapPreviewGenerator](https://thunderstore.io/c/bopl-battle/p/PmodTeam/MapPreviewGenerator/) installed, the Maps page shows its map screenshots instead of the built-in images. The Maps page groups maps into Grass, Snow and Space tabs. Maps from [Map Loader](https://thunderstore.io/c/bopl-battle/p/MapMakerTeam/Map_Loader/) appear in the tab of their type with their ID and mod name, and show "No preview" without MapPreviewGenerator. Maps without a known type appear in a Custom tab. Map Loader maps can be banned like the built-in maps. `Ban all` and `Unban all` change only the open tab.
 
 Match settings, each fixed or randomized every round in a set range with the dice button:
 - Abilities amount
@@ -59,13 +59,13 @@ Quality of life features:
 
 | Key | Action |
 | --- | --- |
-| `Q` / `E`, `1` to `5`, `LB` / `RB` | Switch pages |
+| `Q` / `E`, `1` to `4`, `LB` / `RB` | Switch pages |
 | Click a slider value | Type an exact number. For black hole uses, `0`, `inf` or `infinity` is unlimited |
 | Right click a slider or its value | Reset it to the default |
 | Click or `A` on an ability | Select it on the Abilities page |
 | Right click or `X` on an ability | Ban it on the Abilities page |
 | Click or `A` on a map | Ban it on the Maps page |
-| Click or `A` on a lobby | Join it on the Lobbies page |
+| Click or `A` on a lobby | Join it in the Lobbies window |
 
 # Building
 Requirements:

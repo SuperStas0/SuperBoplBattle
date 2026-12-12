@@ -15,16 +15,28 @@ public class MapsPage {
     private const float minWidth = 40f;
     private const float buttonWidth = 180f;
     private const float buttonHeight = 52f;
+    private const float tabWidth = 180f;
+    private const int customGroup = 3;
     private const string hint = "Click or {A} to ban";
     private static readonly Color bannedBorder = new Color(0.85f, 0.27f, 0.27f, 1f);
     private static readonly Color bannedImage = new Color(0.45f, 0.45f, 0.45f, 0.6f);
+    private static readonly string[] groupNames = new string[] { "Grass", "Snow", "Space", "Custom" };
+    private static readonly string[] groupTypes = new string[] { "grass", "snow", "space" };
+    private static readonly int[][] groupRanges = new int[][] {
+        new int[] { 1, 21, 40, 52, 65, 94 },
+        new int[] { 22, 33, 53, 58, 95, 114 },
+        new int[] { 34, 39, 59, 64, 115, 124 }
+    };
 
     private class Tile {
         public RectTransform rect;
         public Image border;
         public Image picture;
         public TextMeshProUGUI number;
+        public TextMeshProUGUI source;
         public int map;
+        public int group;
+        public CustomMap custom;
         public Sprite own;
         public bool real;
         public int state = -1;
@@ -35,6 +47,9 @@ public class MapsPage {
     private readonly PadNav nav;
     private readonly List<Tile> tiles = new List<Tile>();
     private readonly GameObject hintRow;
+    private readonly List<Button> groupButtons = new List<Button>();
+    private readonly List<Tile> shown = new List<Tile>();
+    private int group = -1;
     private Vector2 laidOut;
 
     public MapsPage(RectTransform parent, PadNav nav, Cards cards) {
@@ -45,6 +60,10 @@ public class MapsPage {
         page.offsetMax = new Vector2(-40f, -96f);
         grid = UiKit.rect("Grid", page);
         UiKit.stretch(grid, Vector2.zero, Vector2.one);
+        grid.offsetMax = new Vector2(0f, -buttonHeight - gap);
+        for (var i = 0; i < groupNames.Length; i++) {
+            groupTab(i);
+        }
         var area = UiKit.rect("Hint area", page);
         area.anchorMin = Vector2.zero;
         area.anchorMax = new Vector2(1f, 0f);
@@ -55,8 +74,14 @@ public class MapsPage {
         corner(cards, "Unban all", UiKit.green, buttonWidth + 12f, false);
         corner(cards, "Ban all", bannedBorder, 0f, true);
         for (var i = 1; i <= BannedMaps.count; i++) {
-            create(i);
+            create(i, null);
         }
+        foreach (var custom in CustomMaps.load()) {
+            create(0, custom);
+        }
+        var hasCustom = tiles.Exists(tile => tile.group == customGroup);
+        groupButtons[customGroup].gameObject.SetActive(hasCustom);
+        select(0);
     }
 
     public RectTransform area {
@@ -70,30 +95,90 @@ public class MapsPage {
     }
 
     private void corner(Cards cards, string label, Color color, float right, bool banned) {
-        var item = UiKit.colorButton(page, label, label, 24f, color, () => BannedMaps.setAll(banned));
+        var item = UiKit.colorButton(page, label, label, 24f, color, () => banGroup(banned));
         item.anchorMin = item.anchorMax = item.pivot = new Vector2(1f, 0f);
         item.anchoredPosition = new Vector2(-right, 4f);
         item.sizeDelta = new Vector2(buttonWidth, buttonHeight);
-        nav.addButton(item, () => BannedMaps.setAll(banned), null, null, () => !OnlineSync.following, () => OnlineSync.hostReason);
+        nav.addButton(item, () => banGroup(banned), null, null, () => !OnlineSync.following, () => OnlineSync.hostReason);
         cards.gate(item, () => !OnlineSync.following, UiKit.panelFill);
     }
 
-    private void create(int map) {
+    private void banGroup(bool banned) {
+        var maps = new List<int>();
+        var customs = new List<string>();
+        foreach (var tile in shown) {
+            if (tile.custom == null) maps.Add(tile.map);
+            else customs.Add(tile.custom.id);
+        }
+        BannedMaps.set(maps, customs, banned);
+    }
+
+    private static void toggle(Tile tile) {
+        if (tile.custom == null) BannedMaps.toggle(tile.map);
+        else BannedMaps.toggleCustom(tile.custom.id);
+    }
+
+    private static bool banned(Tile tile) {
+        return tile.custom == null ? BannedMaps.contains(tile.map) : BannedMaps.containsCustom(tile.custom.id);
+    }
+
+    private void groupTab(int index) {
+        var name = groupNames[index];
+        var item = UiKit.button(page, name, name, 26f, () => select(index));
+        item.anchorMin = item.anchorMax = item.pivot = new Vector2(0f, 1f);
+        item.anchoredPosition = new Vector2(index * (tabWidth + gap), 0f);
+        item.sizeDelta = new Vector2(tabWidth, buttonHeight);
+        groupButtons.Add(item.GetComponent<Button>());
+        nav.addButton(item, () => select(index), name + " maps", null, null);
+    }
+
+    private void select(int index) {
+        if (index == group) return;
+        group = index;
+        shown.Clear();
+        foreach (var tile in tiles) {
+            tile.rect.gameObject.SetActive(tile.group == group);
+            if (tile.group == group) shown.Add(tile);
+        }
+        for (var i = 0; i < groupButtons.Count; i++) {
+            UiKit.tint(groupButtons[i], i == group ? UiKit.yellow : UiKit.pillFill);
+        }
+        laidOut = Vector2.zero;
+    }
+
+    private static int groupOf(int map) {
+        for (var index = 0; index < groupRanges.Length; index++) {
+            var ranges = groupRanges[index];
+            for (var i = 0; i < ranges.Length; i += 2) {
+                if (map >= ranges[i] && map <= ranges[i + 1]) return index;
+            }
+        }
+        return customGroup;
+    }
+
+    private static int groupOf(string type) {
+        var index = System.Array.IndexOf(groupTypes, type);
+        return index < 0 ? customGroup : index;
+    }
+
+    private void create(int map, CustomMap custom) {
         Image fill;
-        var rect = UiKit.frame(grid, "Map " + map, Color.white, 3f, out fill, 16, 13);
+        var rect = UiKit.frame(grid, custom == null ? "Map " + map : "Custom map " + custom.id, Color.white, 3f, out fill, 16, 13);
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+        var tile = new Tile();
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = fill;
         UiKit.tint(button, UiKit.cardFill);
         button.onClick.AddListener(() => {
-            BannedMaps.toggle(map);
+            toggle(tile);
             UiKit.deselect();
         });
         rect.gameObject.AddComponent<PressEffect>();
-        var tile = new Tile();
         tile.rect = rect;
         tile.border = rect.GetComponent<Image>();
         tile.map = map;
+        tile.custom = custom;
+        tile.group = custom == null ? groupOf(map) : groupOf(custom.type);
         var pictureRect = UiKit.rect("Picture", fill.transform);
         UiKit.stretch(pictureRect, Vector2.zero, Vector2.one);
         tile.picture = pictureRect.gameObject.AddComponent<Image>();
@@ -102,22 +187,39 @@ public class MapsPage {
         UiKit.stretch(tile.number.rectTransform, Vector2.zero, Vector2.one);
         tile.number.margin = new Vector4(6f, 2f, 8f, 2f);
         tile.number.outlineColor = Color.black;
-        var texture = load(map);
-        if (texture != null) tile.own = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+        if (custom == null) {
+            var texture = load(map);
+            if (texture != null) tile.own = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+        }
+        else {
+            tile.source = UiKit.label(fill.transform, custom.mod, 18f, Color.white, TextAlignmentOptions.BottomLeft);
+            UiKit.stretch(tile.source.rectTransform, Vector2.zero, new Vector2(0.6f, 1f));
+            tile.source.margin = new Vector4(8f, 2f, 4f, 2f);
+            tile.source.outlineColor = Color.black;
+            tile.source.outlineWidth = 0.2f;
+            UiKit.fit(tile.source, 8f, 18f);
+        }
         show(tile, tile.own);
         tiles.Add(tile);
-        nav.addButton(rect, () => BannedMaps.toggle(map), "Map", null, () => !OnlineSync.following, () => OnlineSync.hostReason);
+        nav.addButton(rect, () => toggle(tile), "Map", null, () => !OnlineSync.following, () => OnlineSync.hostReason);
     }
 
     private static void show(Tile tile, Sprite sprite) {
         tile.picture.sprite = sprite;
         tile.picture.enabled = sprite != null;
+        if (tile.custom != null) tile.number.text = sprite == null ? "No preview\nID " + tile.custom.id : "ID " + tile.custom.id;
         tile.number.alignment = sprite == null ? TextAlignmentOptions.Center : TextAlignmentOptions.BottomRight;
         tile.number.outlineWidth = sprite == null ? 0f : 0.2f;
-        UiKit.fit(tile.number, 10f, sprite == null ? 40f : 26f);
+        var size = tile.custom == null ? 40f : 24f;
+        UiKit.fit(tile.number, 10f, sprite == null ? size : size * 0.65f);
     }
 
     private static void preview(Tile tile) {
+        if (tile.custom != null) {
+            var custom = MapPreviews.customSprite(tile.custom.index);
+            if (custom != tile.picture.sprite) show(tile, custom);
+            return;
+        }
         if (tile.real) return;
         var level = tile.map - 1;
         MapPreviews.prepare(level);
@@ -127,7 +229,7 @@ public class MapsPage {
     }
 
     private static Texture2D load(int map) {
-        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("maps/" + map + ".png")) {
+        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("maps/" + map + ".jpg")) {
             if (stream == null) return null;
             using (var memory = new MemoryStream()) {
                 stream.CopyTo(memory);
@@ -142,7 +244,7 @@ public class MapsPage {
 
     private void layout(Vector2 area) {
         laidOut = area;
-        var count = tiles.Count;
+        var count = shown.Count;
         var height = area.y - strip;
         var best = 0f;
         var bestColumns = 1;
@@ -159,7 +261,7 @@ public class MapsPage {
         var left = (area.x - (bestColumns * best + (bestColumns - 1) * gap)) / 2f;
         var top = Mathf.Max(0f, (height - (used * tall + (used - 1) * gap)) / 2f);
         for (var i = 0; i < count; i++) {
-            var rect = tiles[i].rect;
+            var rect = shown[i].rect;
             rect.sizeDelta = new Vector2(best, tall);
             rect.anchoredPosition = new Vector2(left + i % bestColumns * (best + gap), -(top + i / bestColumns * (tall + gap)));
         }
@@ -169,12 +271,14 @@ public class MapsPage {
         var size = grid.rect.size;
         if (size.x > 1f && size != laidOut) layout(size);
         foreach (var tile in tiles) {
+            if (tile.custom != null && tile.group != group) continue;
             preview(tile);
-            var state = BannedMaps.contains(tile.map) ? 1 : 0;
+            var state = banned(tile) ? 1 : 0;
             if (state == tile.state) continue;
             tile.state = state;
             tile.border.color = state == 1 ? bannedBorder : UiKit.border;
             tile.number.color = state == 1 ? AbilitiesPage.bannedText : Color.white;
+            if (tile.source != null) tile.source.color = tile.number.color;
             if (tile.picture != null) tile.picture.color = state == 1 ? bannedImage : Color.white;
         }
         if (hintRow.activeSelf != !OnlineSync.following) hintRow.SetActive(!OnlineSync.following);

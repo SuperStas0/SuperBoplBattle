@@ -11,12 +11,21 @@ public static class BannedMaps {
     public const int firstScene = 6;
 
     private static readonly HashSet<int> numbers = new HashSet<int>();
+    private static readonly HashSet<string> ids = new HashSet<string>();
     private static ConfigEntry<string> entry;
+    private static ConfigEntry<string> customEntry;
     private static string parsed;
+    private static string customParsed;
 
     public static ConfigEntryBase stored {
         get {
             return entry;
+        }
+    }
+
+    public static ConfigEntryBase customStored {
+        get {
+            return customEntry;
         }
     }
 
@@ -28,6 +37,7 @@ public static class BannedMaps {
 
     public static void init(ConfigFile config) {
         entry = config.Bind("Maps", "Banned", "", "Banned map numbers, comma separated, starting at 1. Changed in game on the Maps page.");
+        customEntry = config.Bind("Maps", "BannedCustom", "", "Banned Map Loader map IDs, comma separated. Changed in game on the Maps page.");
     }
 
     private static HashSet<int> current(string text) {
@@ -41,8 +51,27 @@ public static class BannedMaps {
         return numbers;
     }
 
+    private static HashSet<string> customCurrent(string text) {
+        if (text == customParsed) return ids;
+        customParsed = text;
+        ids.Clear();
+        foreach (var part in text.Split(',')) {
+            var id = part.Trim();
+            if (id.Length > 0) ids.Add(id);
+        }
+        return ids;
+    }
+
     public static bool contains(int number) {
         return current(entry.Value).Contains(number);
+    }
+
+    public static bool containsCustom(string id) {
+        return customCurrent(customEntry.Value).Contains(id);
+    }
+
+    public static bool customBanned(string id) {
+        return customCurrent((string)PendingSettings.latest(customEntry)).Contains(id);
     }
 
     public static void toggle(int number) {
@@ -52,21 +81,39 @@ public static class BannedMaps {
         save(list);
     }
 
-    public static void setAll(bool banned) {
+    public static void toggleCustom(string id) {
         if (OnlineSync.following) return;
-        var list = new HashSet<int>();
-        if (banned) {
-            for (var i = 1; i <= count; i++) {
-                list.Add(i);
-            }
+        var list = new HashSet<string>(customCurrent(customEntry.Value));
+        if (!list.Remove(id)) list.Add(id);
+        saveCustom(list);
+    }
+
+    public static void set(List<int> maps, List<string> customs, bool banned) {
+        if (OnlineSync.following) return;
+        var list = new HashSet<int>(current(entry.Value));
+        foreach (var map in maps) {
+            if (banned) list.Add(map);
+            else list.Remove(map);
         }
         save(list);
+        var customList = new HashSet<string>(customCurrent(customEntry.Value));
+        foreach (var id in customs) {
+            if (banned) customList.Add(id);
+            else customList.Remove(id);
+        }
+        saveCustom(customList);
     }
 
     private static void save(HashSet<int> list) {
         var sorted = new List<int>(list);
         sorted.Sort();
         entry.Value = string.Join(",", sorted);
+    }
+
+    private static void saveCustom(HashSet<string> list) {
+        var sorted = new List<string>(list);
+        sorted.Sort(System.StringComparer.Ordinal);
+        customEntry.Value = string.Join(",", sorted);
     }
 
     public static List<int> allowed(int levels) {

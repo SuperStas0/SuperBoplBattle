@@ -11,6 +11,8 @@ public static class MapPreviews {
     private static MethodInfo ensure;
     private static MethodInfo fetch;
     private static MethodInfo check;
+    private static MethodInfo ensureCustom;
+    private static MethodInfo fetchCustom;
 
     private static bool ready() {
         if (!resolved) {
@@ -21,6 +23,8 @@ public static class MapPreviews {
                 ensure = type.GetMethod("EnsurePrepared", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(int) }, null);
                 fetch = type.GetMethod("TryGetSprite", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(int), typeof(Sprite).MakeByRefType() }, null);
                 check = type.GetMethod("HasRealPreview", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(int) }, null);
+                ensureCustom = type.GetMethod("EnsureCustomPrepared", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(int) }, null);
+                fetchCustom = type.GetMethod("TryGetCustomSprite", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(int), typeof(Sprite).MakeByRefType() }, null);
                 break;
             }
             if (ensure == null || fetch == null || check == null) ensure = null;
@@ -47,6 +51,13 @@ public static class MapPreviews {
         if (!ready()) return null;
         var arguments = new object[] { level, null };
         return call(fetch, arguments) is bool found && found ? arguments[1] as Sprite : null;
+    }
+
+    public static Sprite customSprite(int index) {
+        if (!ready() || ensureCustom == null || fetchCustom == null) return null;
+        call(ensureCustom, new object[] { index });
+        var arguments = new object[] { index, null };
+        return ready() && call(fetchCustom, arguments) is bool found && found ? arguments[1] as Sprite : null;
     }
 
     public static bool real(int level) {
