@@ -25,7 +25,7 @@ Lobbies: the `Lobbies` button below the top right button in the online lobby ope
 
 Ability bans: banned abilities never appear in random rolls and ability bubbles, modded abilities included.
 
-Map bans: banned maps are skipped when the next map is picked. When every map is banned, all maps are played. The first map of an online match is always map 1. With [MapPreviewGenerator](https://thunderstore.io/c/bopl-battle/p/PmodTeam/MapPreviewGenerator/) installed, the Maps page shows its map screenshots instead of the built-in images. The Maps page groups maps into Grass, Snow and Space tabs. Maps from [Map Loader](https://thunderstore.io/c/bopl-battle/p/MapMakerTeam/Map_Loader/) appear in the tab of their type with their ID and mod name, and show "No preview" without MapPreviewGenerator. Maps without a known type appear in a Custom tab. Map Loader maps can be banned like the built-in maps. `Ban all` and `Unban all` change only the open tab.
+Map bans: banned maps are skipped when the next map is picked. When every map is banned, all maps are played. The first map of an online match is always map 1. The Maps page groups maps into Grass, Snow and Space tabs. Maps from [Map Loader](https://thunderstore.io/c/bopl-battle/p/MapMakerTeam/Map_Loader/) appear in the tab of their type with their ID and mod name, and show "No preview". Maps without a known type appear in a Custom tab. Map Loader maps can be banned like the built-in maps. `Ban all` and `Unban all` change only the open tab.
 
 Match settings, each fixed or randomized every round in a set range with the dice button:
 - Abilities amount

@@ -8,7 +8,6 @@ using HarmonyLib;
 namespace SuperBoplBattle;
 
 public class CustomMap {
-    public int index;
     public string id;
     public string type;
     public string mod;
@@ -80,7 +79,6 @@ public static class CustomMaps {
             var mod = modName(type);
             for (var i = 0; i < metas.Length; i++) {
                 var map = new CustomMap();
-                map.index = i;
                 map.id = idOf(metas[i], i);
                 map.type = (value(metas[i], "\"MapType\"\\s*:\\s*\"([^\"]+)\"") ?? "grass").ToLowerInvariant();
                 map.mod = mod;

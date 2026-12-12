@@ -38,7 +38,6 @@ public class MapsPage {
         public int group;
         public CustomMap custom;
         public Sprite own;
-        public bool real;
         public int state = -1;
     }
 
@@ -207,25 +206,11 @@ public class MapsPage {
     private static void show(Tile tile, Sprite sprite) {
         tile.picture.sprite = sprite;
         tile.picture.enabled = sprite != null;
-        if (tile.custom != null) tile.number.text = sprite == null ? "No preview\nID " + tile.custom.id : "ID " + tile.custom.id;
+        if (tile.custom != null) tile.number.text = "No preview\nID " + tile.custom.id;
         tile.number.alignment = sprite == null ? TextAlignmentOptions.Center : TextAlignmentOptions.BottomRight;
         tile.number.outlineWidth = sprite == null ? 0f : 0.2f;
         var size = tile.custom == null ? 40f : 24f;
         UiKit.fit(tile.number, 10f, sprite == null ? size : size * 0.65f);
-    }
-
-    private static void preview(Tile tile) {
-        if (tile.custom != null) {
-            var custom = MapPreviews.customSprite(tile.custom.index);
-            if (custom != tile.picture.sprite) show(tile, custom);
-            return;
-        }
-        if (tile.real) return;
-        var level = tile.map - 1;
-        MapPreviews.prepare(level);
-        tile.real = MapPreviews.real(level);
-        var sprite = tile.real || tile.own == null ? MapPreviews.sprite(level) : tile.own;
-        if (sprite != tile.picture.sprite) show(tile, sprite);
     }
 
     private static Texture2D load(int map) {
@@ -271,8 +256,6 @@ public class MapsPage {
         var size = grid.rect.size;
         if (size.x > 1f && size != laidOut) layout(size);
         foreach (var tile in tiles) {
-            if (tile.custom != null && tile.group != group) continue;
-            preview(tile);
             var state = banned(tile) ? 1 : 0;
             if (state == tile.state) continue;
             tile.state = state;
