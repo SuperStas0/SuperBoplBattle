@@ -19,9 +19,11 @@ QoL mod with extended settings and randomizer
 # Usage
 Open the menu with `Settings` in the main menu, the button in the top right corner, `Tab` or `LT` + `RT`. During a round, `Tab` or `LT` + `RT` pause it and open the menu. Changes apply from the next round.
 
-Online: the lobby host changes match settings, ability properties and bans, and every player receives them. They apply only when every player in the lobby has the same SuperBoplBattle version. Other players can view them and change their own settings, such as the vanilla settings and display timers. Features that only work in local games are grayed out online. The game turns off public matchmaking when mods are installed, so players join through friend invites.
+Online: the lobby host changes match settings, ability properties, ability bans and map bans, and every player receives them. They apply only when every player in the lobby has the same SuperBoplBattle version. Other players can view them and change their own settings, such as the vanilla settings and display timers. Features that only work in local games are grayed out online. The game turns off public matchmaking when mods are installed, so players join through friend invites.
 
 Ability bans: banned abilities never appear in random rolls and ability bubbles, modded abilities included.
+
+Map bans: banned maps are skipped when the next map is picked. When every map is banned, all maps are played. The first map of an online match is always map 1.
 
 Match settings, each fixed or randomized every round in a set range with the dice button:
 - Abilities amount
@@ -55,11 +57,12 @@ Quality of life features:
 
 | Key | Action |
 | --- | --- |
-| `Q` / `E`, `1` to `3`, `LB` / `RB` | Switch pages |
+| `Q` / `E`, `1` to `4`, `LB` / `RB` | Switch pages |
 | Click a slider value | Type an exact number. For black hole uses, `0`, `inf` or `infinity` is unlimited |
 | Right click a slider or its value | Reset it to the default |
 | Click or `A` on an ability | Select it on the Abilities page |
 | Right click or `X` on an ability | Ban it on the Abilities page |
+| Click or `A` on a map | Ban it on the Maps page |
 
 # Building
 Requirements:
@@ -91,3 +94,4 @@ Build output: `bin\Release\netstandard2.1\SuperBoplBattle.dll`
   - [Whiteholes](https://thunderstore.io/c/bopl-battle/p/Pufikas/Whiteholes/) by Pufikas
   - [NoAbilitySpawn](https://thunderstore.io/c/bopl-battle/p/000Diggity000/NoAbilitySpawn/) by 000Diggity000
   - [DoubleJump](https://thunderstore.io/c/bopl-battle/p/thepro/DoubleJump/) by thepro
+  - [MapSelector](https://thunderstore.io/c/bopl-battle/p/MapMakerTeam/MapSelector/) by MapMakerTeam

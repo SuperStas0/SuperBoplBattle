@@ -60,6 +60,11 @@ public static class PendingSettings {
         }
     }
 
+    public static object latest(ConfigEntryBase entry) {
+        Change change;
+        return changes.TryGetValue(entry, out change) ? change.value : entry.BoxedValue;
+    }
+
     public static void apply() {
         foreach (var pair in changes) {
             pair.Key.BoxedValue = pair.Value.value;

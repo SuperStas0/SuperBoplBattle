@@ -29,7 +29,7 @@ public class SettingsMenu : MonoBehaviour {
     private const float holdLimit = 3f;
     private const float tabWidth = 240f;
     private const float tabGap = 16f;
-    private static readonly string[] pageNames = new string[] { "General", "Match", "Abilities" };
+    private static readonly string[] pageNames = new string[] { "General", "Match", "Abilities", "Maps" };
 
     private static SettingsMenu instance;
     private static bool open;
@@ -43,6 +43,7 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject mainPage;
     private GameObject matchPage;
     private AbilitiesPage abilities;
+    private MapsPage maps;
     private Cards cards;
     private PresetsPopup presets;
     private ContactPopup contact;
@@ -182,6 +183,7 @@ public class SettingsMenu : MonoBehaviour {
         }
         help.update(target, Features.help.Value, pointerMode);
         if (page == 2) abilities.update(target);
+        if (page == 3) maps.update();
     }
 
     private Focus headerAt(Vector2 point) {
@@ -219,6 +221,7 @@ public class SettingsMenu : MonoBehaviour {
             if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame) return page == 0 ? -1 : 0;
             if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame) return page == 1 ? -1 : 1;
             if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame) return page == 2 ? -1 : 2;
+            if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame) return page == 3 ? -1 : 3;
             if (keyboard.qKey.wasPressedThisFrame) step--;
             if (keyboard.eKey.wasPressedThisFrame) step++;
         }
@@ -358,7 +361,7 @@ public class SettingsMenu : MonoBehaviour {
         for (var i = 0; i < pageNames.Length; i++) {
             var index = i;
             var tab = UiKit.button(inner, pageNames[i], pageNames[i], 28f, () => switchPage(index));
-            anchorTop(tab, new Vector2((i - 1) * (tabWidth + tabGap), -24f), new Vector2(tabWidth, 56f));
+            anchorTop(tab, new Vector2((i - (pageNames.Length - 1) * 0.5f) * (tabWidth + tabGap), -24f), new Vector2(tabWidth, 56f));
             UiKit.fit(tab.GetComponentInChildren<TextMeshProUGUI>(), 14f, 28f);
             tabs.Add(tab.GetComponent<Button>());
             nav.addButton(tab, () => switchPage(index), pageNames[i] + " page", null, null);
@@ -397,6 +400,7 @@ public class SettingsMenu : MonoBehaviour {
         }
         match.gameObject.AddComponent<PageFit>().needed = first + (perColumn + 1) * step - cardGap;
         abilities = new AbilitiesPage(inner, nav, cards);
+        maps = new MapsPage(inner, nav, cards);
         var resetAction = new System.Action(() => {
             if (page == 1) {
                 Features.resetMatch();
@@ -597,24 +601,26 @@ public class SettingsMenu : MonoBehaviour {
         page = index;
         nav.chapters = index == 0 ? 3 : 2;
         nav.cards = index == 1;
-        nav.loose = index == 2;
-        nav.area = index == 0 ? mainArea : index == 1 ? (RectTransform)matchPage.transform : abilities.area;
+        nav.loose = index >= 2;
+        nav.area = index == 0 ? mainArea : index == 1 ? (RectTransform)matchPage.transform : index == 2 ? abilities.area : maps.area;
         nav.reset();
         help.hide();
         mainPage.SetActive(index == 0);
         matchPage.SetActive(index == 1);
         abilities.setActive(index == 2);
+        maps.setActive(index == 3);
         hostLabel();
         for (var i = 0; i < tabs.Count; i++) {
             UiKit.tint(tabs[i], i == index ? UiKit.yellow : UiKit.pillFill);
         }
         if (index == 2) abilities.update(null);
+        if (index == 3) maps.update();
         refresh();
     }
 
     private void hostLabel() {
         var host = OnlineSync.following;
-        if (reset.activeSelf != (page >= 1 && !host)) reset.SetActive(page >= 1 && !host);
+        if (reset.activeSelf != (page >= 1 && page <= 2 && !host)) reset.SetActive(page >= 1 && page <= 2 && !host);
         if (hostNote.activeSelf != (page >= 1 && host)) hostNote.SetActive(page >= 1 && host);
     }
 

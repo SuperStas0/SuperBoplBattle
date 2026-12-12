@@ -1,0 +1,132 @@
+using System.Collections.Generic;
+using System.Reflection.Emit;
+using BepInEx.Configuration;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SuperBoplBattle;
+
+public static class BannedMaps {
+    public const int firstScene = 6;
+
+    private static readonly HashSet<int> numbers = new HashSet<int>();
+    private static ConfigEntry<string> entry;
+    private static string parsed;
+
+    public static ConfigEntryBase stored {
+        get {
+            return entry;
+        }
+    }
+
+    public static int count {
+        get {
+            return Mathf.Max(0, SceneManager.sceneCountInBuildSettings - firstScene);
+        }
+    }
+
+    public static void init(ConfigFile config) {
+        entry = config.Bind("Maps", "Banned", "", "Banned map numbers, comma separated, starting at 1. Changed in game on the Maps page.");
+    }
+
+    private static HashSet<int> current(string text) {
+        if (text == parsed) return numbers;
+        parsed = text;
+        numbers.Clear();
+        foreach (var part in text.Split(',')) {
+            int number;
+            if (int.TryParse(part.Trim(), out number) && number > 0) numbers.Add(number);
+        }
+        return numbers;
+    }
+
+    public static bool contains(int number) {
+        return current(entry.Value).Contains(number);
+    }
+
+    public static void toggle(int number) {
+        if (OnlineSync.following) return;
+        var list = new HashSet<int>(current(entry.Value));
+        if (!list.Remove(number)) list.Add(number);
+        save(list);
+    }
+
+    public static void setAll(bool banned) {
+        if (OnlineSync.following) return;
+        var list = new HashSet<int>();
+        if (banned) {
+            for (var i = 1; i <= count; i++) {
+                list.Add(i);
+            }
+        }
+        save(list);
+    }
+
+    private static void save(HashSet<int> list) {
+        var sorted = new List<int>(list);
+        sorted.Sort();
+        entry.Value = string.Join(",", sorted);
+    }
+
+    public static List<int> allowed(int levels) {
+        var banned = current((string)PendingSettings.latest(entry));
+        var list = new List<int>();
+        if (banned.Count == 0) return list;
+        for (var level = 0; level < levels; level++) {
+            if (!banned.Contains(level + 1)) list.Add(level);
+        }
+        return list;
+    }
+
+    public static void loadFirst(string scene) {
+        var list = allowed(count);
+        if (list.Count == 0 || list[0] == 0) {
+            SceneManager.LoadScene(scene);
+            return;
+        }
+        var level = list[Random.Range(0, list.Count)];
+        GameSession.SetCurrentLevel((byte)level);
+        SceneManager.LoadScene(firstScene + level);
+    }
+}
+
+[HarmonyPatch(typeof(GameSession), nameof(GameSession.RandomBagLevel))]
+public static class MapBagPatch {
+    [HarmonyPrefix]
+    private static bool prefix(ref int __result, ref byte ___currentLevel, bool[] ___playedLevelsBag) {
+        if (___playedLevelsBag == null) return true;
+        var list = BannedMaps.allowed(___playedLevelsBag.Length);
+        if (list.Count == 0) return true;
+        if (___currentLevel < ___playedLevelsBag.Length) ___playedLevelsBag[___currentLevel] = true;
+        var open = new List<int>();
+        foreach (var level in list) {
+            if (!___playedLevelsBag[level]) open.Add(level);
+        }
+        if (open.Count == 0) {
+            for (var i = 0; i < ___playedLevelsBag.Length; i++) {
+                ___playedLevelsBag[i] = false;
+            }
+            open = list;
+        }
+        ___currentLevel = (byte)open[Random.Range(0, open.Count)];
+        __result = ___currentLevel;
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(CharacterSelectHandler), "TryStartGame_inner")]
+public static class FirstMapPatch {
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> transpiler(IEnumerable<CodeInstruction> instructions) {
+        var target = AccessTools.Method(typeof(SceneManager), nameof(SceneManager.LoadScene), new System.Type[] { typeof(string) });
+        var replacement = AccessTools.Method(typeof(BannedMaps), nameof(BannedMaps.loadFirst));
+        var codes = new List<CodeInstruction>(instructions);
+        for (var i = 1; i < codes.Count; i++) {
+            if (!codes[i].Calls(target) || !codes[i - 1].Is(OpCodes.Ldstr, "Level1")) continue;
+            codes[i] = new CodeInstruction(OpCodes.Call, replacement).MoveLabelsFrom(codes[i]);
+            return codes;
+        }
+        throw new System.InvalidOperationException("CharacterSelectHandler.TryStartGame_inner: first level load not found");
+    }
+}
