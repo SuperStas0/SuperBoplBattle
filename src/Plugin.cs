@@ -41,7 +41,7 @@ public partial class Plugin : BaseUnityPlugin {
     }
 
     private void Start() {
-        DeathModGuard.apply(harmony);
+        CloneDeathFix.apply(harmony);
         CustomMaps.apply(harmony);
     }
 }
