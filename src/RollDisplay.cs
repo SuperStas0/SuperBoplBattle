@@ -10,9 +10,12 @@ namespace SuperBoplBattle;
 public static class RollDisplay {
     private const float holdSeconds = 5f;
     private const float fadeSeconds = 2f;
+    private const float margin = 24f;
+    private const float gap = 12f;
 
     private static GameObject root;
     private static CanvasGroup group;
+    private static RectTransform box;
     private static GameSessionHandler shownFor;
     private static float startTime;
 
@@ -36,6 +39,7 @@ public static class RollDisplay {
             return;
         }
         group.alpha = Mathf.Clamp01(1f - (age - holdSeconds) / fadeSeconds);
+        box.anchoredPosition = new Vector2(margin, Mathf.Max(margin, Chat.top + gap));
     }
 
     private static bool build() {
@@ -58,9 +62,9 @@ public static class RollDisplay {
         group.interactable = false;
         group.blocksRaycasts = false;
 
-        var box = UiKit.rect("Box", root.transform);
+        box = UiKit.rect("Box", root.transform);
         box.anchorMin = box.anchorMax = box.pivot = Vector2.zero;
-        box.anchoredPosition = new Vector2(24f, 24f);
+        box.anchoredPosition = new Vector2(margin, Mathf.Max(margin, Chat.top + gap));
         box.sizeDelta = new Vector2(Mathf.Clamp(48f + 19f * longest, 300f, 900f), 20f + 40f * lines.Count);
         UiKit.fill(box, new Color(0.03f, 0.1f, 0.2f, 0.55f), 24);
         for (var i = 0; i < lines.Count; i++) {

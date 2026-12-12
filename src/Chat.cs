@@ -35,7 +35,7 @@ public class Chat : MonoBehaviour {
     private const float backspaceDelay = 0.4f;
     private const float backspaceRate = 0.04f;
     private const float caretRate = 0.5f;
-    private const float dotsSize = 48f;
+    private const float dotsSize = 36f;
     private const float dotsGap = 4f;
     private static readonly Color backFill = new Color(0f, 0f, 0f, 0.45f);
     private static readonly Color inputFill = new Color(0f, 0f, 0f, 0.35f);
@@ -75,6 +75,13 @@ public class Chat : MonoBehaviour {
     public static bool typing {
         get {
             return instance != null && instance.typingNow;
+        }
+    }
+
+    public static float top {
+        get {
+            if (instance == null || instance.box == null || !instance.box.gameObject.activeInHierarchy) return 0f;
+            return instance.box.anchoredPosition.y + instance.box.sizeDelta.y;
         }
     }
 
@@ -370,7 +377,7 @@ public class Chat : MonoBehaviour {
             lines.Clear();
         }
         if (usable) {
-            var state = typingNow ? "1" : "";
+            var state = busy() ? "1" : "";
             if (state != publishedTyping) {
                 publishedTyping = state;
                 lobby.SetMemberData(typingKey, state);
@@ -410,8 +417,12 @@ public class Chat : MonoBehaviour {
         if (box.gameObject.activeSelf != (alpha > 0f)) box.gameObject.SetActive(alpha > 0f);
     }
 
+    private bool busy() {
+        return typingNow || (SettingsMenu.open || PauseMenu.open) && SceneManager.GetActiveScene().name != lobbyScene;
+    }
+
     private bool isTyping(Lobby lobby, ulong id) {
-        if (id == SteamClient.SteamId.Value) return typingNow;
+        if (id == SteamClient.SteamId.Value) return busy();
         return lobby.GetMemberData(new Friend(id), typingKey) == "1";
     }
 
@@ -467,7 +478,15 @@ public class Chat : MonoBehaviour {
             var sprite = TimerBars.slime(player.Id);
             if (sprite == null || !sprite.isVisible) continue;
             var bounds = sprite.bounds;
-            place(player.steamId.Value, camera.WorldToScreenPoint(new Vector3(bounds.center.x, bounds.max.y, 0f)));
+            var top = bounds.max.y;
+            var slime = ValueLabels.slime(player.Id);
+            if (slime != null && slime.AbilityReadyIndicators != null) {
+                foreach (var indicator in slime.AbilityReadyIndicators) {
+                    var renderer = indicator == null ? null : indicator.GetComponent<SpriteRenderer>();
+                    if (renderer != null && renderer.isVisible) top = Mathf.Max(top, renderer.bounds.max.y);
+                }
+            }
+            place(player.steamId.Value, camera.WorldToScreenPoint(new Vector3(bounds.center.x, top, 0f)));
         }
     }
 
