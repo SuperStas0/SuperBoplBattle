@@ -86,7 +86,7 @@ public static class CursorColor {
         if (online != null) return boxColor(online.characterSelectBox);
         var game = (GameSessionHandler)session.GetValue(null);
         var players = PlayerHandler.Get();
-        if (game == null || players == null) return null;
+        if (players == null || game == null && GameSession.inMenus) return null;
         foreach (var player in players.PlayerList()) {
             if (player.IsLocalPlayer && player.UsesKeyboardAndMouse && player.Color != null) return player.Color.GetColor(shadow);
         }
