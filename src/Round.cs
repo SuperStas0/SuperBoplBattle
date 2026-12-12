@@ -335,13 +335,13 @@ public static class Round {
 
     public static bool isHidden(int slot) {
         if (live && hideOn) return hidden[Mathf.Clamp(slot, 0, 2)];
-        return Features.hideAbilities.Value;
+        return modded && Features.hideAbilities.Value;
     }
 
     public static bool anyHidden {
         get {
             if (live && hideOn) return hidden[0] || hidden[1] || hidden[2];
-            return Features.hideAbilities.Value;
+            return modded && Features.hideAbilities.Value;
         }
     }
 }

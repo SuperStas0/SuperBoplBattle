@@ -24,6 +24,12 @@ public static class Loadouts {
     private static readonly Color backFill = new Color(0.04f, 0.18f, 0.42f, 0.55f);
 
     private static string published;
+
+    private static bool hiding {
+        get {
+            return Features.hideAbilities.Value && OnlineSync.active;
+        }
+    }
     private static ulong publishedLobby;
 
     public static void update(CharacterSelectHandler_online handler) {
@@ -40,7 +46,7 @@ public static class Loadouts {
 
     private static void publish(Steamworks.Data.Lobby lobby, CharacterSelectBox box) {
         var parts = new List<string>();
-        if (box.menuState != CharSelectMenu.join && !Features.hideAbilities.Value) {
+        if (box.menuState != CharSelectMenu.join && !hiding) {
             for (var i = firstSlot; i < firstSlot + slotCount && i < box.selectables.Count; i++) {
                 var select = box.selectables[i] as SelectAbility;
                 if (select != null && select.gameObject.activeSelf) parts.Add(select.SelectedIndex.ToString());
@@ -76,7 +82,7 @@ public static class Loadouts {
     private static void show(CSBox_online online, SelectAbility template, List<int> loadout) {
         var bubbles = online.GetComponent<LoadoutBubbles>();
         if (bubbles == null) bubbles = build(online, template);
-        var text = string.Join(",", loadout) + (Features.hideAbilities.Value ? "?" : "");
+        var text = string.Join(",", loadout) + (hiding ? "?" : "");
         if (text == bubbles.shown) return;
         bubbles.shown = text;
         var list = template.abilityIcons;
@@ -93,7 +99,7 @@ public static class Loadouts {
             var used = i < loadout.Count;
             if (bubble.gameObject.activeSelf != used) bubble.gameObject.SetActive(used);
             if (!used) continue;
-            var index = Features.hideAbilities.Value && random >= 0 ? random : loadout[i];
+            var index = hiding && random >= 0 ? random : loadout[i];
             bubbles.icons[i].sprite = list.sprites[index].sprite;
             bubble.anchoredPosition = new Vector2((i - (loadout.Count - 1) * 0.5f) * step, 0f);
         }
