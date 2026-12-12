@@ -20,7 +20,7 @@ public class MapsPage {
     private const float tabHeight = 60f;
     private const float tabFont = 30f;
     private const int customGroup = 3;
-    private const string hint = "LMB or {A} to ban";
+    private const string hint = "Left click or {A} to ban";
     private static readonly Color bannedBorder = new Color(0.85f, 0.27f, 0.27f, 1f);
     private static readonly Color bannedImage = new Color(0.45f, 0.45f, 0.45f, 0.6f);
     private static readonly string[] groupNames = new string[] { "Grass", "Snow", "Space", "Custom" };
