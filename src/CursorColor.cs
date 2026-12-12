@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
@@ -11,7 +12,9 @@ public static class CursorColor {
     private static readonly FieldInfo localSelect = AccessTools.Field(typeof(CharacterSelectHandler), "selfRef");
     private static readonly FieldInfo onlineSelect = AccessTools.Field(typeof(CharacterSelectHandler_online), "selfRef");
     private static readonly FieldInfo session = AccessTools.Field(typeof(GameSessionHandler), "selfRef");
-    private static bool applying;
+    private static readonly Dictionary<Color, Texture2D> textures = new Dictionary<Color, Texture2D>();
+    private static Texture2D original;
+    private static Color fallback;
     private static bool changed;
     private static bool known;
     private static bool stale = true;
@@ -20,7 +23,6 @@ public static class CursorColor {
 
     [HarmonyPrefix]
     private static void prefix(Color __0) {
-        if (applying) return;
         vanilla = __0;
         known = true;
         changed = false;
@@ -29,28 +31,46 @@ public static class CursorColor {
 
     public static void tick() {
         var updater = CursorUpdater.selfRef;
-        if (updater == null || updater.alwaysHideCursorInstead || updater.originalTexture == null || updater.CursorBufferTexture == null) return;
+        if (updater != null) {
+            if (updater.alwaysHideCursorInstead) return;
+            if (updater.originalTexture != null) original = updater.originalTexture;
+            fallback = updater.defaultCursorColor;
+        }
+        if (original == null) return;
         if (!Features.mouseColoring.Value) {
-            if (changed) apply(updater, known ? vanilla : updater.defaultCursorColor);
+            if (changed) apply(known ? vanilla : fallback);
             changed = false;
             return;
         }
-        var color = keyboardColor() ?? updater.defaultCursorColor;
+        var color = keyboardColor() ?? fallback;
         if (!stale && color == shown) return;
-        apply(updater, color);
+        apply(color);
         changed = true;
     }
 
-    private static void apply(CursorUpdater updater, Color color) {
-        applying = true;
-        try {
-            updater.SetCursor(color);
+    private static void apply(Color color) {
+        Texture2D texture;
+        if (!textures.TryGetValue(color, out texture) || texture == null) {
+            texture = tinted(color);
+            textures[color] = texture;
         }
-        finally {
-            applying = false;
-        }
+        Cursor.SetCursor(texture, Vector2.zero, CursorMode.Auto);
         shown = color;
         stale = false;
+    }
+
+    private static Texture2D tinted(Color color) {
+        var pixels = original.GetPixels();
+        for (var i = 0; i < pixels.Length; i++) {
+            var alpha = pixels[i].a;
+            pixels[i] = Color.Lerp(Color.black, color, pixels[i].g);
+            pixels[i].a = alpha;
+        }
+        var texture = new Texture2D(original.width, original.height, TextureFormat.RGBA32, false);
+        texture.SetPixels(pixels);
+        texture.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        texture.Apply(false, false);
+        return texture;
     }
 
     private static Color? keyboardColor() {

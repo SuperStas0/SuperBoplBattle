@@ -30,6 +30,7 @@ public class Chat : MonoBehaviour {
     private const float pad = 10f;
     private const float textSize = 24f;
     private const float iconSize = 40f;
+    private static readonly Vector2 iconOffset = new Vector2(2f, -3f);
     private const float lineGap = 6f;
     private const float inputHeight = 40f;
     private const float backspaceDelay = 0.4f;
@@ -37,14 +38,24 @@ public class Chat : MonoBehaviour {
     private const float caretRate = 0.5f;
     private const float dotsSize = 36f;
     private const float dotsGap = 4f;
+    private const float typingInterval = 0.1f;
+    private const float lookInterval = 0.25f;
     private static readonly Color backFill = new Color(0f, 0f, 0f, 0.45f);
     private static readonly Color inputFill = new Color(0f, 0f, 0f, 0.35f);
     private static readonly Color hintColor = new Color(1f, 1f, 1f, 0.5f);
     private static readonly Regex closeTag = new Regex("</noparse>", RegexOptions.IgnoreCase);
+    private static readonly System.Reflection.FieldInfo onlineSelf = AccessTools.Field(typeof(CharacterSelectHandler_online), "selfRef");
+    private static readonly Vector3[] corners = new Vector3[4];
+    private static readonly System.Reflection.FieldInfo localSelf = AccessTools.Field(typeof(CharacterSelectHandler), "selfRef");
+    private static readonly System.Reflection.FieldInfo sessionSelf = AccessTools.Field(typeof(GameSessionHandler), "selfRef");
+    private static bool ownKnown;
+    private static Color ownColor;
+    private static Material ownMaterial;
 
     private class Line {
         public RectTransform rect;
         public TextMeshProUGUI label;
+        public float height;
     }
 
     private static Chat instance;
@@ -56,6 +67,7 @@ public class Chat : MonoBehaviour {
     private readonly StringBuilder draft = new StringBuilder();
     private readonly Dictionary<ulong, TextMeshProUGUI> dots = new Dictionary<ulong, TextMeshProUGUI>();
     private readonly HashSet<ulong> dotted = new HashSet<ulong>();
+    private readonly Dictionary<ulong, bool> typingStates = new Dictionary<ulong, bool>();
     private GameObject root;
     private RectTransform rootRect;
     private RectTransform box;
@@ -68,6 +80,8 @@ public class Chat : MonoBehaviour {
     private bool failed;
     private float lastActive = -100f;
     private float backspaceClock;
+    private float typingRead = -1f;
+    private float lookClock = -1f;
     private int handledFrame = -1;
     private ulong lobbyId;
     private string publishedTyping;
@@ -108,7 +122,12 @@ public class Chat : MonoBehaviour {
         var manager = SteamManager.instance;
         if (manager == null || !SteamClient.IsValid || !manager.currentLobby.Id.IsValid || GameLobby.isPlayingAReplay) return false;
         lobby = manager.currentLobby;
-        return !string.IsNullOrEmpty(lobby.GetData(PublicLobby.codeKey));
+        return PublicLobby.currentModded;
+    }
+
+    private static CharacterSelectHandler_online lobbyHandler() {
+        var handler = (CharacterSelectHandler_online)onlineSelf.GetValue(null);
+        return handler != null && handler.isActiveAndEnabled ? handler : null;
     }
 
     private static bool canOpen() {
@@ -232,7 +251,7 @@ public class Chat : MonoBehaviour {
         var icon = UiKit.rect("Character", line.rect);
         icon.anchorMin = icon.anchorMax = icon.pivot = new Vector2(0f, 1f);
         icon.sizeDelta = new Vector2(iconSize, iconSize);
-        icon.anchoredPosition = Vector2.zero;
+        icon.anchoredPosition = iconOffset;
         var sprite = characterSprite();
         if (sprite != null) {
             var picture = icon.gameObject.AddComponent<Image>();
@@ -249,7 +268,10 @@ public class Chat : MonoBehaviour {
         var textRect = line.label.rectTransform;
         textRect.anchorMin = textRect.anchorMax = textRect.pivot = new Vector2(0f, 1f);
         textRect.anchoredPosition = new Vector2(iconSize + pad, 0f);
-        textRect.sizeDelta = new Vector2(boxWidth - pad * 3f - iconSize, 0f);
+        var width = boxWidth - pad * 3f - iconSize;
+        line.height = Mathf.Max(iconSize, line.label.GetPreferredValues(line.label.text, width, 0f).y);
+        textRect.sizeDelta = new Vector2(width, line.height);
+        line.rect.sizeDelta = new Vector2(boxWidth - pad * 2f, line.height);
         lines.Add(line);
         while (lines.Count > maxLines) {
             Destroy(lines[0].rect.gameObject);
@@ -270,37 +292,94 @@ public class Chat : MonoBehaviour {
     }
 
     private static Color lookOf(ulong id, out Material material) {
-        material = null;
-        var manager = SteamManager.instance;
-        if (SceneManager.GetActiveScene().name == lobbyScene) {
-            var handler = FindObjectOfType<CharacterSelectHandler_online>();
-            if (handler == null || handler.playerColors == null) return Color.white;
-            if (id == SteamClient.SteamId.Value) {
-                var box = handler.characterSelectBox;
-                if (box == null) return Color.white;
-                foreach (var item in box.selectables) {
-                    var select = item as SelectColor;
-                    if (select != null && select.selectedIndex >= 0 && select.selectedIndex < select.playerColors.Length) return lookOf(select.playerColors[select.selectedIndex], out material);
-                }
-                return Color.white;
+        var own = id == SteamClient.SteamId.Value;
+        Color color;
+        if (sceneLook(id, own, out color, out material)) {
+            if (own) {
+                ownKnown = true;
+                ownColor = color;
+                ownMaterial = material;
             }
-            if (manager == null) return Color.white;
+            return color;
+        }
+        material = own && ownKnown ? ownMaterial : null;
+        return own && ownKnown ? ownColor : Color.white;
+    }
+
+    private static bool sceneLook(ulong id, bool own, out Color color, out Material material) {
+        color = Color.white;
+        material = null;
+        if (SceneManager.GetActiveScene().name == lobbyScene) {
+            var handler = lobbyHandler();
+            if (handler == null || handler.playerColors == null) return false;
+            if (own) {
+                var choice = boxChoice(handler.characterSelectBox);
+                if (choice == null) return false;
+                color = lookOf(choice.Value, out material);
+                return true;
+            }
+            var manager = SteamManager.instance;
+            if (manager == null) return false;
             foreach (var player in manager.connectedPlayers) {
                 if (player.id.Value != id) continue;
-                foreach (var color in handler.playerColors.playerColors) {
-                    if (color.colorIndex == player.lobby_color) return lookOf(color, out material);
+                foreach (var entry in handler.playerColors.playerColors) {
+                    if (entry.colorIndex != player.lobby_color) continue;
+                    color = lookOf(entry, out material);
+                    return true;
                 }
             }
-            return Color.white;
+            return false;
         }
         var players = PlayerHandler.Get();
-        if (players == null) return Color.white;
-        foreach (var player in players.PlayerList()) {
-            if (player.steamId.Value != id || player.Color == null) continue;
-            material = player.Color;
-            return shadowOf(player.Color);
+        if (GameLobby.isOnlineGame && players != null) {
+            foreach (var player in players.PlayerList()) {
+                if (player.steamId.Value != id || player.Color == null) continue;
+                material = player.Color;
+                color = shadowOf(player.Color);
+                return true;
+            }
         }
-        return Color.white;
+        return own && localLook(out color, out material);
+    }
+
+    private static bool localLook(out Color color, out Material material) {
+        color = Color.white;
+        material = null;
+        var select = (CharacterSelectHandler)localSelf.GetValue(null);
+        if (select != null && select.isActiveAndEnabled && select.characterSelectBoxes != null) {
+            PlayerColor? chosen = null;
+            foreach (var box in select.characterSelectBoxes) {
+                if (box == null || box.menuState == CharSelectMenu.join) continue;
+                var choice = boxChoice(box);
+                if (choice == null) continue;
+                if (chosen == null || box.UseskeyboardMouse) chosen = choice;
+                if (box.UseskeyboardMouse) break;
+            }
+            if (chosen == null) return false;
+            color = lookOf(chosen.Value, out material);
+            return true;
+        }
+        var players = PlayerHandler.Get();
+        if ((GameSessionHandler)sessionSelf.GetValue(null) == null || players == null) return false;
+        Player picked = null;
+        foreach (var player in players.PlayerList()) {
+            if (player.Color == null) continue;
+            if (picked == null || player.UsesKeyboardAndMouse) picked = player;
+            if (player.UsesKeyboardAndMouse) break;
+        }
+        if (picked == null) return false;
+        material = picked.Color;
+        color = shadowOf(picked.Color);
+        return true;
+    }
+
+    private static PlayerColor? boxChoice(CharacterSelectBox box) {
+        if (box == null || box.selectables == null) return null;
+        foreach (var item in box.selectables) {
+            var select = item as SelectColor;
+            if (select != null && select.selectedIndex >= 0 && select.selectedIndex < select.playerColors.Length) return select.playerColors[select.selectedIndex];
+        }
+        return null;
     }
 
     private static Color lookOf(PlayerColor color, out Material material) {
@@ -365,6 +444,11 @@ public class Chat : MonoBehaviour {
     }
 
     private void tick() {
+        if (SteamClient.IsValid && Time.unscaledTime - lookClock >= lookInterval) {
+            lookClock = Time.unscaledTime;
+            Material material;
+            lookOf(SteamClient.SteamId.Value, out material);
+        }
         Lobby lobby;
         var usable = available(out lobby);
         var id = usable ? lobby.Id.Value : 0;
@@ -401,19 +485,18 @@ public class Chat : MonoBehaviour {
         }
         for (var i = lines.Count - 1; i >= 0; i--) {
             var line = lines[i];
-            var height = Mathf.Max(iconSize, line.label.preferredHeight);
-            line.label.rectTransform.sizeDelta = new Vector2(line.label.rectTransform.sizeDelta.x, height);
-            line.rect.sizeDelta = new Vector2(boxWidth - pad * 2f, height);
-            line.rect.anchoredPosition = new Vector2(pad, y);
-            y += height + lineGap;
+            var position = new Vector2(pad, y);
+            if (line.rect.anchoredPosition != position) line.rect.anchoredPosition = position;
+            y += line.height + lineGap;
         }
-        box.sizeDelta = new Vector2(boxWidth, y - lineGap + pad);
+        var size = new Vector2(boxWidth, y - lineGap + pad);
+        if (box.sizeDelta != size) box.sizeDelta = size;
         var alpha = 1f;
         if (!typingNow) {
             var idle = Time.unscaledTime - lastActive;
             alpha = lines.Count == 0 ? 0f : 1f - Mathf.Clamp01((idle - fadeDelay) / fadeTime);
         }
-        group.alpha = alpha;
+        if (group.alpha != alpha) group.alpha = alpha;
         if (box.gameObject.activeSelf != (alpha > 0f)) box.gameObject.SetActive(alpha > 0f);
     }
 
@@ -423,11 +506,19 @@ public class Chat : MonoBehaviour {
 
     private bool isTyping(Lobby lobby, ulong id) {
         if (id == SteamClient.SteamId.Value) return busy();
-        return lobby.GetMemberData(new Friend(id), typingKey) == "1";
+        bool state;
+        if (typingStates.TryGetValue(id, out state)) return state;
+        state = lobby.GetMemberData(new Friend(id), typingKey) == "1";
+        typingStates[id] = state;
+        return state;
     }
 
     private void updateDots(bool usable, Lobby lobby) {
         dotted.Clear();
+        if (Time.unscaledTime - typingRead >= typingInterval) {
+            typingRead = Time.unscaledTime;
+            typingStates.Clear();
+        }
         if (usable) {
             if (SceneManager.GetActiveScene().name == lobbyScene) lobbyDots(lobby);
             else gameDots(lobby);
@@ -439,7 +530,7 @@ public class Chat : MonoBehaviour {
     }
 
     private void lobbyDots(Lobby lobby) {
-        var handler = FindObjectOfType<CharacterSelectHandler_online>();
+        var handler = lobbyHandler();
         if (handler == null) return;
         var box = handler.characterSelectBox;
         if (box != null && box.menuState != CharSelectMenu.join) {
@@ -460,7 +551,6 @@ public class Chat : MonoBehaviour {
         if (!isTyping(lobby, id)) return;
         var canvas = area.GetComponentInParent<Canvas>();
         if (canvas == null) return;
-        var corners = new Vector3[4];
         area.GetWorldCorners(corners);
         var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
         var screen = RectTransformUtility.WorldToScreenPoint(camera, (corners[1] + corners[2]) * 0.5f);

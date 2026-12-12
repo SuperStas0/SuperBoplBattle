@@ -27,6 +27,9 @@ public static class OnlineSync {
     private static bool failed;
     private static bool pending;
     private static string acked;
+    private static string snapshot;
+    private static string readHeader;
+    private static string readBody;
 
     public static bool settling;
     public static readonly List<string> versionIssues = new List<string>();
@@ -52,7 +55,10 @@ public static class OnlineSync {
     }
 
     public static void init(ConfigFile config) {
-        config.SettingChanged += (sender, args) => changed();
+        config.SettingChanged += (sender, args) => {
+            snapshot = null;
+            changed();
+        };
     }
 
     public static void changed() {
@@ -121,6 +127,8 @@ public static class OnlineSync {
             lobbyId = lobby.Id.Value;
             published = null;
             acked = null;
+            readHeader = null;
+            readBody = null;
             seen.Clear();
         }
         var owner = SteamManager.LocalPlayerIsLobbyOwner;
@@ -196,12 +204,14 @@ public static class OnlineSync {
     }
 
     private static string current() {
+        if (snapshot != null) return snapshot;
         var builder = new StringBuilder();
         foreach (var entry in entries()) {
             if (Equals(entry.BoxedValue, entry.DefaultValue)) continue;
             builder.Append(keyOf(entry)).Append('=').Append(entry.GetSerializedValue()).Append('\n');
         }
-        return builder.ToString();
+        snapshot = builder.ToString();
+        return snapshot;
     }
 
     private static void publish(Steamworks.Data.Lobby lobby) {
@@ -217,7 +227,9 @@ public static class OnlineSync {
     }
 
     private static string read(Steamworks.Data.Lobby lobby) {
-        var parts = lobby.GetData(key).Split('|');
+        var header = lobby.GetData(key);
+        if (header == readHeader) return readBody;
+        var parts = header.Split('|');
         int count;
         if (parts.Length != 3 || !int.TryParse(parts[1], out count) || count < 0 || count > chunkLimit) return null;
         var builder = new StringBuilder();
@@ -225,7 +237,10 @@ public static class OnlineSync {
             builder.Append(lobby.GetData(key + "." + i) ?? "");
         }
         var body = builder.ToString();
-        return hash(body) == parts[2] ? body : null;
+        if (hash(body) != parts[2]) return null;
+        readHeader = header;
+        readBody = body;
+        return body;
     }
 
     private static void follow(string body) {

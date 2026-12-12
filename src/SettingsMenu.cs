@@ -36,6 +36,7 @@ public class SettingsMenu : MonoBehaviour {
     private const float warningSize = 24f;
     private const float warningPad = 10f;
     private const string menuKey = "SuperBoplBattle.menu";
+    private const float mirrorInterval = 0.1f;
     private const float hostLabelSize = 30f;
     private const float hostLabelBottom = 20f;
     private static readonly string[] pageNames = new string[] { "General", "Match", "Abilities", "Maps" };
@@ -58,6 +59,7 @@ public class SettingsMenu : MonoBehaviour {
     private bool hostWasOpen;
     private bool mirrorOpened;
     private string mirrored;
+    private float mirrorClock = -1f;
     private string shownWarning;
     private GameObject mainPage;
     private GameObject matchPage;
@@ -526,6 +528,8 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void mirror() {
+        if (Time.unscaledTime - mirrorClock < mirrorInterval) return;
+        mirrorClock = Time.unscaledTime;
         var manager = SteamManager.instance;
         if (manager == null || !Steamworks.SteamClient.IsValid || !manager.currentLobby.Id.IsValid) {
             hostWasOpen = false;

@@ -29,6 +29,8 @@ public static class PublicLobby {
     private static int applied = -1;
     private static ulong pingLobby;
     private static bool relayStarted;
+    private static int moddedFrame = -1;
+    private static bool moddedNow;
 
     public static bool inLobbyScene {
         get {
@@ -38,8 +40,11 @@ public static class PublicLobby {
 
     public static bool currentModded {
         get {
+            if (moddedFrame == UnityEngine.Time.frameCount) return moddedNow;
+            moddedFrame = UnityEngine.Time.frameCount;
             var manager = SteamManager.instance;
-            return manager != null && SteamClient.IsValid && manager.currentLobby.Id.IsValid && !string.IsNullOrEmpty(manager.currentLobby.GetData(codeKey));
+            moddedNow = manager != null && SteamClient.IsValid && manager.currentLobby.Id.IsValid && !string.IsNullOrEmpty(manager.currentLobby.GetData(codeKey));
+            return moddedNow;
         }
     }
 

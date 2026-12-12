@@ -1,9 +1,17 @@
 | **Improved settings menu with help popups**<br>![Settings](showcase.png) |
 | :---: |
+
 | **Extended match settings with ability to randomize**<br>![Match](showcase2.png) |
+| :---: |
+
 | **Precise ability banner and property editor**<br>![Abilities](showcase3.png) |
+| :---: |
+
 | **Grouped map banner**<br>![Maps](showcase4.png) |
+| :---: |
+
 | **Overhauled online mode with chat**<br>![Online](showcase5.png) |
+| :---: |
 
 # SuperBoplBattle
 
