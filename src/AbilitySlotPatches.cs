@@ -53,6 +53,7 @@ public static class SlotInputPatch {
 public static class PickupSlotPatch {
     [HarmonyPrefix]
     private static bool prefix(SlimeController __instance, AbilityMonoBehaviour ability, Sprite indicatorSprite, GameObject abilityPrefab) {
+        if (!Round.modded) return true;
         var count = __instance.abilities == null ? 0 : __instance.abilities.Count;
         var limit = AbilitySlots.cap(__instance);
         if (count >= 3 && limit >= 3) return true;

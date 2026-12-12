@@ -65,10 +65,6 @@ public static class Help {
         add("Snow maps", "Shows the snow maps", null);
         add("Space maps", "Shows the space maps", null);
         add("Custom maps", "Shows maps without a known type", null);
-        add("Public lobby", "Lists your online lobby for other players with the same SuperBoplBattle version while you host it. Off keeps it friends only. Players without the mod never get matched into it", null);
-        add("Invite friends", "Opens the Steam invite window for your current lobby", null);
-        add("Refresh lobbies", "Searches again for public lobbies", null);
-        add("Lobby", "Leaves your current lobby and joins this one", null);
         add("Map", "Banned maps are skipped when the next map is picked, unless every map is banned", null);
         add("Auto random", "Joined characters get the random ability in every slot", "random.png");
         add("Overwrite settings menu", "Redirects the \"Settings\" option of the main menu to this menu", null);

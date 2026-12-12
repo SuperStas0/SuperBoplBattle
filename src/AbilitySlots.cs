@@ -26,16 +26,18 @@ public static class AbilitySlots {
     }
 
     public static bool buttonDown(Player player, int index, SlimeController slime) {
+        if (!Round.modded) return player.AbilityButtonIsDown(index);
         return pressed(player, cap(slime), index) >= 0;
     }
 
     public static int usedButton(SlimeController slime, int index) {
+        if (!Round.modded) return index;
         var button = pressed(PlayerHandler.Get().GetPlayer(slime.playerNumber), cap(slime), index);
         return button >= 0 ? button : index;
     }
 
     public static void arrange(SlimeController slime) {
-        if (slime == null) return;
+        if (slime == null || !Round.modded) return;
         object seen;
         if (arranged.TryGetValue(slime, out seen)) return;
         arranged.Add(slime, new object());

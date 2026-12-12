@@ -38,10 +38,12 @@ public partial class Plugin : BaseUnityPlugin {
         DontDestroyOnLoad(menu);
         menu.AddComponent<SettingsMenu>();
         menu.AddComponent<PauseMenu>();
+        menu.AddComponent<OnlineScreen>();
     }
 
     private void Start() {
         CloneDeathFix.apply(harmony);
         CustomMaps.apply(harmony);
+        OnlineScreen.countMod();
     }
 }
