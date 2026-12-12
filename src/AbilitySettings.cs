@@ -193,6 +193,7 @@ public static class AbilitySettings {
         define(config, AbilityProperty.BlinkDuration, "Blink gun", "Duration", "BlinkGunDuration", true, "blink gun duration");
         define(config, AbilityProperty.RockDuration, "Rock", "Duration", "RockDuration", false, "rock duration");
         define(config, AbilityProperty.RockScale, "Rock", "Scale", "RockScale", true, "rock scale");
+        define(config, AbilityProperty.RockBounciness, "Rock", "Bounciness", "RockBounciness", true, "rock bounciness");
         define(config, AbilityProperty.MeteorPower, "Meteor", "Power", "MeteorPower", true, "meteor power");
         define(config, AbilityProperty.BeamSpeed, "Beam", "Rotation speed", "BeamRotationSpeed", true, "beam rotation speed");
         define(config, AbilityProperty.BeamDuration, "Beam", "Duration", "BeamDuration", true, "beam duration");

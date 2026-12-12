@@ -60,6 +60,9 @@ public static class BaseValues {
                 return fix(part<BounceBall>("Rock"), "maxDuration");
             case AbilityProperty.RockScale:
                 return fix(field(part<BounceBall>("Rock"), "collisionCircle"), "startRadius");
+            case AbilityProperty.RockBounciness:
+                var rock = part<BounceBall>("Rock");
+                return fix(rock == null ? null : rock.GetComponent<BoplBody>(), "bounciness");
             case AbilityProperty.MeteorPower:
                 return fix(field(part<MeteorSmash>("Meteor"), "ShockwavePrefab"), "defaultForce");
             case AbilityProperty.BeamSpeed:

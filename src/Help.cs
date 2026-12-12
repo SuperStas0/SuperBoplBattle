@@ -85,6 +85,7 @@ public static class Help {
         add("Blink gun duration", "How long objects hit by blink gun stay gone, in seconds", null);
         add("Rock duration", "How long rock lasts, in seconds", null);
         add("Rock scale", "Radius of rock", null);
+        add("Rock bounciness", "How strongly rock bounces off surfaces. A bouncier surface uses its own bounciness instead", null);
         add("Meteor power", "Pushback of the meteor landing", null);
         add("Beam rotation speed", "Rotation speed of beam", null);
         add("Beam duration", "How long beam lasts on the ground, in seconds. The duration in the air scales with it", null);

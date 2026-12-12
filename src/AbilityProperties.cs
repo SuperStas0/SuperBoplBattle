@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using BoplFixedMath;
 using HarmonyLib;
@@ -15,6 +16,7 @@ public enum AbilityProperty {
     BlinkDuration,
     RockDuration,
     RockScale,
+    RockBounciness,
     MeteorPower,
     BeamSpeed,
     BeamDuration,
@@ -224,22 +226,36 @@ public static class RockStart {
         public Fix duration;
         public bool known;
         public double scale = 1.0;
+        public Fix bounciness;
     }
 
     public static readonly ConditionalWeakTable<BounceBall, Rolled> rolls = new ConditionalWeakTable<BounceBall, Rolled>();
+    private static readonly AccessTools.FieldRef<PhysicsBodyList<Circle>, Dictionary<int, int>> colliderIndexes = AccessTools.FieldRefAccess<PhysicsBodyList<Circle>, Dictionary<int, int>>("instanceIdToColliderIndex");
 
     [HarmonyPrefix]
-    private static void prefix(BounceBall __instance, Ability ___ability, DPhysicsCircle ___collisionCircle) {
+    private static void prefix(BounceBall __instance, Ability ___ability, DPhysicsCircle ___collisionCircle, BoplBody ___body) {
         var rolled = rolls.GetOrCreateValue(__instance);
         if (!rolled.known) {
             rolled.known = true;
             rolled.duration = __instance.maxDuration;
+            if (___body != null) rolled.bounciness = ___body.bounciness;
         }
         var duration = Round.property(AbilityProperty.RockDuration);
         __instance.maxDuration = AbilityProperties.times(rolled.duration, duration);
         rolled.scale = Round.property(AbilityProperty.RockScale);
         RockSize.begin(__instance, ___ability, ___collisionCircle, rolled.scale);
-        if (Round.labelled(AbilityProperty.RockDuration)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.RockDuration, duration, rolled.scale);
+        var bounciness = Round.property(AbilityProperty.RockBounciness);
+        if (___body != null) bounce(___body, ___collisionCircle, AbilityProperties.times(rolled.bounciness, bounciness));
+        if (Round.labelled(AbilityProperty.RockDuration)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.RockDuration, duration, rolled.scale, bounciness);
+    }
+
+    private static void bounce(BoplBody body, DPhysicsCircle circle, Fix value) {
+        body.bounciness = value;
+        if (circle == null || !circle.initHasBeenCalled || DetPhysics.Get() == null) return;
+        var circles = DetPhysics.Get().circles;
+        int index;
+        if (circles == null || !colliderIndexes(circles).TryGetValue(circle.pp.instanceId, out index) || index < 0 || index >= circles.physicsBodies.Length) return;
+        circles.physicsBodies[index].bounciness = value;
     }
 }
 
