@@ -6,6 +6,12 @@ using UnityEngine.UI;
 
 namespace SuperBoplBattle;
 
+public class RollLayout : MonoBehaviour {
+    private void LateUpdate() {
+        RollDisplay.layout();
+    }
+}
+
 [HarmonyPatch(typeof(GameSessionHandler), nameof(GameSessionHandler.UpdateSim))]
 public static class RollDisplay {
     private const float holdSeconds = 5f;
@@ -39,7 +45,10 @@ public static class RollDisplay {
             return;
         }
         group.alpha = Mathf.Clamp01(1f - (age - holdSeconds) / fadeSeconds);
-        box.anchoredPosition = new Vector2(margin, Mathf.Max(margin, Chat.top + gap));
+    }
+
+    public static void layout() {
+        if (box != null) box.anchoredPosition = new Vector2(margin, Mathf.Max(margin, Chat.top + gap));
     }
 
     private static bool build() {
@@ -50,7 +59,7 @@ public static class RollDisplay {
         foreach (var line in lines) {
             longest = Mathf.Max(longest, line.length);
         }
-        root = new GameObject("SuperBoplBattleRolls", typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
+        root = new GameObject("SuperBoplBattleRolls", typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup), typeof(RollLayout));
         var canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 500;
@@ -64,7 +73,7 @@ public static class RollDisplay {
 
         box = UiKit.rect("Box", root.transform);
         box.anchorMin = box.anchorMax = box.pivot = Vector2.zero;
-        box.anchoredPosition = new Vector2(margin, Mathf.Max(margin, Chat.top + gap));
+        layout();
         box.sizeDelta = new Vector2(Mathf.Clamp(48f + 19f * longest, 300f, 900f), 20f + 40f * lines.Count);
         UiKit.fill(box, new Color(0.03f, 0.1f, 0.2f, 0.55f), 24);
         for (var i = 0; i < lines.Count; i++) {

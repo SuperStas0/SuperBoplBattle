@@ -227,7 +227,7 @@ public class SettingsMenu : MonoBehaviour {
 
     private void LateUpdate() {
         if (failed || root == null || !root.activeSelf || buttonRect == null || !inMenuScene && !onlineLobby) return;
-        LabelShift.run(buttonRect);
+        ModeLabel.hide();
     }
 
     private static bool statsShown() {

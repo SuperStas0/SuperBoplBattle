@@ -48,7 +48,6 @@ public class OnlineScreen : MonoBehaviour {
     private const float typeWidth = 310f;
     private const float typeHeight = 117f;
     private const float leaveWidth = 230f;
-    private const float typeGap = 16f;
     private const float codeHeight = 52f;
     private const float codeGap = 8f;
     private const float codeSize = 26f;
@@ -58,6 +57,8 @@ public class OnlineScreen : MonoBehaviour {
     private const string menuScene = "MainMenu";
     private static readonly Color greyFill = new Color(0.42f, 0.55f, 0.68f, 1f);
     private static readonly Color currentFill = new Color(0.2f, 0.66f, 0.3f, 1f);
+    private static readonly Vector3[] panelCorners = new Vector3[4];
+    private static readonly Vector3[] startCorners = new Vector3[4];
 
     private static readonly MethodInfo joinMethod = AccessTools.Method(typeof(SteamManager), "JoinLobby", new Type[] { typeof(Lobby) });
     private static readonly FieldInfo findField = AccessTools.Field(typeof(CharacterSelectHandler_online), "findPlayersButton");
@@ -403,9 +404,20 @@ public class OnlineScreen : MonoBehaviour {
 
     private void follow() {
         if (findText == null || lobbyRect == null) return;
-        lobbyRect.position = findText.rectTransform.TransformPoint(findText.rectTransform.rect.center);
-        leaveRect.position = lobbyRect.TransformPoint(new Vector3(-(typeWidth + leaveWidth) * 0.5f - typeGap, 0f, 0f));
-        if (codeRect != null) codeRect.position = lobbyRect.TransformPoint(new Vector3(0f, (typeHeight + codeHeight) * 0.5f + codeGap, 0f));
+        panel.GetWorldCorners(panelCorners);
+        var y = findText.rectTransform.TransformPoint(findText.rectTransform.rect.center).y;
+        lobbyRect.position = new Vector3(panelCorners[0].x + lobbyRect.TransformVector(new Vector3(typeWidth * 0.5f, 0f, 0f)).x, y, lobbyRect.position.z);
+        leaveRect.position = new Vector3(panelCorners[2].x - leaveRect.TransformVector(new Vector3(leaveWidth * 0.5f, 0f, 0f)).x, y, leaveRect.position.z);
+        var start = handler != null ? handler.startButton : null;
+        if (start != null && !start.horizontalInstead) start.transform.position = new Vector3((panelCorners[0].x + panelCorners[2].x) * 0.5f, start.transform.position.y, start.transform.position.z);
+        if (codeRect == null) return;
+        if (start == null) {
+            codeRect.position = lobbyRect.TransformPoint(new Vector3(0f, (typeHeight + codeHeight) * 0.5f + codeGap, 0f));
+            return;
+        }
+        ((RectTransform)start.transform).GetWorldCorners(startCorners);
+        var lift = codeRect.TransformVector(new Vector3(0f, codeGap + codeHeight * 0.5f, 0f)).y;
+        codeRect.position = new Vector3((startCorners[0].x + startCorners[2].x) * 0.5f, startCorners[1].y + lift, codeRect.position.z);
     }
 
     private void hideFind() {
@@ -496,7 +508,7 @@ public class OnlineScreen : MonoBehaviour {
         var before = line * 1000 + slot * 100 + selected + typeSlot * 10;
         if (key == 1 || key == 2) {
             if (line == topLine) slot = Mathf.Clamp(slot + (key == 2 ? 1 : -1), 0, topRects.Length - 1);
-            else if (line == typeLine && leaveRect.gameObject.activeSelf && lobbyButton.interactable) typeSlot = key == 2 ? 1 : 0;
+            else if (line == typeLine && leaveRect.gameObject.activeSelf && lobbyButton.interactable) typeSlot = key == 2 ? 0 : 1;
         }
         else if (key == 3) {
             if (line == typeLine) {
