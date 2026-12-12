@@ -29,6 +29,9 @@ public class OnlineScreen : MonoBehaviour {
     private const int searchLimit = 50;
     private const float textInterval = 0.5f;
     private const float joinDelay = 2f;
+    private const float joinTimeout = 6f;
+    private const float messageTime = 4f;
+    private const float searchInterval = 30f;
     private const ulong accountBase = 76561197960265728UL;
     private static readonly Color greyFill = new Color(0.42f, 0.55f, 0.68f, 1f);
 
@@ -70,6 +73,8 @@ public class OnlineScreen : MonoBehaviour {
     private TMP_InputField field;
     private TextMeshProUGUI message;
     private TextMeshProUGUI status;
+    private RectTransform bar;
+    private RectTransform thumb;
     private readonly List<Row> rows = new List<Row>();
     private List<Entry> found = new List<Entry>();
     private int scroll;
@@ -79,6 +84,9 @@ public class OnlineScreen : MonoBehaviour {
     private bool joiningCode;
     private float textClock;
     private float joinedAt = -10f;
+    private ulong joinTarget;
+    private float messageClock;
+    private float searchClock;
     private int focusFrame = -10;
 
     public static bool overPanel {
@@ -129,12 +137,18 @@ public class OnlineScreen : MonoBehaviour {
                 return;
             }
             PublicLobby.startRelay();
-            search();
+            search(true);
         }
         if (field != null && field.isFocused) focusFrame = Time.frameCount;
         hideFind();
         follow();
         wheel();
+        if (messageClock > 0f) {
+            messageClock -= Time.unscaledDeltaTime;
+            if (messageClock <= 0f) message.text = "";
+        }
+        searchClock -= Time.unscaledDeltaTime;
+        if (searchClock <= 0f) search(false);
         textClock -= Time.unscaledDeltaTime;
         if (textClock > 0f) return;
         textClock = textInterval;
@@ -194,7 +208,7 @@ public class OnlineScreen : MonoBehaviour {
         message = UiKit.label(panel, "", 24f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
         place(message.rectTransform, pad + 344f, pad, 320f, topHeight);
         UiKit.fit(message, 14f, 24f);
-        var refreshButton = UiKit.button(panel, "Refresh", "Refresh", 28f, search);
+        var refreshButton = UiKit.button(panel, "Refresh", "Refresh", 28f, () => search(true));
         placeRight(refreshButton, pad, pad, 160f, topHeight);
         var invite = UiKit.button(panel, "Invite", "Invite", 28f, openInvite);
         placeRight(invite, pad + 170f, pad, 150f, topHeight);
@@ -214,6 +228,15 @@ public class OnlineScreen : MonoBehaviour {
         for (var i = 0; i < rowCount; i++) {
             createRow(area, i);
         }
+        bar = UiKit.rect("Scroll", panel);
+        bar.anchorMin = new Vector2(1f, 0f);
+        bar.anchorMax = new Vector2(1f, 1f);
+        bar.pivot = new Vector2(1f, 0.5f);
+        bar.offsetMin = new Vector2(-15f, pad);
+        bar.offsetMax = new Vector2(-9f, -rowsTop);
+        thumb = UiKit.rect("Thumb", bar);
+        UiKit.fill(thumb, UiKit.yellow);
+        bar.gameObject.SetActive(false);
         status = UiKit.label(area, "", 28f, Color.white, TextAlignmentOptions.Center);
         UiKit.stretch(status.rectTransform, Vector2.zero, Vector2.one);
         status.enableWordWrapping = true;
@@ -332,7 +355,8 @@ public class OnlineScreen : MonoBehaviour {
         if (inLobby) SteamFriends.OpenGameInviteOverlay(SteamManager.instance.currentLobby.Id);
     }
 
-    private async void search() {
+    private async void search(bool reset) {
+        searchClock = searchInterval;
         if (searching || !SteamClient.IsValid) return;
         searching = true;
         failed = false;
@@ -363,7 +387,7 @@ public class OnlineScreen : MonoBehaviour {
             return first.vanilla.CompareTo(second.vanilla);
         });
         found = list;
-        scroll = 0;
+        if (reset) scroll = 0;
         searching = false;
         searched = true;
         if (this != null && panel != null) refresh();
@@ -410,7 +434,7 @@ public class OnlineScreen : MonoBehaviour {
         scroll = Mathf.Clamp(scroll, 0, Mathf.Max(0, list.Count - rowCount));
         for (var i = 0; i < rows.Count; i++) {
             var row = rows[i];
-            row.entry = !searching && scroll + i < list.Count ? list[scroll + i] : null;
+            row.entry = scroll + i < list.Count ? list[scroll + i] : null;
             if (row.rect.gameObject.activeSelf != (row.entry != null)) row.rect.gameObject.SetActive(row.entry != null);
             if (row.entry == null) continue;
             var item = row.entry;
@@ -427,6 +451,13 @@ public class OnlineScreen : MonoBehaviour {
             var alpha = usable ? 1f : 0.6f;
             row.host.alpha = row.tag.alpha = row.players.alpha = row.ping.alpha = alpha;
         }
+        bar.gameObject.SetActive(list.Count > rowCount);
+        if (list.Count > rowCount) {
+            thumb.anchorMin = new Vector2(0f, 1f - (float)(scroll + rowCount) / list.Count);
+            thumb.anchorMax = new Vector2(1f, 1f - (float)scroll / list.Count);
+            thumb.offsetMin = thumb.offsetMax = Vector2.zero;
+        }
+        checkJoin();
         status.text = statusText(list.Count);
         status.gameObject.SetActive(status.text.Length > 0);
         lobbyText.text = typeText();
@@ -435,11 +466,29 @@ public class OnlineScreen : MonoBehaviour {
 
     private string statusText(int count) {
         if (!SteamClient.IsValid) return "Steam is not running";
+        if (count > 0) return "";
         if (searching) return "Searching";
         if (failed) return "Search failed";
         if (!searched) return "";
-        if (count == 0) return "No public lobbies";
-        return "";
+        return "No public lobbies";
+    }
+
+    private void say(string text, bool timed) {
+        message.text = text;
+        messageClock = timed ? messageTime : 0f;
+    }
+
+    private void checkJoin() {
+        if (joinTarget == 0 || !inLobby) return;
+        if (SteamManager.instance.currentLobby.Id.Value == joinTarget) {
+            joinTarget = 0;
+            say("Joined", true);
+        }
+        else if (Time.unscaledTime - joinedAt > joinTimeout) {
+            joinTarget = 0;
+            say("Could not join", true);
+            search(false);
+        }
     }
 
     private static string typeText() {
@@ -455,7 +504,8 @@ public class OnlineScreen : MonoBehaviour {
         if (Time.unscaledTime - joinedAt < joinDelay || SteamManager.instance == null || joinMethod == null) return;
         if (item.vanilla && modsBlockVanilla()) return;
         joinedAt = Time.unscaledTime;
-        message.text = "Joining";
+        joinTarget = item.lobby.Id.Value;
+        say("Joining", false);
         joinMethod.Invoke(SteamManager.instance, new object[] { item.lobby });
     }
 
@@ -465,15 +515,15 @@ public class OnlineScreen : MonoBehaviour {
         UiKit.deselect();
         if (joiningCode || !SteamClient.IsValid) return;
         if (code.Length != PublicLobby.codeLength) {
-            message.text = "Enter a " + PublicLobby.codeLength + " character code";
+            say("Enter a " + PublicLobby.codeLength + " character code", true);
             return;
         }
         if (inLobby && SteamManager.instance.currentLobby.GetData(PublicLobby.codeKey) == code) {
-            message.text = "You are in this lobby";
+            say("You are in this lobby", true);
             return;
         }
         joiningCode = true;
-        message.text = "Searching";
+        say("Searching", false);
         Lobby[] result = null;
         try {
             result = await SteamMatchmaking.LobbyList.FilterDistanceWorldwide().WithKeyValue(PublicLobby.codeKey, code).WithMaxResults(1).RequestAsync();
@@ -484,12 +534,12 @@ public class OnlineScreen : MonoBehaviour {
         joiningCode = false;
         if (this == null || panel == null) return;
         if (result == null || result.Length == 0) {
-            message.text = "No lobby with this code";
+            say("No lobby with this code", true);
             return;
         }
         var item = entry(result[0], false);
         if (item.players >= item.limit) {
-            message.text = "Lobby is full";
+            say("Lobby is full", true);
             return;
         }
         join(item);
