@@ -46,7 +46,7 @@ public class PauseMenu : MonoBehaviour {
 
     public static bool onlineOn {
         get {
-            return Features.overwritePause.Value && GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay && PublicLobby.currentModded;
+            return Features.overwritePause.Value && GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay;
         }
     }
 
@@ -85,7 +85,7 @@ public class PauseMenu : MonoBehaviour {
         }
         openedFrame = Time.frameCount;
         ScoreInput.disarm();
-        if (mode == PauseMode.match && !GameLobby.isOnlineGame) {
+        if (mode == PauseMode.match) {
             if (!holding) {
                 ignored.Clear();
                 foreach (var player in players) {
@@ -95,8 +95,10 @@ public class PauseMenu : MonoBehaviour {
                 holding = true;
             }
             holdClock = 0f;
-            Time.timeScale = 0f;
-            InputUpdater.PauseAllRumble();
+            if (!GameLobby.isOnlineGame) {
+                Time.timeScale = 0f;
+                InputUpdater.PauseAllRumble();
+            }
         }
         AudioManager.Get().Play("return");
         return true;
@@ -193,6 +195,10 @@ public class PauseMenu : MonoBehaviour {
             if (!buttonsHeld() || holdClock > holdLimit) releaseInputs();
         }
         if (!open || Time.frameCount == openedFrame) return;
+        if (mode == PauseMode.match && GameLobby.isOnlineGame && GameSessionHandler.GameIsPaused) {
+            hide();
+            return;
+        }
         for (var i = 0; i < players.Count; i++) {
             bool confirm;
             bool cancel;
