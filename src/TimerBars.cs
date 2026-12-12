@@ -237,7 +237,7 @@ public static class RockTimer {
 
     [HarmonyPostfix]
     private static void postfix(BounceBall __instance, SpriteRenderer ___spriteRen, Ability ___ability) {
-        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), __instance.maxDuration), () => true, () => __instance != null && __instance.isActiveAndEnabled && !exiting(__instance));
+        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), __instance.maxDuration), () => __instance.isActiveAndEnabled, () => __instance != null && !exiting(__instance));
     }
 }
 
@@ -250,7 +250,7 @@ public static class TimeStopCastTimer {
     [HarmonyPostfix]
     private static void postfix(CastSpell __instance, GameObject ___spell, SpriteRenderer ___spriteRen, Ability ___ability) {
         if (___spell == null || ___spell.GetComponent<TimeStop>() == null) return;
-        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), castTime(__instance)), () => true, () => __instance != null && __instance.isActiveAndEnabled && !casting(__instance));
+        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), castTime(__instance)), () => __instance.isActiveAndEnabled, () => __instance != null && !casting(__instance));
     }
 }
 
@@ -261,7 +261,7 @@ public static class TimeStopTimer {
 
     [HarmonyPostfix]
     private static void postfix(TimeStop __instance, int __0) {
-        TimerBars.show(__instance, __0, TimerBars.slime(__0), () => duration(__instance) <= 0f ? 1f : elapsed(__instance) / duration(__instance), () => true, () => __instance != null && __instance.isActiveAndEnabled && elapsed(__instance) < duration(__instance));
+        TimerBars.show(__instance, __0, TimerBars.slime(__0), () => duration(__instance) <= 0f ? 1f : elapsed(__instance) / duration(__instance), () => __instance.isActiveAndEnabled, () => __instance != null && elapsed(__instance) < duration(__instance));
     }
 }
 
@@ -273,9 +273,44 @@ public static class GrenadeTimer {
 
     [HarmonyPostfix]
     private static void postfix(Grenade __instance) {
-        if (!timed(__instance) || fuse(__instance) <= Fix.Zero) return;
-        var sprite = __instance.GetComponentInChildren<SpriteRenderer>();
-        TimerBars.show(__instance, -1, sprite, __instance.transform, () => 1f - TimerBars.fraction(left(__instance), fuse(__instance)), () => true, () => __instance != null && __instance.isActiveAndEnabled && left(__instance) > Fix.Zero);
+        attach(__instance);
+    }
+
+    public static void attach(Grenade grenade) {
+        if (!timed(grenade) || fuse(grenade) <= Fix.Zero) return;
+        var sprite = grenade.GetComponentInChildren<SpriteRenderer>();
+        TimerBars.show(grenade, -1, sprite, grenade.transform, () => 1f - TimerBars.fraction(left(grenade), fuse(grenade)), () => grenade.isActiveAndEnabled, () => grenade != null && left(grenade) > Fix.Zero);
+    }
+}
+
+[HarmonyPatch(typeof(ShootDuplicator), nameof(ShootDuplicator.DuplicateObject))]
+public static class DuplicateTimers {
+    [HarmonyPostfix]
+    private static void postfix(GameObject __result) {
+        if (__result == null) return;
+        foreach (var grenade in __result.GetComponentsInChildren<Grenade>(true)) {
+            GrenadeTimer.attach(grenade);
+        }
+    }
+}
+
+[HarmonyPatch(typeof(DetPhysics), nameof(DetPhysics.AddObjectToDeleteList))]
+public static class LifespanTimer {
+    private static readonly AccessTools.FieldRef<DetPhysics, List<DetPhysics.DatedMonoUpdatable>> dated = AccessTools.FieldRefAccess<DetPhysics, List<DetPhysics.DatedMonoUpdatable>>("duplicatedObjects");
+
+    [HarmonyPostfix]
+    private static void postfix(DetPhysics __instance, FixTransform go, int frames) {
+        if (go == null || frames <= 0 || go.GetComponent<BounceBall>() == null) return;
+        var sprite = go.GetComponent<SpriteRenderer>();
+        TimerBars.show(go, -1, sprite, go.transform, () => 1f - left(__instance, go) / (float)frames, () => go.gameObject.activeInHierarchy, () => go != null && !go.IsDestroyed && left(__instance, go) >= 0);
+    }
+
+    private static int left(DetPhysics physics, FixTransform item) {
+        if (physics == null) return -1;
+        foreach (var entry in dated(physics)) {
+            if (entry.obj == item) return entry.lifespanFrames;
+        }
+        return -1;
     }
 }
 
@@ -288,7 +323,7 @@ public static class BeamTimer {
 
     [HarmonyPostfix]
     private static void postfix(Beam __instance, SpriteRenderer ___spriteRen, Ability ___ability) {
-        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), inAir(__instance) ? __instance.maxTimeAir : __instance.maxTime), () => (int)state(__instance) == firing, () => __instance != null && __instance.isActiveAndEnabled && (int)state(__instance) <= firing);
+        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), inAir(__instance) ? __instance.maxTimeAir : __instance.maxTime), () => __instance.isActiveAndEnabled && (int)state(__instance) == firing, () => __instance != null && (int)state(__instance) <= firing);
     }
 }
 
@@ -300,6 +335,6 @@ public static class MagnetTimer {
 
     [HarmonyPostfix]
     private static void postfix(MagnetGun __instance, SpriteRenderer ___spriteRen, Ability ___ability) {
-        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), __instance.maxPullDuration), () => true, () => __instance != null && __instance.isActiveAndEnabled && (int)state(__instance) <= locked);
+        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), __instance.maxPullDuration), () => __instance.isActiveAndEnabled, () => __instance != null && (int)state(__instance) <= locked);
     }
 }

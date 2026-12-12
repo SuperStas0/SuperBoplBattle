@@ -54,7 +54,7 @@ Quality of life features:
 - Fix for a held leave button on the score screen
 - Auto continue on the score screen
 - Fair draw: winners dying before the score screen appears make the round a draw
-- Timer bars below players for rock, time stop wind-up, time stop, beam and magnet durations (the magnet bar restarts when it grabs an item), and below grenades for their fuse, hidden while the object is at least 95% covered by smoke
+- Timer bars below players for rock, time stop wind-up, time stop, beam and magnet durations (the magnet bar restarts when it grabs an item), below grenades for their fuse (duplicated grenades too), and below duplicated rocks until they disappear; bars stay after a blink; hidden while the object is at least 95% covered by smoke
 - Working ability slots with 1 and 2 abilities
 
 | Key | Action |
