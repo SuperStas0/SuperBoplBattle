@@ -198,6 +198,7 @@ public class OnlineScreen : MonoBehaviour {
         hideFind();
         follow();
         wheel();
+        Loadouts.update(handler);
         if (messageClock > 0f) {
             messageClock -= Time.unscaledDeltaTime;
             if (messageClock <= 0f) message.text = "";
@@ -288,7 +289,7 @@ public class OnlineScreen : MonoBehaviour {
         header.pivot = new Vector2(0.5f, 1f);
         header.offsetMin = new Vector2(pad, -headerTop - headerHeight);
         header.offsetMax = new Vector2(-pad, -headerTop);
-        columns(header, "Host", "", "Players", "Ping", UiKit.yellow, 24f);
+        columns(header, "Host", "Type", "Players", "Ping", UiKit.yellow, 24f);
 
         var area = UiKit.rect("Rows", panel);
         UiKit.stretch(area, Vector2.zero, Vector2.one);
@@ -795,7 +796,7 @@ public class OnlineScreen : MonoBehaviour {
             row.button.colors = colors;
             row.fill.color = item.current ? Color.white : UiKit.cardFill;
             row.host.text = hostName(item);
-            row.tag.text = item.current ? "Current" : item.vanilla ? "Vanilla" : "";
+            row.tag.text = typeOf(item);
             row.tag.color = item.current ? Color.white : UiKit.yellow;
             row.players.text = item.players + "/" + item.limit;
             if (item.current && item.owner == SteamClient.SteamId.Value) row.ping.text = "-";
@@ -843,6 +844,12 @@ public class OnlineScreen : MonoBehaviour {
             say("Could not join", true);
             search(false);
         }
+    }
+
+    private static string typeOf(Entry item) {
+        if (item.vanilla) return "Vanilla";
+        if (item.current && string.IsNullOrEmpty(item.lobby.GetData(PublicLobby.versionKey))) return "Private";
+        return "Public";
     }
 
     private static string typeText() {
