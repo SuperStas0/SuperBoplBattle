@@ -1,5 +1,8 @@
-<p align="center"><img src="showcase.png" width="49%" alt="SuperBoplBattle general settings"/> <img src="showcase2.png" width="49%" alt="SuperBoplBattle fixed match settings"/></p>
-<p align="center"><img src="showcase3.png" width="49%" alt="SuperBoplBattle randomized match settings"/> <img src="showcase4.png" width="49%" alt="SuperBoplBattle ability settings"/></p>
+<p align="center"><img src="showcase.png" width="75%" alt="SuperBoplBattle Settings"/><br/>Improved settings menu with help popups</p>
+<p align="center"><img src="showcase2.png" width="75%" alt="SuperBoplBattle Match"/><br/>Extended match settings with ability to randomize</p>
+<p align="center"><img src="showcase3.png" width="75%" alt="SuperBoplBattle Abilities"/><br/>Precise ability banner and property editor</p>
+<p align="center"><img src="showcase4.png" width="75%" alt="SuperBoplBattle Maps"/><br/>Grouped map banner</p>
+<p align="center"><img src="showcase5.png" width="75%" alt="SuperBoplBattle Online"/><br/>Overhauled online mode with chat</p>
 
 # SuperBoplBattle
 

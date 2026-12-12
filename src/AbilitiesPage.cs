@@ -25,8 +25,8 @@ public class AbilitiesPage {
     private const float panelGap = 24f;
     private const float headerHeight = 96f;
     private const float cardGap = 12f;
-    private const string hint = "Click or {A} to select, right click or {X} to ban";
-    private const string selectHint = "Click or {A} to select";
+    private const string hint = "LMB or {A} to select, right click or {X} to ban";
+    private const string selectHint = "LMB or {A} to select";
     private readonly GameObject hintRow;
     private readonly GameObject selectRow;
 
