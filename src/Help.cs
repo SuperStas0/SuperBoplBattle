@@ -61,6 +61,11 @@ public static class Help {
         add("Match page", "Opens the match page", null);
         add("Abilities page", "Opens the abilities page", null);
         add("Maps page", "Opens the maps page", null);
+        add("Lobbies page", "Opens the lobbies page", null);
+        add("Public lobby", "Lists your online lobby for other players with the same SuperBoplBattle version while you host it. Off keeps it friends only. Players without the mod never get matched into it", null);
+        add("Invite friends", "Opens the Steam invite window for your current lobby", null);
+        add("Refresh lobbies", "Searches again for public lobbies", null);
+        add("Lobby", "Leaves your current lobby and joins this one", null);
         add("Map", "Banned maps are skipped when the next map is picked. When every map is banned, all maps are played. The first map of an online match is always map 1", null);
         add("Auto random", "Joined characters get the random ability in every slot", "random.png");
         add("Overwrite settings menu", "Redirects the \"Settings\" option of the main menu to this menu", null);

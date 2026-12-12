@@ -14,6 +14,8 @@ public partial class Plugin : BaseUnityPlugin {
     public static ManualLogSource log;
     public static ConfigFile config;
 
+    private Harmony harmony;
+
     private void Awake() {
         log = Logger;
         config = Config;
@@ -21,6 +23,7 @@ public partial class Plugin : BaseUnityPlugin {
         OnlineSync.init(Config);
         BannedAbilities.init(Config);
         BannedMaps.init(Config);
+        PublicLobby.init(Config);
         Features.init(Config);
         Rando.init(Config);
         AbilitySettings.init(Config);
@@ -28,11 +31,16 @@ public partial class Plugin : BaseUnityPlugin {
         OldKeys.migrate(Config);
         Presets.init(Config);
         PlayerMemory.init(Config);
-        new Harmony(guid).PatchAll();
+        harmony = new Harmony(guid);
+        harmony.PatchAll();
         var menu = new GameObject("SuperBoplBattleMenu");
         menu.hideFlags = HideFlags.HideAndDontSave;
         DontDestroyOnLoad(menu);
         menu.AddComponent<SettingsMenu>();
         menu.AddComponent<PauseMenu>();
+    }
+
+    private void Start() {
+        DeathModGuard.apply(harmony);
     }
 }

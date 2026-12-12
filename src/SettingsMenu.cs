@@ -29,7 +29,7 @@ public class SettingsMenu : MonoBehaviour {
     private const float holdLimit = 3f;
     private const float tabWidth = 240f;
     private const float tabGap = 16f;
-    private static readonly string[] pageNames = new string[] { "General", "Match", "Abilities", "Maps" };
+    private static readonly string[] pageNames = new string[] { "General", "Match", "Abilities", "Maps", "Lobbies" };
 
     private static SettingsMenu instance;
     private static bool open;
@@ -47,6 +47,7 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject matchPage;
     private AbilitiesPage abilities;
     private MapsPage maps;
+    private LobbiesPage lobbies;
     private Cards cards;
     private PresetsPopup presets;
     private ContactPopup contact;
@@ -188,6 +189,7 @@ public class SettingsMenu : MonoBehaviour {
         help.update(target, Features.help.Value, pointerMode);
         if (page == 2) abilities.update(target);
         if (page == 3) maps.update();
+        if (page == 4) lobbies.update();
     }
 
     private Focus headerAt(Vector2 point) {
@@ -226,6 +228,7 @@ public class SettingsMenu : MonoBehaviour {
             if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame) return page == 1 ? -1 : 1;
             if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame) return page == 2 ? -1 : 2;
             if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame) return page == 3 ? -1 : 3;
+            if (keyboard.digit5Key.wasPressedThisFrame || keyboard.numpad5Key.wasPressedThisFrame) return page == 4 ? -1 : 4;
             if (keyboard.qKey.wasPressedThisFrame) step--;
             if (keyboard.eKey.wasPressedThisFrame) step++;
         }
@@ -405,6 +408,7 @@ public class SettingsMenu : MonoBehaviour {
         match.gameObject.AddComponent<PageFit>().needed = first + (perColumn + 1) * step - cardGap;
         abilities = new AbilitiesPage(inner, nav, cards);
         maps = new MapsPage(inner, nav, cards);
+        lobbies = new LobbiesPage(inner, nav, () => setOpen(false));
         var resetAction = new System.Action(() => {
             if (page == 1) {
                 Features.resetMatch();
@@ -482,7 +486,10 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void updateWarning() {
-        var text = onlineLobby && !open && OnlineSync.mismatch != null ? "Settings are not shared. Every player needs SuperBoplBattle " + Plugin.version + ": " + OnlineSync.mismatch : null;
+        var lines = new List<string>();
+        if (OnlineSync.mismatch != null) lines.Add("Settings are not shared. Every player needs SuperBoplBattle " + Plugin.version + ": " + OnlineSync.mismatch);
+        if (OnlineSync.modMismatch != null) lines.Add("Different mods: " + OnlineSync.modMismatch);
+        var text = onlineLobby && !open && lines.Count > 0 ? string.Join("\n", lines) : null;
         if (warningRect.gameObject.activeSelf != (text != null)) warningRect.gameObject.SetActive(text != null);
         if (text == null || text == shownWarning) return;
         shownWarning = text;
@@ -627,26 +634,28 @@ public class SettingsMenu : MonoBehaviour {
         nav.chapters = index == 0 ? 3 : 2;
         nav.cards = index == 1;
         nav.loose = index >= 2;
-        nav.area = index == 0 ? mainArea : index == 1 ? (RectTransform)matchPage.transform : index == 2 ? abilities.area : maps.area;
+        nav.area = index == 0 ? mainArea : index == 1 ? (RectTransform)matchPage.transform : index == 2 ? abilities.area : index == 3 ? maps.area : lobbies.area;
         nav.reset();
         help.hide();
         mainPage.SetActive(index == 0);
         matchPage.SetActive(index == 1);
         abilities.setActive(index == 2);
         maps.setActive(index == 3);
+        lobbies.setActive(index == 4);
         hostLabel();
         for (var i = 0; i < tabs.Count; i++) {
             UiKit.tint(tabs[i], i == index ? UiKit.yellow : UiKit.pillFill);
         }
         if (index == 2) abilities.update(null);
         if (index == 3) maps.update();
+        if (index == 4) lobbies.update();
         refresh();
     }
 
     private void hostLabel() {
         var host = OnlineSync.following;
         if (reset.activeSelf != (page >= 1 && page <= 2 && !host)) reset.SetActive(page >= 1 && page <= 2 && !host);
-        if (hostNote.activeSelf != (page >= 1 && host)) hostNote.SetActive(page >= 1 && host);
+        if (hostNote.activeSelf != (page >= 1 && page <= 3 && host)) hostNote.SetActive(page >= 1 && page <= 3 && host);
     }
 
     private void refresh() {

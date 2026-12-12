@@ -10,6 +10,7 @@ public static class OnlineSync {
     public const string localReason = "Local games only";
 
     private const string key = "SuperBoplBattle";
+    private const string modsKey = "SuperBoplBattle.mods";
     private const int chunkSize = 4000;
     private const int chunkLimit = 64;
     private const float interval = 0.5f;
@@ -25,6 +26,7 @@ public static class OnlineSync {
     private static bool pending;
 
     public static string mismatch;
+    public static string modMismatch;
 
     public static bool following {
         get {
@@ -92,6 +94,7 @@ public static class OnlineSync {
             failed = true;
             shared = false;
             mismatch = null;
+            modMismatch = null;
             Plugin.log.LogError(error);
         }
     }
@@ -102,6 +105,7 @@ public static class OnlineSync {
             restore();
             shared = false;
             mismatch = null;
+            modMismatch = null;
             return;
         }
         var lobby = manager.currentLobby;
@@ -110,6 +114,7 @@ public static class OnlineSync {
             published = null;
         }
         var owner = SteamManager.LocalPlayerIsLobbyOwner;
+        PublicLobby.update(lobby, owner);
         if (owner) {
             restore();
             publish(lobby);
@@ -127,14 +132,26 @@ public static class OnlineSync {
     private static bool everyone(Steamworks.Data.Lobby lobby) {
         var all = true;
         var others = new List<string>();
+        var mods = new List<string>();
         foreach (var member in lobby.Members) {
             var version = lobby.GetMemberData(member, key);
-            if (version == Plugin.version) continue;
-            all = false;
-            if (member.Id.Value == Steamworks.SteamClient.SteamId.Value) lobby.SetMemberData(key, Plugin.version);
-            else others.Add(member.Name + " (" + (string.IsNullOrEmpty(version) ? "missing" : version) + ")");
+            if (member.Id.Value == Steamworks.SteamClient.SteamId.Value) {
+                if (lobby.GetMemberData(member, modsKey) != ModList.text) lobby.SetMemberData(modsKey, ModList.text);
+                if (version == Plugin.version) continue;
+                lobby.SetMemberData(key, Plugin.version);
+                all = false;
+                continue;
+            }
+            if (version != Plugin.version) {
+                all = false;
+                others.Add(member.Name + " (" + (string.IsNullOrEmpty(version) ? "missing" : version) + ")");
+                continue;
+            }
+            var difference = ModList.compare(lobby.GetMemberData(member, modsKey));
+            if (difference != null) mods.Add(member.Name + " " + difference);
         }
         mismatch = others.Count == 0 ? null : string.Join(", ", others);
+        modMismatch = mods.Count == 0 ? null : string.Join("; ", mods);
         return all;
     }
 

@@ -25,7 +25,7 @@ public class MapsPage {
         public Image picture;
         public TextMeshProUGUI number;
         public int map;
-        public bool own;
+        public Sprite own;
         public bool real;
         public int state = -1;
     }
@@ -103,8 +103,8 @@ public class MapsPage {
         tile.number.margin = new Vector4(6f, 2f, 8f, 2f);
         tile.number.outlineColor = Color.black;
         var texture = load(map);
-        tile.own = texture != null;
-        show(tile, texture == null ? null : Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f)));
+        if (texture != null) tile.own = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+        show(tile, tile.own);
         tiles.Add(tile);
         nav.addButton(rect, () => BannedMaps.toggle(map), "Map", null, () => !OnlineSync.following, () => OnlineSync.hostReason);
     }
@@ -118,11 +118,11 @@ public class MapsPage {
     }
 
     private static void preview(Tile tile) {
-        if (tile.own || tile.real) return;
+        if (tile.real) return;
         var level = tile.map - 1;
         MapPreviews.prepare(level);
-        var sprite = MapPreviews.sprite(level);
         tile.real = MapPreviews.real(level);
+        var sprite = tile.real || tile.own == null ? MapPreviews.sprite(level) : tile.own;
         if (sprite != tile.picture.sprite) show(tile, sprite);
     }
 
