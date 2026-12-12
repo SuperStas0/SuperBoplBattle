@@ -7,6 +7,7 @@ namespace SuperBoplBattle;
 
 public class LoadoutBubbles : MonoBehaviour {
     public RectTransform row;
+    public Image back;
     public Image[] icons;
     public string shown;
 }
@@ -18,6 +19,9 @@ public static class Loadouts {
     private const float bubbleShare = 0.4f;
     private const float stepShare = 1.12f;
     private const float centerShare = 0.27f;
+    private const float backPad = 0.12f;
+    private const int backRadius = 32;
+    private static readonly Color backFill = new Color(0.04f, 0.18f, 0.42f, 0.55f);
 
     private static string published;
     private static ulong publishedLobby;
@@ -78,10 +82,14 @@ public static class Loadouts {
         var list = template.abilityIcons;
         var random = JoinRandomizer.indexIn(list);
         var area = (RectTransform)online.transform;
+        var size = 0f;
+        var gap = 0f;
         for (var i = 0; i < bubbles.icons.Length; i++) {
             if (bubbles.icons[i] == null) continue;
             var bubble = (RectTransform)bubbles.icons[i].transform.parent;
-            var step = bubble.rect.height * bubble.localScale.y * stepShare;
+            size = bubble.rect.height * bubble.localScale.y;
+            var step = size * stepShare;
+            gap = step;
             var used = i < loadout.Count;
             if (bubble.gameObject.activeSelf != used) bubble.gameObject.SetActive(used);
             if (!used) continue;
@@ -90,6 +98,13 @@ public static class Loadouts {
             bubble.anchoredPosition = new Vector2((i - (loadout.Count - 1) * 0.5f) * step, 0f);
         }
         bubbles.row.anchoredPosition = new Vector2(0f, -area.rect.height * centerShare);
+        var shown = loadout.Count > 0;
+        if (bubbles.back.gameObject.activeSelf != shown) bubbles.back.gameObject.SetActive(shown);
+        if (!shown) return;
+        var pad = size * backPad;
+        var height = size + pad * 2f;
+        bubbles.back.rectTransform.sizeDelta = new Vector2((loadout.Count - 1) * gap + height, height);
+        bubbles.back.pixelsPerUnitMultiplier = backRadius * 2f / height;
     }
 
     private static LoadoutBubbles build(CSBox_online online, SelectAbility template) {
@@ -98,6 +113,10 @@ public static class Loadouts {
         bubbles.row.anchorMin = bubbles.row.anchorMax = new Vector2(0.5f, 0f);
         bubbles.row.pivot = new Vector2(0.5f, 0.5f);
         bubbles.row.sizeDelta = Vector2.zero;
+        var back = UiKit.rect("Back", bubbles.row);
+        back.anchorMin = back.anchorMax = back.pivot = new Vector2(0.5f, 0.5f);
+        bubbles.back = UiKit.fill(back, backFill, backRadius);
+        back.gameObject.SetActive(false);
         var source = template.abilityIconRenderer.transform.parent;
         var ratio = source.lossyScale.x / online.transform.lossyScale.x * bubbleShare;
         bubbles.icons = new Image[slotCount];

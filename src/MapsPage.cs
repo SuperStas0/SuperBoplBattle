@@ -16,7 +16,9 @@ public class MapsPage {
     private const float barWidth = 8f;
     private const float buttonWidth = 180f;
     private const float buttonHeight = 52f;
-    private const float tabWidth = 180f;
+    private const float tabWidth = 240f;
+    private const float tabHeight = 60f;
+    private const float tabFont = 30f;
     private const int customGroup = 3;
     private const string hint = "Click or {A} to ban";
     private static readonly Color bannedBorder = new Color(0.85f, 0.27f, 0.27f, 1f);
@@ -68,7 +70,7 @@ public class MapsPage {
         grid = UiKit.rect("Grid", page);
         UiKit.stretch(grid, Vector2.zero, Vector2.one);
         grid.offsetMin = new Vector2(0f, strip);
-        grid.offsetMax = new Vector2(0f, -buttonHeight - gap);
+        grid.offsetMax = new Vector2(0f, -tabHeight - gap);
         grid.gameObject.AddComponent<RectMask2D>();
         content = UiKit.rect("Content", grid);
         content.anchorMin = new Vector2(0f, 1f);
@@ -108,6 +110,7 @@ public class MapsPage {
         }
         var hasCustom = tiles.Exists(tile => tile.group == customGroup);
         groupButtons[customGroup].gameObject.SetActive(hasCustom);
+        layoutTabs();
         select(0);
     }
 
@@ -151,12 +154,19 @@ public class MapsPage {
 
     private void groupTab(int index) {
         var name = groupNames[index];
-        var item = UiKit.button(page, name, name, 26f, () => select(index));
-        item.anchorMin = item.anchorMax = item.pivot = new Vector2(0f, 1f);
-        item.anchoredPosition = new Vector2(index * (tabWidth + gap), 0f);
-        item.sizeDelta = new Vector2(tabWidth, buttonHeight);
+        var item = UiKit.button(page, name, name, tabFont, () => select(index));
+        item.anchorMin = item.anchorMax = item.pivot = new Vector2(0.5f, 1f);
+        item.sizeDelta = new Vector2(tabWidth, tabHeight);
         groupButtons.Add(item.GetComponent<Button>());
         nav.addButton(item, () => select(index), name + " maps", null, null);
+    }
+
+    private void layoutTabs() {
+        var active = groupButtons.FindAll(button => button.gameObject.activeSelf);
+        var left = -(active.Count * tabWidth + (active.Count - 1) * gap) * 0.5f + tabWidth * 0.5f;
+        for (var i = 0; i < active.Count; i++) {
+            ((RectTransform)active[i].transform).anchoredPosition = new Vector2(left + i * (tabWidth + gap), 0f);
+        }
     }
 
     private void select(int index) {

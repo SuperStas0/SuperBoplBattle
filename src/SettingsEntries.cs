@@ -34,6 +34,7 @@ public class SettingsEntry {
     public string helpTitle;
     public EntryKind kind;
     public bool wide;
+    public bool large;
     public float share = 0.4f;
     public int mark = -1;
     public string[] names;
@@ -197,12 +198,12 @@ public static class SettingsEntries {
         });
         amountOne.prefix = "1 ability: ";
         defaults(amountOne, Rando.amountOne, null);
-        var amount = card("Abilities amount", Rando.amountOn, new SettingsEntry[] {
-            choice("Abilities amount", false, new string[] { "1", "2", "3" }, () => RandomAmountGetter.stored(settings) - 1, value => {
-                settings.NumberOfAbilities = value + 1;
-                OnlineSync.changed();
-            })
-        }, new SettingsEntry[] { amountOne, amountTwo }, null,
+        var amountFixed = choice("Abilities amount", false, new string[] { "1", "2", "3" }, () => RandomAmountGetter.stored(settings) - 1, value => {
+            settings.NumberOfAbilities = value + 1;
+            OnlineSync.changed();
+        });
+        amountFixed.large = true;
+        var amount = card("Abilities amount", Rando.amountOn, new SettingsEntry[] { amountFixed }, new SettingsEntry[] { amountOne, amountTwo }, null,
             () => "3 abilities: " + Numbers.text(Math.Max(0.0, 100.0 - Rando.amountTwo.Value - Rando.amountOne.Value), 1.0) + "%");
         amount.wide = true;
         return new SettingCard[] {

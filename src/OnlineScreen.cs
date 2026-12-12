@@ -33,7 +33,9 @@ public class OnlineScreen : MonoBehaviour {
     private const float joinDelay = 2f;
     private const float joinTimeout = 6f;
     private const float messageTime = 4f;
-    private const float searchInterval = 30f;
+    private const float searchInterval = 15f;
+    private const string startName = "Start";
+    private const string hitboxName = "Hitbox";
     private const ulong accountBase = 76561197960265728UL;
     private const float ringPad = 8f;
     private const float hintAlpha = 0.45f;
@@ -104,6 +106,9 @@ public class OnlineScreen : MonoBehaviour {
     private ulong joinTarget;
     private float messageClock;
     private float searchClock;
+    private ulong watchedLobby;
+    private int watchedMembers;
+    private bool watchedListing;
     private int focusFrame = -10;
     private bool navOn;
     private int releasedFrame = -10;
@@ -204,7 +209,7 @@ public class OnlineScreen : MonoBehaviour {
             if (messageClock <= 0f) message.text = "";
         }
         searchClock -= Time.unscaledDeltaTime;
-        if (searchClock <= 0f) search(false);
+        if (searchClock <= 0f || lobbyChanged()) search(false);
         textClock -= Time.unscaledDeltaTime;
         if (textClock > 0f) return;
         textClock = textInterval;
@@ -231,6 +236,7 @@ public class OnlineScreen : MonoBehaviour {
         leaveButton = leaveRect.GetComponent<Button>();
         leaveRect.gameObject.SetActive(false);
         findText = (TextMeshProUGUI)findTextField.GetValue(handler);
+        fitStart();
         follow();
         lobbyButton = lobbyRect.GetComponent<Button>();
         lobbyText = lobbyRect.GetComponentInChildren<TextMeshProUGUI>();
@@ -641,6 +647,31 @@ public class OnlineScreen : MonoBehaviour {
         return (bool)modsField.GetValue(null);
     }
 
+    private void fitStart() {
+        foreach (var hover in canvas.GetComponentsInChildren<CallOnHover>(true)) {
+            if (hover.name != startName) continue;
+            var image = hover.GetComponent<Image>();
+            if (image == null || image.sprite == null || !image.preserveAspect || hover.transform.Find(hitboxName) != null) continue;
+            var rect = (RectTransform)hover.transform;
+            var size = image.sprite.rect.size;
+            var hitbox = UiKit.rect(hitboxName, rect);
+            hitbox.anchorMin = hitbox.anchorMax = hitbox.pivot = new Vector2(0.5f, 0.5f);
+            hitbox.sizeDelta = new Vector2(Mathf.Min(rect.rect.width, rect.rect.height * size.x / size.y), rect.rect.height);
+            hitbox.gameObject.AddComponent<Image>().color = Color.clear;
+            image.raycastTarget = false;
+        }
+    }
+
+    private bool lobbyChanged() {
+        var lobby = inLobby ? SteamManager.instance.currentLobby.Id.Value : 0;
+        var members = inLobby ? SteamManager.instance.currentLobby.MemberCount : 0;
+        if (lobby == watchedLobby && members == watchedMembers && PublicLobby.listing == watchedListing) return false;
+        watchedLobby = lobby;
+        watchedMembers = members;
+        watchedListing = PublicLobby.listing;
+        return true;
+    }
+
     private void toggleType() {
         if (!ownLobby()) return;
         PublicLobby.listing = !PublicLobby.listing;
@@ -750,7 +781,10 @@ public class OnlineScreen : MonoBehaviour {
         item.players = lobby.MemberCount;
         item.owner = lobby.Owner.Id.Value;
         item.ping = -1;
-        if (item.owner == SteamClient.SteamId.Value) return item;
+        if (item.owner == SteamClient.SteamId.Value) {
+            item.ping = 0;
+            return item;
+        }
         foreach (var player in SteamManager.instance.connectedPlayers) {
             if (player.id.Value == item.owner && player.Connected) item.ping = (int)(player.Ping * 1000f);
         }
@@ -799,8 +833,7 @@ public class OnlineScreen : MonoBehaviour {
             row.tag.text = typeOf(item);
             row.tag.color = item.current ? Color.white : UiKit.yellow;
             row.players.text = item.players + "/" + item.limit;
-            if (item.current && item.owner == SteamClient.SteamId.Value) row.ping.text = "-";
-            else row.ping.text = item.ping < 0 ? "?" : item.ping + " ms";
+            row.ping.text = item.ping < 0 ? "?" : item.ping + " ms";
             var alpha = usable || item.current ? 1f : 0.6f;
             row.host.alpha = row.tag.alpha = row.players.alpha = row.ping.alpha = alpha;
         }

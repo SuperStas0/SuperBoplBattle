@@ -13,6 +13,7 @@ public class Cards {
     public const float height = 64f;
     public const float gridHeight = 100f;
     private const float rowHeight = 44f;
+    private const float wideGrow = 10f;
     private const float titleWidth = 230f;
     private const float titlePad = 8f;
     private const float subHeight = 28f;
@@ -133,7 +134,11 @@ public class Cards {
         controls.pivot = new Vector2(0.5f, 0.5f);
         controls.offsetMin = new Vector2(grid ? titleWidth : 0f, -rowHeight * 0.5f);
         controls.offsetMax = new Vector2(-diceSize - entryGap, rowHeight * 0.5f);
-        var fixedHolder = holder(controls, "Fixed", 0f, grid && item.wide ? 0.5f : 1f);
+        var fixedHolder = holder(controls, "Fixed", 0f, 1f);
+        if (grid && item.wide) {
+            fixedHolder.offsetMin = new Vector2(0f, -wideGrow);
+            fixedHolder.offsetMax = new Vector2(0f, wideGrow);
+        }
         var randomHolder = holder(controls, "Randomized", 0f, 1f);
         RectTransform subHolder = null;
         place(fixedHolder, item.fixedEntries, item.helpKey, item.helpTitle);

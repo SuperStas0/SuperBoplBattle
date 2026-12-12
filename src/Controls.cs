@@ -103,7 +103,7 @@ public static class Controls {
             chip.offsetMax = new Vector2(i == count - 1 ? 0f : -3f, 0f);
             var chipText = chip.GetComponentInChildren<TextMeshProUGUI>();
             chipText.margin = new Vector4(4f, 0f, 4f, 0f);
-            UiKit.fit(chipText, 10f, 18f);
+            UiKit.fit(chipText, 10f, entry.large ? largeFont : 18f);
             buttons[i] = chip.GetComponent<Button>();
             entry.parts[i] = chip;
         }
@@ -156,6 +156,7 @@ public static class Controls {
     private const float boxGap = 10f;
     private const float boxPad = 12f;
     private const float boxFont = 20f;
+    private const float largeFont = 26f;
     private const float captionFont = 18f;
     private const float minimumBox = 64f;
 

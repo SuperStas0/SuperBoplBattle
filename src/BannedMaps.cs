@@ -214,17 +214,25 @@ public static class OnlineStartPatch {
     private static float lastSound = -10f;
 
     [HarmonyPrefix]
-    private static bool prefix() {
-        if (GameLobby.isPlayingAReplay || !SteamManager.LocalPlayerIsLobbyOwner) return true;
-        if (OnlineSync.settling) {
-            if (Time.unscaledTime - lastSound > 0.5f) {
-                lastSound = Time.unscaledTime;
-                var audio = AudioManager.Get();
-                if (audio != null) audio.Play("decline");
-            }
+    private static bool prefix(bool errorSoundIfFail) {
+        var manager = SteamManager.instance;
+        if (GameLobby.isPlayingAReplay || manager == null) return true;
+        var owner = SteamManager.LocalPlayerIsLobbyOwner;
+        var modded = !string.IsNullOrEmpty(manager.currentLobby.GetData(PublicLobby.codeKey));
+        if (!modded && !owner) return true;
+        if (modded && !errorSoundIfFail) return false;
+        if (!owner || OnlineSync.settling) {
+            decline();
             return false;
         }
         if (OnlineSync.active) BannedMaps.pickOnline();
         return true;
+    }
+
+    private static void decline() {
+        if (Time.unscaledTime - lastSound < 0.5f) return;
+        lastSound = Time.unscaledTime;
+        var audio = AudioManager.Get();
+        if (audio != null) audio.Play("decline");
     }
 }
