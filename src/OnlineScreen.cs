@@ -953,9 +953,12 @@ public class OnlineScreen : MonoBehaviour {
 
     private static Color pingColor(Entry item) {
         if (item.vanilla) return RollColors.at(tierSteps[item.tier]);
-        if (item.ping < 0) return Color.white;
+        return item.ping < 0 ? Color.white : pingColor(item.ping);
+    }
+
+    public static Color pingColor(int ping) {
         var step = 0;
-        while (step < pingSteps.Length && item.ping >= pingSteps[step]) step++;
+        while (step < pingSteps.Length && ping >= pingSteps[step]) step++;
         return RollColors.at(step / (float)pingSteps.Length);
     }
 
@@ -1006,6 +1009,22 @@ public class OnlineScreen : MonoBehaviour {
 }
 
 public static class OnlineScreenPatches {
+    [HarmonyPatch(typeof(CSBox_online), "updatePing")]
+    public static class BoxPing {
+        private static readonly AccessTools.FieldRef<CSBox_online, int> shown = AccessTools.FieldRefAccess<CSBox_online, int>("currentlyDisplayedPing");
+
+        [HarmonyPostfix]
+        private static void postfix(CSBox_online __instance) {
+            var text = __instance.pingText;
+            if (text == null) return;
+            if (text.outlineWidth < 0.2f) {
+                text.outlineWidth = 0.2f;
+                text.outlineColor = new Color32(0, 0, 0, 255);
+            }
+            text.color = OnlineScreen.pingColor(shown(__instance));
+        }
+    }
+
     [HarmonyPatch(typeof(CharacterSelectHandler_online), "CanClickFindPlayers")]
     public static class Find {
         [HarmonyPrefix]

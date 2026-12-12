@@ -43,7 +43,6 @@ public class Chat : MonoBehaviour {
     private static readonly Regex closeTag = new Regex("</noparse>", RegexOptions.IgnoreCase);
 
     private class Line {
-        public ulong sender;
         public RectTransform rect;
         public TextMeshProUGUI label;
     }
@@ -213,13 +212,12 @@ public class Chat : MonoBehaviour {
     }
 
     private static string escape(string text) {
-        return "<noparse>" + closeTag.Replace(text ?? "", "<​/noparse>") + "</noparse>";
+        return "<noparse>" + closeTag.Replace(text ?? "", "<\u200B/noparse>") + "</noparse>";
     }
 
     private void add(ulong sender, string name, string text) {
         if (!ready()) return;
         var line = new Line();
-        line.sender = sender;
         line.rect = UiKit.rect("Line", box);
         line.rect.anchorMin = line.rect.anchorMax = line.rect.pivot = Vector2.zero;
         Material material;
@@ -262,11 +260,6 @@ public class Chat : MonoBehaviour {
         var select = FindObjectOfType<SelectColor>(true);
         if (select != null && select.character != null) character = select.character.sprite;
         return character;
-    }
-
-    private static Color colorOf(ulong id) {
-        Material material;
-        return lookOf(id, out material);
     }
 
     private static Color lookOf(ulong id, out Material material) {
