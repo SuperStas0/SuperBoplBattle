@@ -27,7 +27,7 @@ public static class Loadouts {
 
     private static bool hiding {
         get {
-            return Features.hideAbilities.Value && OnlineSync.active;
+            return Features.hideAbilities.Value && !Rando.hideOn.Value && OnlineSync.active;
         }
     }
     private static ulong publishedLobby;

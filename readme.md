@@ -1,17 +1,22 @@
-| **Improved settings menu with help popups**<br>![Settings](showcase.png) |
-| :---: |
+**Improved settings menu with help popups**
 
-| **Extended match settings with ability to randomize**<br>![Match](showcase2.png) |
-| :---: |
+![Settings](showcase.png)
 
-| **Precise ability banner and property editor**<br>![Abilities](showcase3.png) |
-| :---: |
+**Extended match settings with ability to randomize**
 
-| **Grouped map banner**<br>![Maps](showcase4.png) |
-| :---: |
+![Match](showcase2.png)
 
-| **Overhauled online mode with chat**<br>![Online](showcase5.png) |
-| :---: |
+**Precise ability banner and property editor**
+
+![Abilities](showcase3.png)
+
+**Grouped map banner**
+
+![Maps](showcase4.png)
+
+**Overhauled online mode with chat**
+
+![Online](showcase5.png)
 
 # SuperBoplBattle
 
@@ -38,6 +43,7 @@ Online:
 - To play vanilla, join a vanilla lobby from the list. All SuperBoplBattle gameplay changes are off there, and no other mods may be installed. The settings menu only opens the General page there, and the Mod features apply to your own player.
 - In SuperBoplBattle lobbies a desync sends every player back to the lobby.
 - `Enter` opens the chat in SuperBoplBattle lobbies, `Enter` sends the message and `Escape` closes it.
+- When someone joins your lobby, the game window comes to the foreground.
 
 Features:
 - Match settings, each fixed or randomized every round: abilities amount, sudden death, hidden abilities, cooldown and cast time, jumps, player and projectile scale, projectile speed, fair draw and more

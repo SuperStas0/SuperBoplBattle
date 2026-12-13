@@ -33,6 +33,7 @@ public partial class Plugin : BaseUnityPlugin {
         PlayerMemory.init(Config);
         CursorColor.init(Config);
         GameOptimizations.init();
+        Foreground.init();
         harmony = new Harmony(guid);
         harmony.PatchAll();
         var menu = new GameObject("SuperBoplBattleMenu");
