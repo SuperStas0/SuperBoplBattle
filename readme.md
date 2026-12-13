@@ -79,7 +79,7 @@ The game folder defaults to `C:\Program Files (x86)\Steam\steamapps\common\Bopl 
 Build output: `bin\Release\netstandard2.1\SuperBoplBattle.dll`
 
 # License
-- [MIT](LICENSE.md)
+- [GPL-3.0-or-later](LICENSE.md)
 - Inspired by these mods:
   - [SuddenDeathTimer](https://thunderstore.io/c/bopl-battle/p/Antimality/SuddenDeathTimer/) by Antimality
   - [SetDeathTimer](https://thunderstore.io/c/bopl-battle/p/Pirre/SetDeathTimer/) by Pirre
