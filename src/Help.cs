@@ -75,7 +75,7 @@ public static class Help {
         add("Auto continue", "Automatically advances the score screen", null);
         add("Display timers", "Shows shrinking bars for some duration based abilities", "bars.png", 260f);
         add("Optimize game", "Runs parts of the game more efficiently without changing gameplay or visuals, which removes stutters and lowers CPU load", null);
-        add("Display ping and FPS", "Shows FPS and the highest ping in the corner, and the ping of other players below their character online", null);
+        add("Display ping and FPS", "Shows FPS and the highest ping in the corner, and the ping of other players below their character online", "fps.png", 200f);
         add("Fair draw", "Winners dying before the score screen appears make the round a draw with every player who died shortly before", null);
         add("8-directional keyboard aiming", "Movement keys pressed while aiming snap the aim to 8 directions, like on a gamepad", null);
         add("Mouse coloring", "Colors the cursor with the color of the player on keyboard, and keeps the last color in menus without players", null);

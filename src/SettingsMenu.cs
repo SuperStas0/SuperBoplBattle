@@ -526,7 +526,7 @@ public class SettingsMenu : MonoBehaviour {
         warningRect.anchorMin = warningRect.anchorMax = warningRect.pivot = new Vector2(1f, 1f);
         warningRect.anchoredPosition = new Vector2(-warningRight, -warningTop);
         UiKit.fill(warningRect, new Color(0f, 0f, 0f, 0.6f), 16);
-        warning = UiKit.label(warningRect, "", warningSize, Color.white, TextAlignmentOptions.TopLeft);
+        warning = UiKit.label(warningRect, "", warningSize, Color.white, TextAlignmentOptions.Top);
         UiKit.stretch(warning.rectTransform, Vector2.zero, Vector2.one);
         warning.enableWordWrapping = true;
         warning.richText = true;
