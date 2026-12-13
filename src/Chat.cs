@@ -45,7 +45,7 @@ public class Chat : MonoBehaviour {
     private static readonly Color backFill = new Color(0f, 0f, 0f, 0.45f);
     private static readonly Color inputFill = new Color(0f, 0f, 0f, 0.35f);
     private static readonly Color darkBackdrop = new Color(1f, 1f, 1f, 0.35f);
-    private const float darkLimit = 0.3f;
+    private const float darkLimit = 0.5f;
     private const float darkStroke = 0.3f;
     private static readonly Color darkStrokeColor = new Color(1f, 1f, 1f, 0.85f);
     private static readonly Color hintColor = new Color(1f, 1f, 1f, 0.5f);
