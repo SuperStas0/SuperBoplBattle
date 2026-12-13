@@ -37,6 +37,8 @@ public class OnlineScreen : MonoBehaviour {
     private const float joinTimeout = 6f;
     private const float messageTime = 4f;
     private const float errorTime = 12f;
+    private const string mismatchText = "Could not join Lobby due to version mismatch";
+    private const float strayWait = 5f;
     private const float searchInterval = 15f;
     private const string startName = "Start";
     private const string hitboxName = "Hitbox";
@@ -90,6 +92,9 @@ public class OnlineScreen : MonoBehaviour {
 
     private static OnlineScreen instance;
     public static string notice;
+    private static Lobby? entered;
+    private static float enteredAt;
+    private static float strayAt = -1f;
 
     private CharacterSelectHandler_online handler;
     private Canvas canvas;
@@ -177,9 +182,30 @@ public class OnlineScreen : MonoBehaviour {
 
     private void Awake() {
         instance = this;
+        SteamMatchmaking.OnLobbyEntered += lobby => {
+            entered = lobby;
+            enteredAt = Time.unscaledTime;
+        };
+    }
+
+    public static void mismatch(string text) {
+        if (text != null && text.StartsWith(mismatchText)) strayAt = Time.unscaledTime;
+    }
+
+    private static void leaveStray() {
+        var manager = SteamManager.instance;
+        if (manager == null || Time.unscaledTime - strayAt > strayWait) {
+            strayAt = -1f;
+            return;
+        }
+        if (entered == null || enteredAt < strayAt - 1f || entered.Value.Id.Value == manager.currentLobby.Id.Value) return;
+        entered.Value.Leave();
+        entered = null;
+        strayAt = -1f;
     }
 
     private void Update() {
+        if (strayAt >= 0f) leaveStray();
         var scene = SceneManager.GetActiveScene().name;
         if (scene != lastScene) {
             if (lastScene == lobbyScene && scene == menuScene && canLeave()) leaveLobby();
@@ -1039,6 +1065,7 @@ public static class OnlineScreenPatches {
     public static class LobbyError {
         [HarmonyPrefix]
         private static bool prefix(string msg) {
+            OnlineScreen.mismatch(msg);
             return !OnlineScreen.showError(msg);
         }
     }
