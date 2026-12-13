@@ -23,6 +23,7 @@ public static class PlayerMemory {
     private static readonly Dictionary<CharacterSelectBox, string> keys = new Dictionary<CharacterSelectBox, string>();
     private static readonly HashSet<CharacterSelectBox> remembered = new HashSet<CharacterSelectBox>();
     private static CharSelectMenu onlineState;
+    private static List<Player> matchPlayers;
 
     public static void init(ConfigFile config) {
         stored = config.Bind("PlayerMemory", "Players", "", "Remembered character select choices per input device: device|color|team|ability,ability,ability entries separated by semicolons. Written on match start while Player memory is on.");
@@ -84,7 +85,7 @@ public static class PlayerMemory {
 
     private static bool returning() {
         var players = PlayerHandler.Get();
-        if (players == null) return false;
+        if (players == null || players.PlayerList() != matchPlayers) return false;
         foreach (var player in players.PlayerList()) {
             if (player.IsLocalPlayer) return true;
         }
@@ -255,6 +256,15 @@ public static class PlayerMemory {
         use(box, record, false);
     }
 
+    [HarmonyPatch(typeof(CharacterSelectHandler_online), nameof(CharacterSelectHandler_online.ForceStartGame))]
+    private static class OnlineStart {
+        [HarmonyPostfix]
+        private static void postfix() {
+            var players = PlayerHandler.Get();
+            matchPlayers = players != null ? players.PlayerList() : null;
+        }
+    }
+
     [HarmonyPatch(typeof(CharacterSelectHandler_online), "Update")]
     private static class OnlineUpdate {
         [HarmonyPostfix]
@@ -281,6 +291,10 @@ public static class PlayerMemory {
     private static class Restore {
         [HarmonyPostfix]
         private static void postfix(CharacterSelectBox __instance) {
+            if (GameLobby.isOnlineGame) {
+                online(__instance);
+                return;
+            }
             if (!local()) return;
             assign(__instance);
             string key;
