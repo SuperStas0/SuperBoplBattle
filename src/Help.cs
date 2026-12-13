@@ -183,6 +183,8 @@ public class HelpPopup {
     private const float maxPictureHeight = 525f;
     private const float titleHeight = 40f;
     private const float reasonHeight = 34f;
+    private const float sameDistance = 60f;
+    private const float largeShare = 0.5f;
 
     private readonly RectTransform root;
     private readonly RectTransform box;
@@ -192,6 +194,7 @@ public class HelpPopup {
     private readonly TextMeshProUGUI body;
     private readonly RawImage picture;
     private readonly Vector3[] corners = new Vector3[4];
+    private readonly List<Rect> obstacles = new List<Rect>();
     private Focus pending;
     private bool shownBlocked;
     private Focus shown;
@@ -313,19 +316,74 @@ public class HelpPopup {
             new Vector2(middle.x, low.y - gap - half.y),
             new Vector2(middle.x, high.y + gap + half.y)
         };
-        var best = clamp(spots[0], bounds, half);
+        var places = new List<Vector2>();
+        var distances = new List<float>();
         var closest = float.MaxValue;
         foreach (var spot in spots) {
             var clamped = clamp(spot, bounds, half);
             if (clamped.x - half.x < high.x && clamped.x + half.x > low.x && clamped.y - half.y < high.y && clamped.y + half.y > low.y) continue;
             var dx = Mathf.Max(0f, Mathf.Max(clamped.x - half.x - anchorHigh.x, anchorLow.x - clamped.x - half.x));
             var dy = Mathf.Max(0f, Mathf.Max(clamped.y - half.y - anchorHigh.y, anchorLow.y - clamped.y - half.y));
-            var distance = dx * dx + dy * dy;
-            if (distance >= closest) continue;
-            closest = distance;
-            best = clamped;
+            var distance = Mathf.Sqrt(dx * dx + dy * dy);
+            places.Add(clamped);
+            distances.Add(distance);
+            closest = Mathf.Min(closest, distance);
         }
-        box.anchoredPosition = best;
+        if (places.Count == 0) {
+            box.anchoredPosition = clamp(spots[0], bounds, half);
+            return;
+        }
+        collect(avoid);
+        var best = 0;
+        var bestCover = float.MaxValue;
+        for (var i = 0; i < places.Count; i++) {
+            if (distances[i] > closest + sameDistance) continue;
+            var cover = covered(new Rect(places[i] - half, half * 2f));
+            if (cover > bestCover - 1f && (cover > bestCover + 1f || distances[i] >= distances[best])) continue;
+            best = i;
+            bestCover = cover;
+        }
+        box.anchoredPosition = places[best];
+    }
+
+    private void collect(RectTransform avoid) {
+        obstacles.Clear();
+        var limit = root.rect.width * root.rect.height * largeShare;
+        var items = new List<Component>();
+        items.AddRange(root.GetComponentsInChildren<Selectable>());
+        items.AddRange(root.GetComponentsInChildren<CardFrame>());
+        foreach (var text in root.GetComponentsInChildren<TMP_Text>()) {
+            if (!string.IsNullOrEmpty(text.text)) items.Add(text);
+        }
+        foreach (var item in items) {
+            var rect = (RectTransform)item.transform;
+            if (rect.IsChildOf(box) || rect.IsChildOf(avoid)) continue;
+            var shape = area(rect);
+            var mask = rect.GetComponentInParent<RectMask2D>();
+            if (mask != null && mask.transform != rect) {
+                var clip = area((RectTransform)mask.transform);
+                shape = Rect.MinMaxRect(Mathf.Max(shape.xMin, clip.xMin), Mathf.Max(shape.yMin, clip.yMin), Mathf.Min(shape.xMax, clip.xMax), Mathf.Min(shape.yMax, clip.yMax));
+            }
+            if (shape.width <= 0f || shape.height <= 0f || shape.width * shape.height > limit) continue;
+            obstacles.Add(shape);
+        }
+    }
+
+    private Rect area(RectTransform item) {
+        Vector2 low;
+        Vector2 high;
+        extent(item, out low, out high);
+        return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+    }
+
+    private float covered(Rect spot) {
+        var total = 0f;
+        foreach (var obstacle in obstacles) {
+            var width = Mathf.Min(spot.xMax, obstacle.xMax) - Mathf.Max(spot.xMin, obstacle.xMin);
+            var height = Mathf.Min(spot.yMax, obstacle.yMax) - Mathf.Max(spot.yMin, obstacle.yMin);
+            if (width > 0f && height > 0f) total += width * height;
+        }
+        return total;
     }
 
     private void extent(RectTransform item, out Vector2 low, out Vector2 high) {
