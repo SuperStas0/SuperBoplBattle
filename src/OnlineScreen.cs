@@ -39,6 +39,8 @@ public class OnlineScreen : MonoBehaviour {
     private const float errorTime = 12f;
     private const string mismatchText = "Could not join Lobby due to version mismatch";
     private const float strayWait = 5f;
+    private const string rejectPrefix = "SuperBoplBattle.mismatch:";
+    private const int rejectLength = 120;
     private const float searchInterval = 15f;
     private const string startName = "Start";
     private const string hitboxName = "Hitbox";
@@ -186,6 +188,21 @@ public class OnlineScreen : MonoBehaviour {
             entered = lobby;
             enteredAt = Time.unscaledTime;
         };
+        SteamMatchmaking.OnChatMessage += rejected;
+    }
+
+    private static void rejected(Lobby lobby, Friend sender, string message) {
+        try {
+            var manager = SteamManager.instance;
+            if (message == null || !message.StartsWith(rejectPrefix) || manager == null || !SteamClient.IsValid || sender.Id.Value == SteamClient.SteamId.Value || lobby.Id.Value != manager.currentLobby.Id.Value) return;
+            if (instance == null || instance.panel == null || SceneManager.GetActiveScene().name != lobbyScene) return;
+            var version = message.Substring(rejectPrefix.Length);
+            if (version.Length > rejectLength) version = version.Substring(0, rejectLength);
+            instance.fail(sender.Name + " could not join, they are on " + version, errorTime);
+        }
+        catch (Exception error) {
+            Plugin.log.LogError(error);
+        }
     }
 
     public static void mismatch(string text) {
@@ -199,6 +216,7 @@ public class OnlineScreen : MonoBehaviour {
             return;
         }
         if (entered == null || enteredAt < strayAt - 1f || entered.Value.Id.Value == manager.currentLobby.Id.Value) return;
+        entered.Value.SendChatString(rejectPrefix + Constants.version);
         entered.Value.Leave();
         entered = null;
         strayAt = -1f;
