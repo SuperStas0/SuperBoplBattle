@@ -124,6 +124,11 @@ if "!fr!"=="1" (
         exit /b 1
     )
     copy /y "!root!assets\icon.png" "!stage!\icon.png" >nul
+    copy /y "!root!changelog.md" "!stage!\CHANGELOG.md" >nul
+    if errorlevel 1 (
+        echo Release failed: CHANGELOG.md not copied.
+        exit /b 1
+    )
     (
         echo {
         echo     "name": "SuperBoplBattle",
@@ -138,7 +143,7 @@ if "!fr!"=="1" (
     if not exist "!root!release" mkdir "!root!release"
     if exist "!root!release\!dllname!" del /q "!root!release\!dllname!"
     if exist "!package!" del /q "!package!"
-    "!tar!" -a -cf "!package!" -C "!stage!" manifest.json icon.png README.md !dllname!
+    "!tar!" -a -cf "!package!" -C "!stage!" manifest.json icon.png README.md CHANGELOG.md !dllname!
     if errorlevel 1 (
         echo Release failed.
         exit /b 1

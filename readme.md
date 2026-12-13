@@ -1,22 +1,17 @@
-**Improved settings menu with help popups**
+<h3 align="center">Improved settings menu with help popups</h3>
+<p align="center"><img src="showcase.png" alt="Settings"/></p>
 
-![Settings](showcase.png)
+<h3 align="center">Extended match settings with ability to randomize</h3>
+<p align="center"><img src="showcase2.png" alt="Match"/></p>
 
-**Extended match settings with ability to randomize**
+<h3 align="center">Precise ability banner and property editor</h3>
+<p align="center"><img src="showcase3.png" alt="Abilities"/></p>
 
-![Match](showcase2.png)
+<h3 align="center">Grouped map banner</h3>
+<p align="center"><img src="showcase4.png" alt="Maps"/></p>
 
-**Precise ability banner and property editor**
-
-![Abilities](showcase3.png)
-
-**Grouped map banner**
-
-![Maps](showcase4.png)
-
-**Overhauled online mode with chat**
-
-![Online](showcase5.png)
+<h3 align="center">Overhauled online mode with chat</h3>
+<p align="center"><img src="showcase5.png" alt="Online"/></p>
 
 # SuperBoplBattle
 
@@ -79,7 +74,7 @@ Run `build.bat [-c] [-i] [-r] [-n] [-h]`. Flags combine in any order, e.g. `buil
 | --- | --- |
 | `-c` | Clean: delete previous build output first |
 | `-i` | Install: copy the build to `BepInEx\plugins` of the game folder (run as administrator if needed) |
-| `-r` | Release: package the build as a Thunderstore archive into `release\SuperBoplBattle.zip` (dll, `manifest.json`, `icon.png`, `README.md`) |
+| `-r` | Release: package the build as a Thunderstore archive into `release\SuperBoplBattle.zip` (dll, `manifest.json`, `icon.png`, `README.md`, `CHANGELOG.md` from `changelog.md`) |
 | `-n` | Nobuild: skip the build and reuse the existing output (needs `-i` and/or `-r`, not with `-c`) |
 | `-h` | Show help, no build |
 

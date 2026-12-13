@@ -1,0 +1,29 @@
+## 2.2.1
+- Fix lobby loadouts display
+- Readme image display fix
+- Bring to foreground on match found
+- Improved online info label
+
+## 2.2.0
+- Optimization tweaks
+
+## 2.1.1
+- Vanilla lobbies fixes
+
+## 2.1.0
+- Optimization hotfix
+
+## 2.0.0
+- Online support
+
+## 1.23.4
+- Menu overhaul and online integration (no support tho)
+
+## 1.16.19
+- Menu works during round
+
+## 1.16.17
+- Readme update
+
+## 1.16.16
+- Initial release
