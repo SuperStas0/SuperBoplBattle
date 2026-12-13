@@ -22,6 +22,7 @@ public static class Desync {
     private static bool found;
     private static float clock;
     private static readonly Dictionary<int, long> hashes = new Dictionary<int, long>();
+    private static readonly Dictionary<int, string> details = new Dictionary<int, string>();
     private static readonly Queue<int> order = new Queue<int>();
     private static readonly List<Player> sorted = new List<Player>();
 
@@ -40,16 +41,20 @@ public static class Desync {
             tag = null;
             found = false;
             hashes.Clear();
+            details.Clear();
             order.Clear();
         }
         steps++;
         if (tag == null) tag = GameSession.CurrentLevel() + "-" + wins();
         if (steps % every != 0) return;
         hashes[steps] = hash();
+        details[steps] = describe();
         order.Enqueue(steps);
         latest = steps;
         while (order.Count > kept) {
-            hashes.Remove(order.Dequeue());
+            var old = order.Dequeue();
+            hashes.Remove(old);
+            details.Remove(old);
         }
     }
 
@@ -67,20 +72,24 @@ public static class Desync {
         }
         if (!live || found) return;
         foreach (var member in lobby.Members) {
-            if (member.Id.Value == SteamClient.SteamId.Value || !differs(lobby.GetMemberData(member, key))) continue;
+            if (member.Id.Value == SteamClient.SteamId.Value) continue;
+            var text = lobby.GetMemberData(member, key);
+            var step = differs(text);
+            if (step < 0) continue;
+            Plugin.log.LogWarning("Desync with " + member.Name + " in " + tag + " at step " + step + ": own " + hashes[step] + " " + details[step] + ", theirs " + text);
             detected();
             return;
         }
     }
 
-    private static bool differs(string text) {
-        if (string.IsNullOrEmpty(text)) return false;
+    private static int differs(string text) {
+        if (string.IsNullOrEmpty(text)) return -1;
         var parts = text.Split(':');
         int step;
         long value;
-        if (parts.Length != 3 || parts[0] != tag || !int.TryParse(parts[1], out step) || !long.TryParse(parts[2], out value)) return false;
+        if (parts.Length != 3 || parts[0] != tag || !int.TryParse(parts[1], out step) || !long.TryParse(parts[2], out value)) return -1;
         long own;
-        return hashes.TryGetValue(step, out own) && own != value;
+        return hashes.TryGetValue(step, out own) && own != value ? step : -1;
     }
 
     private static void detected() {
@@ -113,6 +122,14 @@ public static class Desync {
             value = mix(value, player.Kills);
         }
         return value;
+    }
+
+    private static string describe() {
+        var parts = new List<string>();
+        foreach (var player in sorted) {
+            parts.Add(player.Id + " " + player.Position.x.m_rawValue + " " + player.Position.y.m_rawValue + " " + player.Scale.m_rawValue + " " + (player.IsAlive ? 1 : 0) + " " + player.Kills);
+        }
+        return "[" + string.Join(", ", parts) + "]";
     }
 
     private static long mix(long value, long item) {

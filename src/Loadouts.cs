@@ -74,7 +74,8 @@ public static class Loadouts {
         var count = GameLobby.nrOfAbilities < 1 || GameLobby.nrOfAbilities > slotCount ? slotCount : GameLobby.nrOfAbilities;
         var order = count == slotCount ? new int[] { player.lobby_ability1, player.lobby_ability3, player.lobby_ability2 } : new int[] { player.lobby_ability1, player.lobby_ability2 };
         for (var i = 0; i < count; i++) {
-            if (order[i] < list.sprites.Count) result.Add(order[i]);
+            if (order[i] <= 0 || order[i] >= list.sprites.Count) return new List<int>();
+            result.Add(order[i]);
         }
         return result;
     }

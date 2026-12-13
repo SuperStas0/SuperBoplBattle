@@ -257,7 +257,7 @@ public class OnlineScreen : MonoBehaviour {
         codeRect.anchorMin = codeRect.anchorMax = codeRect.pivot = new Vector2(0.5f, 0.5f);
         codeRect.localScale = new Vector3(scale, scale, 1f);
         UiKit.fill(codeRect, UiKit.dark, 16);
-        codeLabel = UiKit.label(codeRect, "", codeSize, Color.white, TextAlignmentOptions.Center);
+        codeLabel = UiKit.label(codeRect, "", codeSize, Color.white, TextAlignmentOptions.Midline);
         UiKit.stretch(codeLabel.rectTransform, Vector2.zero, Vector2.one);
         codeLabel.richText = true;
         codeRect.gameObject.SetActive(false);

@@ -65,7 +65,7 @@ public class NetStats : MonoBehaviour {
         corner.rectTransform.anchorMin = corner.rectTransform.anchorMax = corner.rectTransform.pivot = new Vector2(1f, 0f);
         corner.rectTransform.anchoredPosition = new Vector2(-margin, margin);
         corner.rectTransform.sizeDelta = new Vector2(240f, textSize * 2.6f);
-        corner.outlineWidth = 0.25f;
+        corner.outlineWidth = 0.35f;
         corner.outlineColor = new Color32(0, 0, 0, 255);
         return true;
     }
@@ -145,7 +145,7 @@ public class NetStats : MonoBehaviour {
         label.rectTransform.pivot = new Vector2(0.5f, 1f);
         label.rectTransform.anchoredPosition = new Vector2(0f, -height * 0.04f);
         label.rectTransform.sizeDelta = new Vector2(parent.rect.width * 1.5f, height * 0.36f);
-        label.outlineWidth = 0.25f;
+        label.outlineWidth = 0.35f;
         label.outlineColor = new Color32(0, 0, 0, 255);
         return label;
     }

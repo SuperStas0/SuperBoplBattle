@@ -46,7 +46,8 @@ public class Chat : MonoBehaviour {
     private static readonly Color inputFill = new Color(0f, 0f, 0f, 0.35f);
     private static readonly Color darkBackdrop = new Color(1f, 1f, 1f, 0.35f);
     private const float darkLimit = 0.3f;
-    private const float darkLift = 0.5f;
+    private const float darkStroke = 0.3f;
+    private static readonly Color darkStrokeColor = new Color(1f, 1f, 1f, 0.85f);
     private static readonly Color hintColor = new Color(1f, 1f, 1f, 0.5f);
     private static readonly Regex closeTag = new Regex("</noparse>", RegexOptions.IgnoreCase);
     private static readonly System.Reflection.FieldInfo onlineSelf = AccessTools.Field(typeof(CharacterSelectHandler_online), "selfRef");
@@ -279,16 +280,29 @@ public class Chat : MonoBehaviour {
             if (material != null) picture.material = material;
         }
         else if (!notice) UiKit.fill(icon, color, 20).raycastTarget = false;
+        var shown = escape(string.IsNullOrEmpty(name) ? "Unknown" : name);
+        var message = escape(text);
+        TextMeshProUGUI stroke = null;
+        if (dark) {
+            stroke = UiKit.label(line.rect, "", textSize, Color.white, TextAlignmentOptions.TopLeft);
+            stroke.richText = true;
+            stroke.enableWordWrapping = true;
+            stroke.text = shown + "<alpha=#00>  " + message;
+            stroke.outlineWidth = darkStroke;
+            stroke.outlineColor = darkStrokeColor;
+        }
         line.label = UiKit.label(line.rect, "", textSize, Color.white, TextAlignmentOptions.TopLeft);
         line.label.richText = true;
         line.label.enableWordWrapping = true;
-        line.label.text = "<color=#" + ColorUtility.ToHtmlStringRGB(dark ? Color.Lerp(color, Color.white, darkLift) : color) + ">" + escape(string.IsNullOrEmpty(name) ? "Unknown" : name) + "</color>  " + escape(text);
-        var textRect = line.label.rectTransform;
-        textRect.anchorMin = textRect.anchorMax = textRect.pivot = new Vector2(0f, 1f);
-        textRect.anchoredPosition = new Vector2(iconSize + pad, 0f);
+        line.label.text = "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">" + shown + "</color>  " + message;
         var width = boxWidth - pad * 3f - iconSize;
         line.height = Mathf.Max(iconSize, line.label.GetPreferredValues(line.label.text, width, 0f).y);
-        textRect.sizeDelta = new Vector2(width, line.height);
+        foreach (var item in stroke != null ? new TextMeshProUGUI[] { stroke, line.label } : new TextMeshProUGUI[] { line.label }) {
+            var textRect = item.rectTransform;
+            textRect.anchorMin = textRect.anchorMax = textRect.pivot = new Vector2(0f, 1f);
+            textRect.anchoredPosition = new Vector2(iconSize + pad, 0f);
+            textRect.sizeDelta = new Vector2(width, line.height);
+        }
         line.rect.sizeDelta = new Vector2(boxWidth - pad * 2f, line.height);
         lines.Add(line);
         while (lines.Count > maxLines) {
@@ -424,7 +438,7 @@ public class Chat : MonoBehaviour {
         root.transform.SetParent(transform, false);
         var canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 1050;
+        canvas.sortingOrder = 980;
         var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
