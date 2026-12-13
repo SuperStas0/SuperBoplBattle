@@ -38,10 +38,14 @@ public class Chat : MonoBehaviour {
     private const float caretRate = 0.5f;
     private const float dotsSize = 36f;
     private const float dotsGap = 4f;
+    private const int dotsOrder = 460;
     private const float typingInterval = 0.1f;
     private const float lookInterval = 0.25f;
     private static readonly Color backFill = new Color(0f, 0f, 0f, 0.45f);
     private static readonly Color inputFill = new Color(0f, 0f, 0f, 0.35f);
+    private static readonly Color darkBackdrop = new Color(1f, 1f, 1f, 0.35f);
+    private const float darkLimit = 0.3f;
+    private const float darkLift = 0.5f;
     private static readonly Color hintColor = new Color(1f, 1f, 1f, 0.5f);
     private static readonly Regex closeTag = new Regex("</noparse>", RegexOptions.IgnoreCase);
     private static readonly System.Reflection.FieldInfo onlineSelf = AccessTools.Field(typeof(CharacterSelectHandler_online), "selfRef");
@@ -248,6 +252,14 @@ public class Chat : MonoBehaviour {
         line.rect.anchorMin = line.rect.anchorMax = line.rect.pivot = Vector2.zero;
         Material material;
         var color = lookOf(sender, out material);
+        var dark = brightness(color) < darkLimit;
+        if (dark) {
+            var backdrop = UiKit.rect("Backdrop", line.rect);
+            backdrop.anchorMin = backdrop.anchorMax = backdrop.pivot = new Vector2(0f, 1f);
+            backdrop.sizeDelta = new Vector2(iconSize, iconSize);
+            backdrop.anchoredPosition = iconOffset;
+            UiKit.fill(backdrop, darkBackdrop, 12).raycastTarget = false;
+        }
         var icon = UiKit.rect("Character", line.rect);
         icon.anchorMin = icon.anchorMax = icon.pivot = new Vector2(0f, 1f);
         icon.sizeDelta = new Vector2(iconSize, iconSize);
@@ -264,7 +276,7 @@ public class Chat : MonoBehaviour {
         line.label = UiKit.label(line.rect, "", textSize, Color.white, TextAlignmentOptions.TopLeft);
         line.label.richText = true;
         line.label.enableWordWrapping = true;
-        line.label.text = "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">" + escape(string.IsNullOrEmpty(name) ? "Unknown" : name) + "</color>  " + escape(text);
+        line.label.text = "<color=#" + ColorUtility.ToHtmlStringRGB(dark ? Color.Lerp(color, Color.white, darkLift) : color) + ">" + escape(string.IsNullOrEmpty(name) ? "Unknown" : name) + "</color>  " + escape(text);
         var textRect = line.label.rectTransform;
         textRect.anchorMin = textRect.anchorMax = textRect.pivot = new Vector2(0f, 1f);
         textRect.anchoredPosition = new Vector2(iconSize + pad, 0f);
@@ -278,6 +290,10 @@ public class Chat : MonoBehaviour {
             lines.RemoveAt(0);
         }
         lastActive = Time.unscaledTime;
+    }
+
+    private static float brightness(Color color) {
+        return color.r * 0.2126f + color.g * 0.7152f + color.b * 0.0722f;
     }
 
     private static Sprite characterSprite() {
@@ -410,6 +426,9 @@ public class Chat : MonoBehaviour {
         rootRect = root.GetComponent<RectTransform>();
         dotLayer = UiKit.rect("Typing", root.transform);
         UiKit.stretch(dotLayer, Vector2.zero, Vector2.one);
+        var dotCanvas = dotLayer.gameObject.AddComponent<Canvas>();
+        dotCanvas.overrideSorting = true;
+        dotCanvas.sortingOrder = dotsOrder;
         box = UiKit.rect("Chat", root.transform);
         box.anchorMin = box.anchorMax = box.pivot = Vector2.zero;
         box.anchoredPosition = new Vector2(margin, margin);

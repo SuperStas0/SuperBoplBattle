@@ -76,25 +76,31 @@ public static class CursorColor {
     private static Color? keyboardColor() {
         var local = (CharacterSelectHandler)localSelect.GetValue(null);
         if (local != null) {
+            Color? first = null;
             foreach (var box in local.characterSelectBoxes) {
                 var color = boxColor(box);
-                if (color != null) return color;
+                if (color == null) continue;
+                if (box.UseskeyboardMouse) return color;
+                if (first == null) first = color;
             }
-            return null;
+            return first;
         }
         var online = (CharacterSelectHandler_online)onlineSelect.GetValue(null);
         if (online != null) return boxColor(online.characterSelectBox);
         var game = (GameSessionHandler)session.GetValue(null);
         var players = PlayerHandler.Get();
         if (players == null || game == null && GameSession.inMenus) return null;
+        Color? firstPlayer = null;
         foreach (var player in players.PlayerList()) {
-            if (player.IsLocalPlayer && player.UsesKeyboardAndMouse && player.Color != null) return player.Color.GetColor(shadow);
+            if (!player.IsLocalPlayer || player.Color == null) continue;
+            if (player.UsesKeyboardAndMouse) return player.Color.GetColor(shadow);
+            if (firstPlayer == null) firstPlayer = player.Color.GetColor(shadow);
         }
-        return null;
+        return firstPlayer;
     }
 
     private static Color? boxColor(CharacterSelectBox box) {
-        if (box == null || !box.UseskeyboardMouse || box.menuState == CharSelectMenu.join) return null;
+        if (box == null || box.menuState == CharSelectMenu.join) return null;
         foreach (var item in box.selectables) {
             var select = item as SelectColor;
             if (select == null || select.selectedIndex < 0 || select.selectedIndex >= select.playerColors.Length) continue;

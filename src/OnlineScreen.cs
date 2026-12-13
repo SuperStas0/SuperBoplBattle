@@ -47,7 +47,6 @@ public class OnlineScreen : MonoBehaviour {
     private const int typeLine = 2;
     private const float typeWidth = 310f;
     private const float typeHeight = 117f;
-    private const float leaveWidth = 230f;
     private const float codeHeight = 52f;
     private const float codeGap = 8f;
     private const float codeSize = 26f;
@@ -243,7 +242,7 @@ public class OnlineScreen : MonoBehaviour {
         lobbyRect.localScale = new Vector3(scale, scale, 1f);
         leaveRect = UiKit.button(canvas.transform, "SuperBoplBattleLeave", "Leave", 30f, leave);
         leaveRect.anchorMin = leaveRect.anchorMax = leaveRect.pivot = new Vector2(0.5f, 0.5f);
-        leaveRect.sizeDelta = new Vector2(leaveWidth, typeHeight);
+        leaveRect.sizeDelta = new Vector2(typeWidth, typeHeight);
         leaveRect.localScale = new Vector3(scale, scale, 1f);
         leaveButton = leaveRect.GetComponent<Button>();
         leaveRect.gameObject.SetActive(false);
@@ -407,7 +406,7 @@ public class OnlineScreen : MonoBehaviour {
         panel.GetWorldCorners(panelCorners);
         var y = findText.rectTransform.TransformPoint(findText.rectTransform.rect.center).y;
         lobbyRect.position = new Vector3(panelCorners[0].x + lobbyRect.TransformVector(new Vector3(typeWidth * 0.5f, 0f, 0f)).x, y, lobbyRect.position.z);
-        leaveRect.position = new Vector3(panelCorners[2].x - leaveRect.TransformVector(new Vector3(leaveWidth * 0.5f, 0f, 0f)).x, y, leaveRect.position.z);
+        leaveRect.position = new Vector3(panelCorners[2].x - leaveRect.TransformVector(new Vector3(typeWidth * 0.5f, 0f, 0f)).x, y, leaveRect.position.z);
         var start = handler != null ? handler.startButton : null;
         if (start != null && !start.horizontalInstead) start.transform.position = new Vector3((panelCorners[0].x + panelCorners[2].x) * 0.5f, start.transform.position.y, start.transform.position.z);
         if (codeRect == null) return;
