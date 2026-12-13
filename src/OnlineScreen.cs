@@ -36,6 +36,7 @@ public class OnlineScreen : MonoBehaviour {
     private const float joinDelay = 2f;
     private const float joinTimeout = 6f;
     private const float messageTime = 4f;
+    private const float errorTime = 12f;
     private const float searchInterval = 15f;
     private const string startName = "Start";
     private const string hitboxName = "Hitbox";
@@ -88,6 +89,7 @@ public class OnlineScreen : MonoBehaviour {
     }
 
     private static OnlineScreen instance;
+    public static string notice;
 
     private CharacterSelectHandler_online handler;
     private Canvas canvas;
@@ -101,7 +103,6 @@ public class OnlineScreen : MonoBehaviour {
     private RectTransform codeRect;
     private TextMeshProUGUI codeLabel;
     private TMP_InputField field;
-    private TextMeshProUGUI message;
     private TextMeshProUGUI title;
     private TextMeshProUGUI status;
     private RectTransform bar;
@@ -183,6 +184,7 @@ public class OnlineScreen : MonoBehaviour {
         if (scene != lastScene) {
             if (lastScene == lobbyScene && scene == menuScene && canLeave()) leaveLobby();
             lastScene = scene;
+            say("", false);
         }
         if (panel == null) {
             rows.Clear();
@@ -300,9 +302,6 @@ public class OnlineScreen : MonoBehaviour {
 
         var join = UiKit.button(panel, "Join", "Join", 28f, joinCode);
         place(join, pad + 210f, pad, 120f, topHeight);
-        message = UiKit.label(panel, "", 24f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
-        place(message.rectTransform, pad + 344f, pad, 320f, topHeight);
-        UiKit.fit(message, 14f, 24f);
         title = UiKit.label(panel, "Lobby list", 34f, Color.white, TextAlignmentOptions.Center);
         place(title.rectTransform, pad + 340f, pad, 324f, topHeight);
         UiKit.fit(title, 14f, 34f);
@@ -925,9 +924,20 @@ public class OnlineScreen : MonoBehaviour {
     }
 
     private void say(string text, bool timed) {
-        message.text = text;
-        title.gameObject.SetActive(string.IsNullOrEmpty(text));
+        notice = string.IsNullOrEmpty(text) ? null : Chat.escape(text);
         messageClock = timed ? messageTime : 0f;
+    }
+
+    private void fail(string text, float time) {
+        notice = "<color=#" + ColorUtility.ToHtmlStringRGB(ModList.missingColor) + ">" + Chat.escape(text) + "</color>";
+        messageClock = time;
+    }
+
+    public static bool showError(string text) {
+        if (instance == null || instance.panel == null || SceneManager.GetActiveScene().name != lobbyScene || string.IsNullOrEmpty(text)) return false;
+        instance.joinTarget = 0;
+        instance.fail(text, errorTime);
+        return true;
     }
 
     private void checkJoin() {
@@ -938,7 +948,7 @@ public class OnlineScreen : MonoBehaviour {
         }
         else if (Time.unscaledTime - joinedAt > joinTimeout) {
             joinTarget = 0;
-            say("Could not join", true);
+            fail("Could not join", messageTime);
             search(false);
         }
     }
@@ -993,7 +1003,7 @@ public class OnlineScreen : MonoBehaviour {
         UiKit.deselect();
         if (joiningCode || !SteamClient.IsValid) return;
         if (code.Length != PublicLobby.codeLength) {
-            say("Enter a " + PublicLobby.codeLength + " character code", true);
+            fail("Enter a " + PublicLobby.codeLength + " character code", messageTime);
             return;
         }
         if (inLobby && SteamManager.instance.currentLobby.GetData(PublicLobby.codeKey) == code) {
@@ -1012,12 +1022,12 @@ public class OnlineScreen : MonoBehaviour {
         joiningCode = false;
         if (this == null || panel == null) return;
         if (result == null || result.Length == 0) {
-            say("No lobby with this code", true);
+            fail("No lobby with this code", messageTime);
             return;
         }
         var item = entry(result[0], false);
         if (item.players >= item.limit) {
-            say("Lobby is full", true);
+            fail("Lobby is full", messageTime);
             return;
         }
         join(item);
@@ -1025,6 +1035,14 @@ public class OnlineScreen : MonoBehaviour {
 }
 
 public static class OnlineScreenPatches {
+    [HarmonyPatch(typeof(ErrorHandlingTextDisconnect), nameof(ErrorHandlingTextDisconnect.SetMainMenuLogMessage))]
+    public static class LobbyError {
+        [HarmonyPrefix]
+        private static bool prefix(string msg) {
+            return !OnlineScreen.showError(msg);
+        }
+    }
+
     [HarmonyPatch(typeof(CSBox_online), "updatePing")]
     public static class BoxPing {
         private static readonly AccessTools.FieldRef<CSBox_online, int> shown = AccessTools.FieldRefAccess<CSBox_online, int>("currentlyDisplayedPing");

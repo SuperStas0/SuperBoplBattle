@@ -596,6 +596,7 @@ public class SettingsMenu : MonoBehaviour {
             return;
         }
         var lines = new List<string>();
+        if (OnlineScreen.notice != null) lines.Add(OnlineScreen.notice);
         var title = "<color=#" + ColorUtility.ToHtmlStringRGB(UiKit.yellow) + ">";
         if (OnlineSync.settling && SteamManager.LocalPlayerIsLobbyOwner) lines.Add(title + "Sending settings to players</color>");
         if (OnlineSync.versionIssues.Count > 0) {

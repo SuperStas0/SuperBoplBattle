@@ -7,7 +7,7 @@ namespace SuperBoplBattle;
 
 public static class ModList {
     private const char separator = '\n';
-    private static readonly Color missingColor = new Color(1f, 0.38f, 0.38f, 1f);
+    public static readonly Color missingColor = new Color(1f, 0.38f, 0.38f, 1f);
 
     private static string built;
 
