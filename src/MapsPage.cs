@@ -54,6 +54,7 @@ public class MapsPage {
     private readonly GameObject hintRow;
     private readonly List<Button> groupButtons = new List<Button>();
     private readonly List<Tile> shown = new List<Tile>();
+    private readonly Queue<Tile> unloaded = new Queue<Tile>();
     private int group = -1;
     private Vector2 laidOut;
     private float scroll;
@@ -235,10 +236,7 @@ public class MapsPage {
         UiKit.stretch(tile.number.rectTransform, Vector2.zero, Vector2.one);
         tile.number.margin = new Vector4(6f, 2f, 8f, 2f);
         tile.number.outlineColor = Color.black;
-        if (custom == null) {
-            var texture = load(map);
-            if (texture != null) tile.own = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
-        }
+        if (custom == null) unloaded.Enqueue(tile);
         else {
             tile.source = UiKit.label(fill.transform, custom.mod, 18f, Color.white, TextAlignmentOptions.BottomLeft);
             UiKit.stretch(tile.source.rectTransform, Vector2.zero, new Vector2(0.6f, 1f));
@@ -261,6 +259,16 @@ public class MapsPage {
         tile.number.outlineWidth = sprite == null ? 0f : 0.2f;
         var size = tile.custom == null ? 40f : 24f;
         UiKit.fit(tile.number, 10f, sprite == null ? size : size * 0.65f);
+    }
+
+    public void stream(int count) {
+        for (var i = 0; i < count && unloaded.Count > 0; i++) {
+            var tile = unloaded.Dequeue();
+            var texture = load(tile.map);
+            if (texture == null) continue;
+            tile.own = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+            show(tile, tile.own);
+        }
     }
 
     private static Texture2D load(int map) {

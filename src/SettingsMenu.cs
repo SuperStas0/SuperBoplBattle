@@ -169,6 +169,7 @@ public class SettingsMenu : MonoBehaviour {
         if (show && root == null) build();
         ScoreFreeze.set(show && open && scoreScreen && ScoreInput.loading);
         if (root == null) return;
+        maps.stream(page == 3 && open ? 8 : 2);
         if (root.activeSelf != show) root.SetActive(show);
         if (!show) {
             setOpen(false);
@@ -590,6 +591,10 @@ public class SettingsMenu : MonoBehaviour {
     }
 
     private void updateWarning() {
+        if (!onlineLobby || open) {
+            if (warningRect.gameObject.activeSelf) warningRect.gameObject.SetActive(false);
+            return;
+        }
         var lines = new List<string>();
         var title = "<color=#" + ColorUtility.ToHtmlStringRGB(UiKit.yellow) + ">";
         if (OnlineSync.settling && SteamManager.LocalPlayerIsLobbyOwner) lines.Add(title + "Sending settings to players</color>");
@@ -602,7 +607,7 @@ public class SettingsMenu : MonoBehaviour {
             lines.Add(ModList.legend());
             lines.AddRange(OnlineSync.modIssues);
         }
-        var text = onlineLobby && !open && lines.Count > 0 ? string.Join("\n", lines) : null;
+        var text = lines.Count > 0 ? string.Join("\n", lines) : null;
         if (warningRect.gameObject.activeSelf != (text != null)) warningRect.gameObject.SetActive(text != null);
         if (text == null || text == shownWarning) return;
         shownWarning = text;

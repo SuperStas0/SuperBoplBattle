@@ -48,6 +48,9 @@ public class AbilitiesPage {
     private readonly PadNav nav;
     private readonly List<Tile> tiles = new List<Tile>();
     private readonly Dictionary<string, RectTransform> panels = new Dictionary<string, RectTransform>();
+    private readonly Dictionary<string, AbilityInfo> unbuilt = new Dictionary<string, AbilityInfo>();
+    private readonly Cards cards;
+    private readonly RectTransform properties;
     private readonly TextMeshProUGUI caption;
     private readonly TextMeshProUGUI notice;
     private readonly TextMeshProUGUI headerName;
@@ -101,19 +104,11 @@ public class AbilitiesPage {
         banRow.sizeDelta = new Vector2(220f, 44f);
         cards.toggleRow(banRow, SettingsEntries.banned(() => selected));
 
+        this.cards = cards;
+        properties = panel;
         foreach (var name in AbilitySettings.vanilla) {
             var info = AbilitySettings.find(name);
-            if (info == null) continue;
-            var holder = UiKit.rect(name, panel);
-            UiKit.stretch(holder, Vector2.zero, Vector2.one);
-            holder.offsetMax = new Vector2(0f, -headerHeight - cardGap);
-            var list = SettingsEntries.abilityCards(info);
-            for (var i = 0; i < list.Length; i++) {
-                var card = cards.card(holder, list[i], false);
-                top(card, i * (Cards.height + cardGap), Cards.height);
-            }
-            holder.gameObject.SetActive(false);
-            panels[name] = holder;
+            if (info != null) unbuilt[name] = info;
         }
         modded = UiKit.label(panel, "Modded ability: only bans are available", 26f, Color.white, TextAlignmentOptions.Center);
         top(modded.rectTransform, headerHeight + cardGap, 60f);
@@ -212,10 +207,29 @@ public class AbilitiesPage {
         headerIcon.sprite = tile == null ? null : tile.sprite;
         headerIcon.enabled = tile != null;
         headerName.text = name ?? "";
+        AbilityInfo info;
+        if (name != null && unbuilt.TryGetValue(name, out info)) {
+            unbuilt.Remove(name);
+            build(name, info);
+        }
         foreach (var pair in panels) {
             pair.Value.gameObject.SetActive(pair.Key == name);
         }
         modded.gameObject.SetActive(name != null && !panels.ContainsKey(name));
+    }
+
+    private void build(string name, AbilityInfo info) {
+        var holder = UiKit.rect(name, properties);
+        UiKit.stretch(holder, Vector2.zero, Vector2.one);
+        holder.offsetMax = new Vector2(0f, -headerHeight - cardGap);
+        holder.SetSiblingIndex(modded.transform.GetSiblingIndex());
+        var list = SettingsEntries.abilityCards(info);
+        for (var i = 0; i < list.Length; i++) {
+            var card = cards.card(holder, list[i], false);
+            top(card, i * (Cards.height + cardGap), Cards.height);
+        }
+        holder.gameObject.SetActive(false);
+        panels[name] = holder;
     }
 
     private void create(string name, Sprite sprite) {
