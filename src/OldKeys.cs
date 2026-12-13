@@ -28,7 +28,9 @@ public static class OldKeys {
         new string[] { "Randomizer.MeteorOn", "Abilities.MeteorPowerRandom" },
         new string[] { "Randomizer.BeamOn", "Abilities.BeamRotationSpeedRandom", "Abilities.BeamDurationRandom" },
         new string[] { "Randomizer.UniqueAbilityProperties", "Abilities.UniqueProperties" },
-        new string[] { "Randomizer.RerollAfterUseOn", "Match.RerollAfterUse" }
+        new string[] { "Randomizer.RerollAfterUseOn", "Match.RerollAfterUse" },
+        new string[] { "Randomizer.DisplayRandomizations", "Features.DisplayRandomizations" },
+        new string[] { "Features.FairDraw", "Match.FairDraw" }
     };
 
     private static readonly HashSet<string> oldUses = new HashSet<string> { "Match.BlackHoleUses", "Randomizer.BlackHoleUsesMin", "Randomizer.BlackHoleUsesMax" };

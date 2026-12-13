@@ -27,7 +27,7 @@ public static class RollDisplay {
 
     [HarmonyPostfix]
     private static void postfix(GameSessionHandler __instance, bool ___gameInProgress) {
-        if (!Rando.display.Value || !___gameInProgress || Round.current != __instance) {
+        if (!Features.displayRandomizations.Value || !___gameInProgress || Round.current != __instance) {
             if (root != null) Object.Destroy(root);
             root = null;
             return;

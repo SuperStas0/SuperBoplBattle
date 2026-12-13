@@ -35,19 +35,19 @@ Online:
 - In SuperBoplBattle lobbies the host's settings and bans apply to every player. Everyone needs the same SuperBoplBattle version; otherwise a warning in the lobby lists who doesn't have it.
 - Only the host starts the match and the next round.
 - Your lobby is Private when the online screen opens. Share the code shown above the lobby type button, or switch the lobby to Public to list it for others.
-- To play vanilla, join a vanilla lobby from the list. All SuperBoplBattle gameplay changes are off there, and no other mods may be installed. The settings menu only opens the General page there, and the Mod features apply to your own player, except fair draw.
+- To play vanilla, join a vanilla lobby from the list. All SuperBoplBattle gameplay changes are off there, and no other mods may be installed. The settings menu only opens the General page there, and the Mod features apply to your own player.
 - In SuperBoplBattle lobbies a desync sends every player back to the lobby.
 - `Enter` opens the chat in SuperBoplBattle lobbies, `Enter` sends the message and `Escape` closes it.
 
 Features:
-- Match settings, each fixed or randomized every round: abilities amount, sudden death, hidden abilities, cooldown and cast time, jumps, player and projectile scale, projectile speed and more
+- Match settings, each fixed or randomized every round: abilities amount, sudden death, hidden abilities, cooldown and cast time, jumps, player and projectile scale, projectile speed, fair draw and more
 - Ability editor: cooldown, cast time and values of every ability, fixed or randomized
 - Ability bans and map bans
 - Presets: built-in Competitive, Relaxed, Mayhem, Secrets and Chaos, and your own
 - Help popups and gamepad navigation in the menu
 - Timer bars for ability durations and a sudden death timer
 - Enhanced pause menu where every player confirms leaving
-- Player memory, 8-directional keyboard aiming, mouse coloring, fair draw and auto continue
+- Player memory, 8-directional keyboard aiming, mouse coloring, display of randomized values and auto continue
 - Ping and FPS display
 - Game optimization that removes stutters and lowers CPU load without changing gameplay or visuals
 - Online lobby list with ping, chat and the abilities of other players

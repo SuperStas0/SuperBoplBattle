@@ -16,6 +16,7 @@ public static class Features {
     public static ConfigEntry<bool> fairDraw;
     public static ConfigEntry<bool> displayTimers;
     public static ConfigEntry<bool> displayStats;
+    public static ConfigEntry<bool> displayRandomizations;
     public static ConfigEntry<bool> optimizeGame;
     public static ConfigEntry<bool> naturalSpawns;
     public static ConfigEntry<bool> randomMirror;
@@ -41,7 +42,8 @@ public static class Features {
         playerMemory = config.Bind("Features", "PlayerMemory", true, "Local games: remembers the color, team and loadout of every input device on match start and applies them when the device joins character select. Online: remembers the own color and loadout when ready and applies them when joining a lobby. The loadout is not applied while Auto random is on.");
         keyboardAim = config.Bind("Features", "KeyboardEightDirectionAim", true, "Pressing movement keys while holding an ability button aims in one of 8 directions, like a gamepad. Moving the mouse with no movement key held aims at the cursor again.");
         mouseColoring = config.Bind("Features", "MouseColoring", true, "The mouse cursor takes the color of the player on keyboard and mouse in character select and during matches. Without a player, for example in the main menu, it keeps the last color it had.");
-        fairDraw = config.Bind("Features", "FairDraw", true, "If the winning team dies before the score screen appears, the round is a draw. Every team eliminated within the win sequence length (2 seconds by default) before the last death also wins. Online only in modded lobbies.");
+        fairDraw = config.Bind("Match", "FairDraw", false, "If the winning team dies before the score screen appears, the round is a draw. Every team eliminated within the win sequence length (2 seconds by default) before the last death also wins. Online only in modded lobbies.");
+        displayRandomizations = config.Bind("Features", "DisplayRandomizations", true, "Shows the rolled multipliers in the bottom left corner at the start of every round, and the rolled ability values next to the players.");
         displayStats = config.Bind("Features", "DisplayPingAndFps", true, "Shows FPS in the bottom right corner, online also the highest ping to the other players. Online matches show the ping of other players below their character on the score screen and after they die.");
         optimizeGame = config.Bind("Features", "OptimizeGame", true, "Runs parts of the game more efficiently without changing the simulation: rope physics and rope meshes run on the main thread instead of the thread pool, which stalls on CPUs with few cores, and platform slime trail cameras skip frames where they have nothing to draw. Safe in every online lobby.");
         displayTimers = config.Bind("Features", "DisplayTimers", true, "Shows bars below players that shrink to the middle while a timed ability runs: rock duration, time stop wind-up, time stop duration, beam duration and magnet duration. Red at the start, cyan at the end.");
@@ -62,7 +64,7 @@ public static class Features {
     }
 
     public static ConfigEntryBase[] matchEntries() {
-        return new ConfigEntryBase[] { hideAbilities, guaranteeOffense, naturalSpawns, randomMirror, rerollAfterUse, cooldownTenths, castTenths, jumpTenths, jumps, playerScale, projScaleTenths, projSpeedTenths, SuddenDeath.timeEntry };
+        return new ConfigEntryBase[] { fairDraw, hideAbilities, guaranteeOffense, naturalSpawns, randomMirror, rerollAfterUse, cooldownTenths, castTenths, jumpTenths, jumps, playerScale, projScaleTenths, projSpeedTenths, SuddenDeath.timeEntry };
     }
 
     public static void resetMatch() {

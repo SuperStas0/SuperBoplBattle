@@ -73,9 +73,7 @@ public static class OnlineSync {
         var list = new List<ConfigEntryBase>();
         list.AddRange(Features.matchEntries());
         list.Add(Features.preventSwap);
-        list.Add(Features.fairDraw);
         list.AddRange(Rando.all);
-        list.Remove(Rando.display);
         list.AddRange(AbilitySettings.all);
         list.Add(BannedAbilities.stored);
         list.Add(BannedMaps.stored);

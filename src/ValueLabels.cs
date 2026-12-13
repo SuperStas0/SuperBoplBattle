@@ -76,7 +76,7 @@ public static class ValueLabels {
     }
 
     public static void show(int playerId, AbilityProperty first, params double[] values) {
-        if (!Rando.display.Value || values.Length == 0 || !ready()) return;
+        if (!Features.displayRandomizations.Value || values.Length == 0 || !ready()) return;
         var target = find(playerId);
         if (target == null) return;
         active.RemoveAll(item => item == null);

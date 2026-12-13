@@ -156,10 +156,6 @@ public static class SettingsEntries {
         };
     }
 
-    public static SettingsEntry display() {
-        return toggle("Display randomizations", 0f, () => Rando.display.Value, value => Rando.display.Value = value);
-    }
-
     public static SettingsEntry help() {
         return toggle("Help", 0f, () => Features.help.Value, value => Features.help.Value = value);
     }
@@ -242,7 +238,7 @@ public static class SettingsEntries {
             shared(toggle("Natural ability spawning", 0f, () => Features.naturalSpawns.Value, value => Features.naturalSpawns.Value = value)),
             shared(toggle("Guarantee offensive weapon", 0f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value)),
             shared(toggle("Random mirroring", 0f, () => Features.randomMirror.Value, value => Features.randomMirror.Value = value)),
-            display()
+            moddedOnly(shared(toggle("Fair draw", 0f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value)))
         };
     }
 
@@ -538,7 +534,7 @@ public static class SettingsEntries {
             shared(toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value)),
             toggle("8-directional keyboard aiming", 0.68f, () => Features.keyboardAim.Value, value => Features.keyboardAim.Value = value),
             toggle("Mouse coloring", 0.68f, () => Features.mouseColoring.Value, value => Features.mouseColoring.Value = value),
-            moddedOnly(shared(toggle("Fair draw", 0.68f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value))),
+            toggle("Display randomizations", 0.68f, () => Features.displayRandomizations.Value, value => Features.displayRandomizations.Value = value),
             toggle("Display timers", 0.68f, () => Features.displayTimers.Value, value => Features.displayTimers.Value = value),
             toggle("Display ping and FPS", 0.68f, () => Features.displayStats.Value, value => Features.displayStats.Value = value),
             toggle("Optimize game", 0.68f, () => Features.optimizeGame.Value, value => Features.optimizeGame.Value = value)

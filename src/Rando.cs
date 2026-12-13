@@ -35,7 +35,6 @@ public static class Rando {
     public static ConfigEntry<bool> projSpeedOn;
     public static ConfigEntry<double> projSpeedMin;
     public static ConfigEntry<double> projSpeedMax;
-    public static ConfigEntry<bool> display;
     public static ConfigEntry<bool> playerScaleOn;
     public static ConfigEntry<double> playerScaleMin;
     public static ConfigEntry<double> playerScaleMax;
@@ -93,7 +92,6 @@ public static class Rando {
         projSpeedOn = bind(config, "ProjectileSpeedOn", false, "Rolls the projectile speed multiplier every round, the same for all players.");
         projSpeedMin = bind(config, "ProjectileSpeedMinTenths", 5.0, new AtLeast<double>(0.0), "Lowest rolled projectile speed multiplier in tenths.");
         projSpeedMax = bind(config, "ProjectileSpeedMaxTenths", 15.0, new AtLeast<double>(0.0), "Highest rolled projectile speed multiplier in tenths.");
-        display = bind(config, "DisplayRandomizations", false, "Shows the rolled multipliers in the bottom left corner at the start of every round.");
         playerScaleOn = bind(config, "PlayerScaleOn", false, "Rolls the initial player size every round.");
         playerScaleMin = bind(config, "PlayerScaleMinTenths", -10.0, null, "Lowest rolled initial player size in tenths of ray hits.");
         playerScaleMax = bind(config, "PlayerScaleMaxTenths", 10.0, null, "Highest rolled initial player size in tenths of ray hits.");

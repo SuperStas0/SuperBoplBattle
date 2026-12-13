@@ -122,7 +122,7 @@ public static class Round {
     }
 
     public static bool labelled(AbilityProperty value) {
-        return live && propertiesUnique && AbilitySettings.specific[(int)value].rolledOn && Rando.display.Value;
+        return live && propertiesUnique && AbilitySettings.specific[(int)value].rolledOn && Features.displayRandomizations.Value;
     }
 
     public static void roll(GameSessionHandler handler) {
