@@ -15,7 +15,7 @@
 
 # SuperBoplBattle
 
-QoL mod with extended settings and randomizer
+QoL features, optimization, advanced settings and randomizer
 
 # Installation
 ## Mod manager

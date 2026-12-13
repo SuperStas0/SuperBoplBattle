@@ -129,7 +129,7 @@ if "!fr!"=="1" (
         echo     "name": "SuperBoplBattle",
         echo     "version_number": "!version!",
         echo     "website_url": "https://github.com/SuperStas0/SuperBoplBattle",
-        echo     "description": "QoL mod with extended settings and randomizer",
+        echo     "description": "QoL features, optimization, advanced settings and randomizer",
         echo     "dependencies": [
         echo         "BepInEx-BepInExPack-5.4.2305"
         echo     ]
