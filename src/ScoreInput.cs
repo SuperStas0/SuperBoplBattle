@@ -120,6 +120,7 @@ public static class ScoreInput {
         if (!continuing || loading || stale || showing > 0) return false;
         if (PauseMenu.open || PauseMenu.closedNow || SettingsMenu.blocking) return false;
         var online = GameLobby.isOnlineGame;
+        if (online && PublicLobby.currentModded && !SteamManager.LocalPlayerIsLobbyOwner) return false;
         foreach (var player in players) {
             if ((!online || player.IsLocalPlayer) && player.HasAbilitySelectOpenend) return false;
         }

@@ -39,6 +39,7 @@ public class Chat : MonoBehaviour {
     private const float dotsSize = 36f;
     private const float dotsGap = 4f;
     private const int dotsOrder = 460;
+    private const ulong noticeSender = 0UL;
     private const float typingInterval = 0.1f;
     private const float lookInterval = 0.25f;
     private static readonly Color backFill = new Color(0f, 0f, 0f, 0.45f);
@@ -89,6 +90,10 @@ public class Chat : MonoBehaviour {
     private int handledFrame = -1;
     private ulong lobbyId;
     private string publishedTyping;
+
+    public static void notice(string text) {
+        if (instance != null) instance.add(noticeSender, "SuperBoplBattle", text);
+    }
 
     public static bool typing {
         get {
@@ -241,7 +246,7 @@ public class Chat : MonoBehaviour {
         }
     }
 
-    private static string escape(string text) {
+    public static string escape(string text) {
         return "<noparse>" + closeTag.Replace(text ?? "", "<\u200B/noparse>") + "</noparse>";
     }
 
@@ -250,8 +255,9 @@ public class Chat : MonoBehaviour {
         var line = new Line();
         line.rect = UiKit.rect("Line", box);
         line.rect.anchorMin = line.rect.anchorMax = line.rect.pivot = Vector2.zero;
-        Material material;
-        var color = lookOf(sender, out material);
+        Material material = null;
+        var notice = sender == noticeSender;
+        var color = notice ? UiKit.yellow : lookOf(sender, out material);
         var dark = brightness(color) < darkLimit;
         if (dark) {
             var backdrop = UiKit.rect("Backdrop", line.rect);
@@ -264,7 +270,7 @@ public class Chat : MonoBehaviour {
         icon.anchorMin = icon.anchorMax = icon.pivot = new Vector2(0f, 1f);
         icon.sizeDelta = new Vector2(iconSize, iconSize);
         icon.anchoredPosition = iconOffset;
-        var sprite = characterSprite();
+        var sprite = notice ? null : characterSprite();
         if (sprite != null) {
             var picture = icon.gameObject.AddComponent<Image>();
             picture.sprite = sprite;
@@ -272,7 +278,7 @@ public class Chat : MonoBehaviour {
             picture.raycastTarget = false;
             if (material != null) picture.material = material;
         }
-        else UiKit.fill(icon, color, 20).raycastTarget = false;
+        else if (!notice) UiKit.fill(icon, color, 20).raycastTarget = false;
         line.label = UiKit.label(line.rect, "", textSize, Color.white, TextAlignmentOptions.TopLeft);
         line.label.richText = true;
         line.label.enableWordWrapping = true;

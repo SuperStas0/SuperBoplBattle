@@ -35,7 +35,8 @@ Online:
 - In SuperBoplBattle lobbies the host's settings and bans apply to every player. Everyone needs the same SuperBoplBattle version; otherwise a warning in the lobby lists who doesn't have it.
 - Only the host starts the match and the next round.
 - Your lobby is Private when the online screen opens. Share the code shown above the lobby type button, or switch the lobby to Public to list it for others.
-- To play vanilla, join a vanilla lobby from the list. All SuperBoplBattle gameplay changes are off there, and no other mods may be installed.
+- To play vanilla, join a vanilla lobby from the list. All SuperBoplBattle gameplay changes are off there, and no other mods may be installed. The settings menu only opens the General page there, and the Mod features apply to your own player, except fair draw.
+- In SuperBoplBattle lobbies a desync sends every player back to the lobby.
 - `Enter` opens the chat in SuperBoplBattle lobbies, `Enter` sends the message and `Escape` closes it.
 
 Features:
@@ -47,6 +48,7 @@ Features:
 - Timer bars for ability durations and a sudden death timer
 - Enhanced pause menu where every player confirms leaving
 - Player memory, 8-directional keyboard aiming, mouse coloring, fair draw and auto continue
+- Ping and FPS display
 - Online lobby list with ping, chat and the abilities of other players
 
 | Key | Action |

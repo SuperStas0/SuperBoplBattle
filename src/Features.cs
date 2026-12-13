@@ -15,6 +15,7 @@ public static class Features {
     public static ConfigEntry<bool> mouseColoring;
     public static ConfigEntry<bool> fairDraw;
     public static ConfigEntry<bool> displayTimers;
+    public static ConfigEntry<bool> displayStats;
     public static ConfigEntry<bool> naturalSpawns;
     public static ConfigEntry<bool> randomMirror;
     public static ConfigEntry<bool> help;
@@ -32,14 +33,15 @@ public static class Features {
     public static void init(ConfigFile config) {
         autoRandom = config.Bind("Features", "AutoRandom", true, "New players join with every ability slot set to the random ability.");
         overwriteSettings = config.Bind("Features", "OverwriteVanillaSettings", true, "The Settings button in the main menu opens the SuperBoplBattle settings instead of the vanilla settings screen.");
-        overwritePause = config.Bind("Features", "OverwritePauseMenu", true, "Local games: the leave menu pauses the game and every player confirms leaving. Used during a match and on the score screen.");
+        overwritePause = config.Bind("Features", "OverwritePauseMenu", true, "The leave menu replaces the pause menu during a match and on the score screen. Local games pause and every player confirms leaving. Online it shows only the local player and does not pause.");
         fixHeldLeave = config.Bind("Features", "FixHeldLeaveButton", true, "Score screen: a leave button (Esc, B, Select) that was already held before the screen accepted input does not trigger until it is released.");
         suddenTimer = config.Bind("Features", "SuddenDeathTimer", true, "Shows the time left before sudden death at the top of the screen during a match. It turns red for the last 10 seconds and fades out after sudden death starts.");
         autoContinue = config.Bind("Features", "AutoContinue", false, "The score screen continues to the next level as soon as its animations end. Online it presses continue for this player once every player is ready. It waits while the settings or the leave menu are open.");
-        playerMemory = config.Bind("Features", "PlayerMemory", true, "Local games: remembers the color, team and loadout of every input device on match start and applies them when the device joins character select. The loadout is not applied while Auto random is on.");
+        playerMemory = config.Bind("Features", "PlayerMemory", true, "Local games: remembers the color, team and loadout of every input device on match start and applies them when the device joins character select. Online: remembers the own color and loadout when ready and applies them when joining a lobby. The loadout is not applied while Auto random is on.");
         keyboardAim = config.Bind("Features", "KeyboardEightDirectionAim", true, "Pressing movement keys while holding an ability button aims in one of 8 directions, like a gamepad. Moving the mouse with no movement key held aims at the cursor again.");
         mouseColoring = config.Bind("Features", "MouseColoring", true, "The mouse cursor takes the color of the player on keyboard and mouse in character select and during matches. It has the default color while no player uses the keyboard.");
-        fairDraw = config.Bind("Features", "FairDraw", false, "If the winning team dies before the score screen appears, the round is a draw. Every team eliminated within the win sequence length (2 seconds by default) before the last death also wins.");
+        fairDraw = config.Bind("Features", "FairDraw", false, "If the winning team dies before the score screen appears, the round is a draw. Every team eliminated within the win sequence length (2 seconds by default) before the last death also wins. Online only in modded lobbies.");
+        displayStats = config.Bind("Features", "DisplayPingAndFps", false, "Shows FPS in the top right corner, online also the highest ping to the other players. Online matches show the ping of other players below their character on the score screen and after they die.");
         displayTimers = config.Bind("Features", "DisplayTimers", true, "Shows bars below players that shrink to the middle while a timed ability runs: rock duration, time stop wind-up, time stop duration, beam duration and magnet duration. Red at the start, cyan at the end.");
         help = config.Bind("Features", "HelpPopups", true, "Settings menu: shows a popup with an explanation next to the hovered or selected setting.");
         preventSwap = config.Bind("Match", "PreventAbilitySwap", false, "Removes the option to edit the ability loadout when dead and on the score screen.");

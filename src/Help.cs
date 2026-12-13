@@ -74,6 +74,7 @@ public static class Help {
         add("Prevent ability swap", "Removes the option to change the ability loadout between rounds", "swap.png", 500f);
         add("Auto continue", "Automatically advances the score screen", null);
         add("Display timers", "Shows shrinking bars for some duration based abilities", "bars.png", 260f);
+        add("Display ping and FPS", "Shows FPS and the highest ping in the corner, and the ping of other players below their character online", null);
         add("Fair draw", "Winners dying before the score screen appears make the round a draw with every player who died shortly before", null);
         add("8-directional keyboard aiming", "Movement keys pressed while aiming snap the aim to 8 directions, like on a gamepad", null);
         add("Mouse coloring", "Colors the cursor with the color of the player on keyboard", null);

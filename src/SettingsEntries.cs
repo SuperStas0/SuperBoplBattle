@@ -47,7 +47,7 @@ public class SettingsEntry {
     public Func<bool> enabled;
     public string reason;
     public bool synced;
-    public bool localOnly;
+    public bool moddedOnly;
     public float valueMin = 0.56f;
     public TextAlignmentOptions valueAlign = TextAlignmentOptions.MidlineRight;
     public string prefix = "";
@@ -381,8 +381,8 @@ public static class SettingsEntries {
         return entry;
     }
 
-    private static SettingsEntry localGame(SettingsEntry entry) {
-        entry.localOnly = true;
+    private static SettingsEntry moddedOnly(SettingsEntry entry) {
+        entry.moddedOnly = true;
         return entry;
     }
 
@@ -529,17 +529,18 @@ public static class SettingsEntries {
     public static SettingsEntry[] super() {
         return new SettingsEntry[] {
             toggle("Overwrite settings menu", 0.68f, () => Features.overwriteSettings.Value, value => Features.overwriteSettings.Value = value),
-            localGame(toggle("Overwrite pause menu", 0.68f, () => Features.overwritePause.Value, value => Features.overwritePause.Value = value)),
+            toggle("Overwrite pause menu", 0.68f, () => Features.overwritePause.Value, value => Features.overwritePause.Value = value),
             toggle("Sudden death timer", 0.68f, () => Features.suddenTimer.Value, value => Features.suddenTimer.Value = value),
             toggle("Auto continue", 0.68f, () => Features.autoContinue.Value, value => Features.autoContinue.Value = value),
             toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value),
-            localGame(toggle("Player memory", 0.68f, () => Features.playerMemory.Value, value => Features.playerMemory.Value = value)),
+            toggle("Player memory", 0.68f, () => Features.playerMemory.Value, value => Features.playerMemory.Value = value),
             toggle("Auto random", 0.68f, () => Features.autoRandom.Value, value => Features.autoRandom.Value = value),
             shared(toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value)),
             toggle("8-directional keyboard aiming", 0.68f, () => Features.keyboardAim.Value, value => Features.keyboardAim.Value = value),
             toggle("Mouse coloring", 0.68f, () => Features.mouseColoring.Value, value => Features.mouseColoring.Value = value),
-            shared(toggle("Fair draw", 0.68f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value)),
-            toggle("Display timers", 0.68f, () => Features.displayTimers.Value, value => Features.displayTimers.Value = value)
+            moddedOnly(shared(toggle("Fair draw", 0.68f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value))),
+            toggle("Display timers", 0.68f, () => Features.displayTimers.Value, value => Features.displayTimers.Value = value),
+            toggle("Display ping and FPS", 0.68f, () => Features.displayStats.Value, value => Features.displayStats.Value = value)
         };
     }
 

@@ -7,7 +7,7 @@ namespace SuperBoplBattle;
 
 public static class OnlineSync {
     public const string hostReason = "Set by the lobby host";
-    public const string localReason = "Local games only";
+    public const string vanillaReason = "Modded lobbies only";
 
     private const string key = "SuperBoplBattle";
     private const string modsKey = "SuperBoplBattle.mods";
@@ -48,9 +48,9 @@ public static class OnlineSync {
         }
     }
 
-    public static bool online {
+    public static bool vanilla {
         get {
-            return following || SettingsMenu.onlineScene;
+            return SettingsMenu.onlineScene && !PublicLobby.currentModded;
         }
     }
 
@@ -182,13 +182,13 @@ public static class OnlineSync {
             if (version != Plugin.version) {
                 all = false;
                 if (vanilla) continue;
-                if (!string.IsNullOrEmpty(version)) versionIssues.Add(member.Name + ": version " + version);
-                else if (Time.unscaledTime - since >= joinGrace) versionIssues.Add(member.Name + ": no SuperBoplBattle");
+                if (!string.IsNullOrEmpty(version)) versionIssues.Add(Chat.escape(member.Name) + ": version " + Chat.escape(version));
+                else if (Time.unscaledTime - since >= joinGrace) versionIssues.Add(Chat.escape(member.Name) + ": no SuperBoplBattle");
                 continue;
             }
             if (expected != null && lobby.GetMemberData(member, ackKey) != expected) waiting = true;
             var difference = ModList.compare(lobby.GetMemberData(member, modsKey));
-            if (difference != null && !vanilla) modIssues.Add(member.Name + ": " + difference);
+            if (difference != null && !vanilla) modIssues.Add(Chat.escape(member.Name) + "\n" + difference);
         }
         settling = waiting;
         return all;

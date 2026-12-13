@@ -40,6 +40,7 @@ public partial class Plugin : BaseUnityPlugin {
         menu.AddComponent<PauseMenu>();
         menu.AddComponent<OnlineScreen>();
         menu.AddComponent<Chat>();
+        menu.AddComponent<NetStats>();
     }
 
     private void Start() {

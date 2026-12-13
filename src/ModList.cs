@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using BepInEx.Bootstrap;
+using UnityEngine;
 
 namespace SuperBoplBattle;
 
 public static class ModList {
     private const char separator = '\n';
+    private static readonly Color missingColor = new Color(1f, 0.38f, 0.38f, 1f);
 
     private static string built;
 
@@ -40,8 +42,20 @@ public static class ModList {
         var extra = theirs.FindAll(mod => !mine.Contains(mod));
         var missing = mine.FindAll(mod => !theirs.Contains(mod));
         var parts = new List<string>();
-        if (extra.Count > 0) parts.Add("has " + string.Join(", ", extra));
-        if (missing.Count > 0) parts.Add("lacks " + string.Join(", ", missing));
-        return parts.Count == 0 ? null : string.Join(", ", parts);
+        foreach (var mod in extra) {
+            parts.Add(tinted("+" + mod, UiKit.green));
+        }
+        foreach (var mod in missing) {
+            parts.Add(tinted("-" + mod, missingColor));
+        }
+        return parts.Count == 0 ? null : string.Join("\n", parts);
+    }
+
+    public static string legend() {
+        return tinted("+ only they have", UiKit.green) + "  " + tinted("- only you have", missingColor);
+    }
+
+    private static string tinted(string text, Color color) {
+        return "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">" + Chat.escape(text) + "</color>";
     }
 }

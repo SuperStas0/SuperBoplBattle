@@ -96,8 +96,8 @@ public class PadNav {
     }
 
     private static Func<bool> guard(SettingsEntry entry, Func<bool> enabled) {
+        if (entry.moddedOnly) return () => !OnlineSync.vanilla && !(entry.synced && OnlineSync.following) && (enabled == null || enabled());
         if (entry.synced) return () => !OnlineSync.following && (enabled == null || enabled());
-        if (entry.localOnly) return () => !OnlineSync.online && (enabled == null || enabled());
         return enabled;
     }
 
@@ -111,8 +111,8 @@ public class PadNav {
 
     private static Func<string> reasonOf(SettingsEntry entry) {
         var text = entry.reason;
+        if (entry.moddedOnly) return () => OnlineSync.vanilla ? OnlineSync.vanillaReason : entry.synced && OnlineSync.following ? OnlineSync.hostReason : text;
         if (entry.synced) return () => OnlineSync.following ? OnlineSync.hostReason : text;
-        if (entry.localOnly) return () => OnlineSync.online ? OnlineSync.localReason : text;
         if (text == null) return null;
         return () => text;
     }

@@ -102,6 +102,7 @@ public class OnlineScreen : MonoBehaviour {
     private TextMeshProUGUI codeLabel;
     private TMP_InputField field;
     private TextMeshProUGUI message;
+    private TextMeshProUGUI title;
     private TextMeshProUGUI status;
     private RectTransform bar;
     private RectTransform thumb;
@@ -217,7 +218,7 @@ public class OnlineScreen : MonoBehaviour {
         Loadouts.update(handler);
         if (messageClock > 0f) {
             messageClock -= Time.unscaledDeltaTime;
-            if (messageClock <= 0f) message.text = "";
+            if (messageClock <= 0f) say("", false);
         }
         searchClock -= Time.unscaledDeltaTime;
         if (searchClock <= 0f || lobbyChanged()) search(false);
@@ -302,6 +303,9 @@ public class OnlineScreen : MonoBehaviour {
         message = UiKit.label(panel, "", 24f, UiKit.yellow, TextAlignmentOptions.MidlineLeft);
         place(message.rectTransform, pad + 344f, pad, 320f, topHeight);
         UiKit.fit(message, 14f, 24f);
+        title = UiKit.label(panel, "Lobby list", 34f, Color.white, TextAlignmentOptions.Center);
+        place(title.rectTransform, pad + 340f, pad, 324f, topHeight);
+        UiKit.fit(title, 14f, 34f);
         var refreshButton = UiKit.button(panel, "Refresh", "Refresh", 28f, () => search(true));
         placeRight(refreshButton, pad, pad, 160f, topHeight);
         var invite = UiKit.button(panel, "Invite", "Invite", 28f, openInvite);
@@ -922,6 +926,7 @@ public class OnlineScreen : MonoBehaviour {
 
     private void say(string text, bool timed) {
         message.text = text;
+        title.gameObject.SetActive(string.IsNullOrEmpty(text));
         messageClock = timed ? messageTime : 0f;
     }
 

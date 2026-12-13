@@ -14,11 +14,15 @@ public static class PlayerMemory {
     }
 
     private static readonly FieldInfo selfRef = AccessTools.Field(typeof(CharacterSelectHandler), "selfRef");
+    private const string onlineKey = "online";
+
+    private static readonly FieldInfo onlineRef = AccessTools.Field(typeof(CharacterSelectHandler_online), "selfRef");
     private static readonly FieldInfo allReady = AccessTools.Field(typeof(CharacterSelectHandler), "allReadyForMoreThanOneFrame");
     private static ConfigEntry<string> stored;
     private static readonly Dictionary<string, Record> records = new Dictionary<string, Record>();
     private static readonly Dictionary<CharacterSelectBox, string> keys = new Dictionary<CharacterSelectBox, string>();
     private static readonly HashSet<CharacterSelectBox> remembered = new HashSet<CharacterSelectBox>();
+    private static CharSelectMenu onlineState;
 
     public static void init(ConfigFile config) {
         stored = config.Bind("PlayerMemory", "Players", "", "Remembered character select choices per input device: device|color|team|ability,ability,ability entries separated by semicolons. Written on match start while Player memory is on.");
@@ -74,6 +78,19 @@ public static class PlayerMemory {
         return (CharacterSelectHandler)selfRef.GetValue(null);
     }
 
+    private static CharacterSelectHandler_online onlineHandler() {
+        return (CharacterSelectHandler_online)onlineRef.GetValue(null);
+    }
+
+    private static bool returning() {
+        var players = PlayerHandler.Get();
+        if (players == null) return false;
+        foreach (var player in players.PlayerList()) {
+            if (player.IsLocalPlayer) return true;
+        }
+        return false;
+    }
+
     private static string baseKey(CharacterSelectBox box) {
         if (box.UseskeyboardMouse) return "keyboard";
         var pad = box.currentGamePad;
@@ -118,9 +135,13 @@ public static class PlayerMemory {
         Record record;
         if (!keys.TryGetValue(box, out key) || !records.TryGetValue(key, out record)) return;
         remembered.Add(box);
+        use(box, record, true);
+    }
+
+    private static void use(CharacterSelectBox box, Record record, bool withTeam) {
         var color = colorOf(box);
         if (color != null && record.color >= 0 && record.color < color.playerColors.Length) color.Select(record.color);
-        var team = teamOf(box);
+        var team = withTeam ? teamOf(box) : null;
         if (team != null && record.team >= 0 && record.team < team.teams.teamColors.Length) team.Select(record.team);
         if (!Features.autoRandom.Value) {
             for (var i = 0; i < 3; i++) {
@@ -178,18 +199,22 @@ public static class PlayerMemory {
         foreach (var box in handler().characterSelectBoxes) {
             string key;
             if (box.menuState != CharSelectMenu.ready || !keys.TryGetValue(box, out key)) continue;
-            var record = new Record();
-            var color = colorOf(box);
-            var team = teamOf(box);
-            record.color = color != null ? color.selectedIndex : 0;
-            record.team = team != null ? team.selectedIndex : 0;
-            for (var i = 0; i < 3; i++) {
-                var slot = box.selectables[i + 2] as SelectAbility;
-                if (slot != null && slot.SelectedIndex >= 0 && slot.SelectedIndex < slot.abilityIcons.sprites.Count) record.abilities[i] = slot.abilityIcons.sprites[slot.SelectedIndex].name;
-            }
-            records[key] = record;
+            records[key] = recordOf(box);
         }
         write();
+    }
+
+    private static Record recordOf(CharacterSelectBox box) {
+        var record = new Record();
+        var color = colorOf(box);
+        var team = teamOf(box);
+        record.color = color != null ? color.selectedIndex : 0;
+        record.team = team != null ? team.selectedIndex : 0;
+        for (var i = 0; i < 3; i++) {
+            var slot = box.selectables[i + 2] as SelectAbility;
+            if (slot != null && slot.SelectedIndex >= 0 && slot.SelectedIndex < slot.abilityIcons.sprites.Count) record.abilities[i] = slot.abilityIcons.sprites[slot.SelectedIndex].name;
+        }
+        return record;
     }
 
     [HarmonyPatch(typeof(CharacterSelectHandler), "Awake")]
@@ -210,12 +235,36 @@ public static class PlayerMemory {
 
         [HarmonyPostfix]
         private static void postfix(CharacterSelectBox __instance, bool __state) {
-            if (!__state || !local()) return;
+            if (!__state) return;
+            if (!local()) {
+                online(__instance);
+                return;
+            }
             assign(__instance);
             remembered.Remove(__instance);
             if (!Features.playerMemory.Value) return;
             apply(__instance);
             resolveColors(__instance);
+        }
+    }
+
+    private static void online(CharacterSelectBox box) {
+        var handler = onlineHandler();
+        Record record;
+        if (!Features.playerMemory.Value || handler == null || handler.characterSelectBox != box || returning() || !records.TryGetValue(onlineKey, out record)) return;
+        use(box, record, false);
+    }
+
+    [HarmonyPatch(typeof(CharacterSelectHandler_online), "Update")]
+    private static class OnlineUpdate {
+        [HarmonyPostfix]
+        private static void postfix(CharacterSelectHandler_online __instance) {
+            var box = __instance.characterSelectBox;
+            if (box == null || box.menuState == onlineState) return;
+            onlineState = box.menuState;
+            if (onlineState != CharSelectMenu.trueReady || !Features.playerMemory.Value) return;
+            records[onlineKey] = recordOf(box);
+            write();
         }
     }
 

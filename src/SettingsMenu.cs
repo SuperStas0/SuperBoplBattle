@@ -29,13 +29,14 @@ public class SettingsMenu : MonoBehaviour {
     private const float holdLimit = 3f;
     private const float tabWidth = 240f;
     private const float tabGap = 16f;
-    private const float warningRight = 137f;
-    private const float warningTop = 54f;
-    private const float warningWidth = 400f;
-    private const float warningHeight = 140f;
-    private const float warningSize = 24f;
+    private const float warningRight = 24f;
+    private const float warningTop = 140f;
+    private const float warningWidth = 220f;
+    private const float warningHeight = 560f;
+    private const float warningSize = 20f;
     private const float warningPad = 10f;
     private const string menuKey = "SuperBoplBattle.menu";
+    private const string vanillaText = "Match, ability and map settings are not available in vanilla lobbies";
     private const float mirrorInterval = 0.1f;
     private const float hostLabelSize = 30f;
     private const float hostLabelBottom = 20f;
@@ -72,6 +73,7 @@ public class SettingsMenu : MonoBehaviour {
     private RectTransform mainArea;
     private GameObject reset;
     private GameObject hostNote;
+    private GameObject vanillaNote;
     private readonly List<Button> tabs = new List<Button>();
     private int page;
     private int lastMoves;
@@ -91,6 +93,7 @@ public class SettingsMenu : MonoBehaviour {
     private bool inRound;
     private bool onlineGame;
     private bool onlineScores;
+    private bool vanillaLobby;
     private bool roundPaused;
     private readonly Dictionary<Player, bool> ignored = new Dictionary<Player, bool>();
     private float holdClock;
@@ -132,6 +135,7 @@ public class SettingsMenu : MonoBehaviour {
 
     private void Update() {
         OnlineSync.tick();
+        Desync.tick();
         CursorColor.tick();
         Persist.tick(open && pointerHeld());
         if (ignored.Count > 0 && !open) {
@@ -152,7 +156,12 @@ public class SettingsMenu : MonoBehaviour {
             onlineScene = onlineLobby || game && GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay;
             inMenuScene = !onlineLobby && !game && (FindObjectOfType<MainMenu>(true) != null || FindObjectOfType<CharacterSelectHandler>(true) != null);
         }
-        onlineGame = onlineScene && !onlineLobby && PublicLobby.currentModded;
+        var vanilla = onlineScene && !PublicLobby.currentModded;
+        if (vanilla != vanillaLobby) {
+            vanillaLobby = vanilla;
+            if (root != null) showPage(page);
+        }
+        onlineGame = onlineScene && !onlineLobby;
         onlineScores = onlineGame && statsShown();
         inRound = !inMenuScene && Round.current != null && (Round.local && !scoreScreen || onlineGame && !onlineScores);
         if (!inRound && !open && PendingSettings.waiting) PendingSettings.apply();
@@ -216,8 +225,8 @@ public class SettingsMenu : MonoBehaviour {
             if (target != null && target.rect.IsChildOf(generalColumn)) target = headers[0];
         }
         help.update(target, Features.help.Value, pointerMode);
-        if (page == 2) abilities.update(target);
-        if (page == 3) maps.update();
+        if (page == 2 && !vanillaLobby) abilities.update(target);
+        if (page == 3 && !vanillaLobby) maps.update();
     }
 
     private Focus headerAt(Vector2 point) {
@@ -461,6 +470,12 @@ public class SettingsMenu : MonoBehaviour {
         note.rectTransform.sizeDelta = new Vector2(240f, 56f);
         UiKit.fit(note, 14f, 24f);
         hostNote = note.gameObject;
+        var blockedLabel = UiKit.label(inner, vanillaText, 32f, UiKit.yellow, TextAlignmentOptions.Center);
+        UiKit.stretch(blockedLabel.rectTransform, Vector2.zero, Vector2.one);
+        blockedLabel.rectTransform.offsetMin = new Vector2(80f, 66f);
+        blockedLabel.rectTransform.offsetMax = new Vector2(-80f, -96f);
+        vanillaNote = blockedLabel.gameObject;
+        vanillaNote.SetActive(false);
         var helpHolder = UiKit.rect("Help", inner);
         helpHolder.anchorMin = helpHolder.anchorMax = helpHolder.pivot = new Vector2(0.5f, 0f);
         helpHolder.anchoredPosition = new Vector2(-100f, 18f);
@@ -515,7 +530,7 @@ public class SettingsMenu : MonoBehaviour {
         warning.enableWordWrapping = true;
         warning.richText = true;
         warning.margin = new Vector4(warningPad, warningPad, warningPad, warningPad);
-        UiKit.fit(warning, 18f, warningSize);
+        UiKit.fit(warning, 14f, warningSize);
         warningRect.gameObject.SetActive(false);
         hostBusyRect = UiKit.rect("Host changing settings", root.transform);
         hostBusyRect.anchorMin = hostBusyRect.anchorMax = hostBusyRect.pivot = new Vector2(0.5f, 0f);
@@ -543,12 +558,12 @@ public class SettingsMenu : MonoBehaviour {
             hostWasOpen = false;
         }
         var owner = SteamManager.LocalPlayerIsLobbyOwner;
-        var state = owner && open && onlineScores ? page + "|" + (abilities.current ?? "") + "|" + maps.current : "";
+        var state = owner && open && onlineScores && !vanillaLobby ? page + "|" + (abilities.current ?? "") + "|" + maps.current : "";
         if (state != publishedMenu) {
             publishedMenu = state;
             lobby.SetMemberData(menuKey, state);
         }
-        var host = owner || !onlineScores ? "" : lobby.GetMemberData(lobby.Owner, menuKey) ?? "";
+        var host = owner || !onlineScores || vanillaLobby ? "" : lobby.GetMemberData(lobby.Owner, menuKey) ?? "";
         var hostOpen = host.Length > 0;
         if (hostBusyRect.gameObject.activeSelf != hostOpen) hostBusyRect.gameObject.SetActive(hostOpen);
         if (hostOpen && !hostWasOpen && !open && !PauseMenu.open && !Chat.typing) {
@@ -584,6 +599,7 @@ public class SettingsMenu : MonoBehaviour {
         }
         if (OnlineSync.modIssues.Count > 0) {
             lines.Add(title + "Different mods</color>");
+            lines.Add(ModList.legend());
             lines.AddRange(OnlineSync.modIssues);
         }
         var text = onlineLobby && !open && lines.Count > 0 ? string.Join("\n", lines) : null;
@@ -673,7 +689,7 @@ public class SettingsMenu : MonoBehaviour {
         refreshers.Add(Controls.build(area, entry));
         nav.add(row, entry, entry.enabled);
         var enabled = entry.enabled;
-        if (entry.localOnly) enabled = () => !OnlineSync.online && (entry.enabled == null || entry.enabled());
+        if (entry.moddedOnly) enabled = () => !OnlineSync.vanilla && (entry.enabled == null || entry.enabled());
         if (enabled != null) cards.gate(row, enabled, UiKit.panelFill);
         cards.hold(area, entry);
     }
@@ -733,29 +749,33 @@ public class SettingsMenu : MonoBehaviour {
             entry.normalize();
         }
         page = index;
+        var blocked = vanillaLobby && index >= 1;
         nav.chapters = index == 0 ? 3 : 2;
         nav.cards = index == 1;
         nav.loose = index >= 2;
-        nav.area = index == 0 ? mainArea : index == 1 ? (RectTransform)matchPage.transform : index == 2 ? abilities.area : maps.area;
+        nav.area = index == 0 || blocked ? mainArea : index == 1 ? (RectTransform)matchPage.transform : index == 2 ? abilities.area : maps.area;
         nav.reset();
         help.hide();
         mainPage.SetActive(index == 0);
-        matchPage.SetActive(index == 1);
-        abilities.setActive(index == 2);
-        maps.setActive(index == 3);
+        matchPage.SetActive(index == 1 && !blocked);
+        abilities.setActive(index == 2 && !blocked);
+        maps.setActive(index == 3 && !blocked);
+        vanillaNote.SetActive(blocked);
         hostLabel();
         for (var i = 0; i < tabs.Count; i++) {
             UiKit.tint(tabs[i], i == index ? UiKit.yellow : UiKit.pillFill);
         }
-        if (index == 2) abilities.update(null);
-        if (index == 3) maps.update();
+        if (index == 2 && !blocked) abilities.update(null);
+        if (index == 3 && !blocked) maps.update();
         refresh();
     }
 
     private void hostLabel() {
         var host = OnlineSync.following;
-        if (reset.activeSelf != (page >= 1 && page <= 2 && !host)) reset.SetActive(page >= 1 && page <= 2 && !host);
-        if (hostNote.activeSelf != (page >= 1 && page <= 3 && host)) hostNote.SetActive(page >= 1 && page <= 3 && host);
+        var resetShown = page >= 1 && page <= 2 && !host && !vanillaLobby;
+        var noteShown = page >= 1 && page <= 3 && host && !vanillaLobby;
+        if (reset.activeSelf != resetShown) reset.SetActive(resetShown);
+        if (hostNote.activeSelf != noteShown) hostNote.SetActive(noteShown);
     }
 
     private void refresh() {
