@@ -1,3 +1,6 @@
+## 2.2.2
+- Updated readme and changelog
+
 ## 2.2.1
 - Fix lobby loadouts display
 - Readme image display fix
