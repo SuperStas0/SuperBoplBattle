@@ -31,6 +31,8 @@ public partial class Plugin : BaseUnityPlugin {
         OldKeys.migrate(Config);
         Presets.init(Config);
         PlayerMemory.init(Config);
+        CursorColor.init(Config);
+        GameOptimizations.init();
         harmony = new Harmony(guid);
         harmony.PatchAll();
         var menu = new GameObject("SuperBoplBattleMenu");

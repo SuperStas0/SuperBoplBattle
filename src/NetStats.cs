@@ -9,8 +9,7 @@ namespace SuperBoplBattle;
 public class NetStats : MonoBehaviour {
     private const float interval = 0.5f;
     private const float textSize = 24f;
-    private const float cornerRight = 136f;
-    private const float cornerTop = 24f;
+    private const float margin = 4f;
     private const string labelName = "SuperBoplBattlePing";
 
     private static readonly AccessTools.FieldRef<Host, List<Client>> clientsField = AccessTools.FieldRefAccess<Host, List<Client>>("clients");
@@ -62,9 +61,9 @@ public class NetStats : MonoBehaviour {
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
-        corner = UiKit.label(root.transform, "", textSize, Color.white, TextAlignmentOptions.TopRight);
-        corner.rectTransform.anchorMin = corner.rectTransform.anchorMax = corner.rectTransform.pivot = new Vector2(1f, 1f);
-        corner.rectTransform.anchoredPosition = new Vector2(-cornerRight, -cornerTop);
+        corner = UiKit.label(root.transform, "", textSize, Color.white, TextAlignmentOptions.BottomRight);
+        corner.rectTransform.anchorMin = corner.rectTransform.anchorMax = corner.rectTransform.pivot = new Vector2(1f, 0f);
+        corner.rectTransform.anchoredPosition = new Vector2(-margin, margin);
         corner.rectTransform.sizeDelta = new Vector2(240f, textSize * 2.6f);
         corner.outlineWidth = 0.25f;
         corner.outlineColor = new Color32(0, 0, 0, 255);

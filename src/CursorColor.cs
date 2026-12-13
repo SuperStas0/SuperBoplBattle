@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 
@@ -13,6 +14,8 @@ public static class CursorColor {
     private static readonly FieldInfo onlineSelect = AccessTools.Field(typeof(CharacterSelectHandler_online), "selfRef");
     private static readonly FieldInfo session = AccessTools.Field(typeof(GameSessionHandler), "selfRef");
     private static readonly Dictionary<Color, Texture2D> textures = new Dictionary<Color, Texture2D>();
+    private static ConfigEntry<string> last;
+    private static Color? remembered;
     private static Texture2D original;
     private static Color fallback;
     private static bool changed;
@@ -20,6 +23,12 @@ public static class CursorColor {
     private static bool stale = true;
     private static Color shown;
     private static Color vanilla;
+
+    public static void init(ConfigFile config) {
+        last = config.Bind("MouseColoring", "LastColor", "", "Last mouse cursor color from a player, used while there is no player to take it from, for example in the main menu.");
+        Color color;
+        if (ColorUtility.TryParseHtmlString(last.Value, out color)) remembered = color;
+    }
 
     [HarmonyPrefix]
     private static void prefix(Color __0) {
@@ -42,7 +51,12 @@ public static class CursorColor {
             changed = false;
             return;
         }
-        var color = keyboardColor() ?? fallback;
+        var found = keyboardColor();
+        if (found != null && found != remembered) {
+            remembered = found;
+            last.Value = "#" + ColorUtility.ToHtmlStringRGBA(found.Value);
+        }
+        var color = remembered ?? fallback;
         if (!stale && color == shown) return;
         apply(color);
         changed = true;

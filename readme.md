@@ -49,7 +49,7 @@ Features:
 - Enhanced pause menu where every player confirms leaving
 - Player memory, 8-directional keyboard aiming, mouse coloring, fair draw and auto continue
 - Ping and FPS display
-- Game optimization that removes stutters on CPUs with few cores without changing gameplay
+- Game optimization that removes stutters and lowers CPU load without changing gameplay or visuals
 - Online lobby list with ping, chat and the abilities of other players
 
 | Key | Action |
