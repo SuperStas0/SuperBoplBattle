@@ -540,7 +540,8 @@ public static class SettingsEntries {
             toggle("Mouse coloring", 0.68f, () => Features.mouseColoring.Value, value => Features.mouseColoring.Value = value),
             moddedOnly(shared(toggle("Fair draw", 0.68f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value))),
             toggle("Display timers", 0.68f, () => Features.displayTimers.Value, value => Features.displayTimers.Value = value),
-            toggle("Display ping and FPS", 0.68f, () => Features.displayStats.Value, value => Features.displayStats.Value = value)
+            toggle("Display ping and FPS", 0.68f, () => Features.displayStats.Value, value => Features.displayStats.Value = value),
+            toggle("Optimize game", 0.68f, () => Features.optimizeGame.Value, value => Features.optimizeGame.Value = value)
         };
     }
 

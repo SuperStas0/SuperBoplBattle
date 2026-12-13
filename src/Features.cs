@@ -16,6 +16,7 @@ public static class Features {
     public static ConfigEntry<bool> fairDraw;
     public static ConfigEntry<bool> displayTimers;
     public static ConfigEntry<bool> displayStats;
+    public static ConfigEntry<bool> optimizeGame;
     public static ConfigEntry<bool> naturalSpawns;
     public static ConfigEntry<bool> randomMirror;
     public static ConfigEntry<bool> help;
@@ -42,6 +43,7 @@ public static class Features {
         mouseColoring = config.Bind("Features", "MouseColoring", true, "The mouse cursor takes the color of the player on keyboard and mouse in character select and during matches. It has the default color while no player uses the keyboard.");
         fairDraw = config.Bind("Features", "FairDraw", false, "If the winning team dies before the score screen appears, the round is a draw. Every team eliminated within the win sequence length (2 seconds by default) before the last death also wins. Online only in modded lobbies.");
         displayStats = config.Bind("Features", "DisplayPingAndFps", false, "Shows FPS in the top right corner, online also the highest ping to the other players. Online matches show the ping of other players below their character on the score screen and after they die.");
+        optimizeGame = config.Bind("Features", "OptimizeGame", true, "Runs parts of the game more efficiently without changing the simulation: rope physics and rope meshes run on the main thread instead of the thread pool, which stalls on CPUs with few cores. Safe in every online lobby.");
         displayTimers = config.Bind("Features", "DisplayTimers", true, "Shows bars below players that shrink to the middle while a timed ability runs: rock duration, time stop wind-up, time stop duration, beam duration and magnet duration. Red at the start, cyan at the end.");
         help = config.Bind("Features", "HelpPopups", true, "Settings menu: shows a popup with an explanation next to the hovered or selected setting.");
         preventSwap = config.Bind("Match", "PreventAbilitySwap", false, "Removes the option to edit the ability loadout when dead and on the score screen.");
