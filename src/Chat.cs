@@ -44,8 +44,6 @@ public class Chat : MonoBehaviour {
     private const float lookInterval = 0.25f;
     private static readonly Color backFill = new Color(0f, 0f, 0f, 0.3f);
     private static readonly Color inputFill = new Color(0f, 0f, 0f, 0.25f);
-    private static readonly Color darkBackdrop = new Color(1f, 1f, 1f, 0.35f);
-    private const float darkLimit = 0.5f;
     private static readonly Color hintColor = new Color(1f, 1f, 1f, 0.5f);
     private static readonly Regex closeTag = new Regex("</noparse>", RegexOptions.IgnoreCase);
     private static readonly System.Reflection.FieldInfo onlineSelf = AccessTools.Field(typeof(CharacterSelectHandler_online), "selfRef");
@@ -257,14 +255,6 @@ public class Chat : MonoBehaviour {
         Material material = null;
         var notice = sender == noticeSender;
         var color = notice ? UiKit.yellow : lookOf(sender, out material);
-        var dark = brightness(color) < darkLimit;
-        if (dark) {
-            var backdrop = UiKit.rect("Backdrop", line.rect);
-            backdrop.anchorMin = backdrop.anchorMax = backdrop.pivot = new Vector2(0f, 1f);
-            backdrop.sizeDelta = new Vector2(iconSize, iconSize);
-            backdrop.anchoredPosition = iconOffset;
-            UiKit.fill(backdrop, darkBackdrop, 12).raycastTarget = false;
-        }
         var icon = UiKit.rect("Character", line.rect);
         icon.anchorMin = icon.anchorMax = icon.pivot = new Vector2(0f, 1f);
         icon.sizeDelta = new Vector2(iconSize, iconSize);
@@ -297,10 +287,6 @@ public class Chat : MonoBehaviour {
             lines.RemoveAt(0);
         }
         lastActive = Time.unscaledTime;
-    }
-
-    private static float brightness(Color color) {
-        return color.r * 0.2126f + color.g * 0.7152f + color.b * 0.0722f;
     }
 
     private static Sprite characterSprite() {
