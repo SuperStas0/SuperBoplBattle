@@ -337,6 +337,7 @@ public class OnlineScreen : MonoBehaviour {
         field.lineType = TMP_InputField.LineType.SingleLine;
         field.richText = false;
         field.caretColor = UiKit.dark;
+        field.caretWidth = 3;
         field.selectionColor = new Color(UiKit.yellow.r, UiKit.yellow.g, UiKit.yellow.b, 0.6f);
         field.onValidateInput = (value, index, character) => {
             var upper = char.ToUpperInvariant(character);
