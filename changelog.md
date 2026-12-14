@@ -1,3 +1,6 @@
+## 2.2.3
+- Small fixes
+
 ## 2.2.2
 - Updated readme and changelog
 
