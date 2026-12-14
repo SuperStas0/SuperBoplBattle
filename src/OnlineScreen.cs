@@ -343,6 +343,8 @@ public class OnlineScreen : MonoBehaviour {
             return PublicLobby.clean(upper.ToString()).Length == 1 ? upper : '\0';
         };
         field.onSubmit.AddListener(value => joinCode());
+        field.enabled = false;
+        field.enabled = true;
 
         var join = UiKit.button(panel, "Join", "Join", 28f, joinCode);
         place(join, pad + 210f, pad, 120f, topHeight);
@@ -1148,7 +1150,7 @@ public static class OnlineScreenPatches {
 
         [HarmonyPrefix]
         private static bool prefix(CharacterSelectHandler_online __instance) {
-            if (OnlineScreen.typing || Chat.blocking) return false;
+            if (OnlineScreen.typing || Chat.blocking || SettingsMenu.blocking && backPressed()) return false;
             var box = __instance.characterSelectBox;
             if (!OnlineScreen.navigating || box == null) return true;
             swapped = true;
@@ -1157,6 +1159,15 @@ public static class OnlineScreenPatches {
             box.currentGamePad = null;
             CharacterSelectBox.keyboardMouseIsOccupied = true;
             return true;
+        }
+
+        private static bool backPressed() {
+            var keyboard = Keyboard.current;
+            if (keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame)) return true;
+            foreach (var gamepad in Gamepad.all) {
+                if (gamepad.selectButton.wasPressedThisFrame) return true;
+            }
+            return false;
         }
 
         [HarmonyFinalizer]
