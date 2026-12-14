@@ -435,6 +435,7 @@ public class Chat : MonoBehaviour {
         input.sizeDelta = new Vector2(boxWidth - pad * 2f, inputHeight);
         UiKit.fill(input, inputFill, 10).raycastTarget = false;
         inputLabel = UiKit.label(input, "", textSize, Color.white, TextAlignmentOptions.MidlineLeft);
+        inputLabel.richText = true;
         UiKit.stretch(inputLabel.rectTransform, Vector2.zero, Vector2.one);
         inputLabel.rectTransform.offsetMin = new Vector2(pad, 0f);
         inputLabel.rectTransform.offsetMax = new Vector2(-pad, 0f);
@@ -489,9 +490,9 @@ public class Chat : MonoBehaviour {
         var y = pad;
         if (input.gameObject.activeSelf != typingNow) input.gameObject.SetActive(typingNow);
         if (typingNow) {
-            var caret = Mathf.Repeat(Time.unscaledTime, caretRate * 2f) < caretRate ? "|" : " ";
+            var caret = Mathf.Repeat(Time.unscaledTime, caretRate * 2f) < caretRate ? "|" : "<color=#00000000>|</color>";
             inputLabel.color = draft.Length == 0 ? hintColor : Color.white;
-            inputLabel.text = draft.Length == 0 ? caret + " Type a message" : draft + caret;
+            inputLabel.text = draft.Length == 0 ? caret + " Type a message" : escape(draft.ToString()) + caret;
             inputLabel.horizontalAlignment = inputLabel.preferredWidth > input.rect.width - pad * 2f ? HorizontalAlignmentOptions.Right : HorizontalAlignmentOptions.Left;
             y += inputHeight + lineGap;
         }
