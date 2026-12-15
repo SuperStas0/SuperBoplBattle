@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HarmonyLib;
 using Steamworks;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,6 +15,7 @@ public class LoadoutBubbles : MonoBehaviour {
 
 public static class Loadouts {
     private const string key = "SuperBoplBattle.loadout";
+    private const string choosingKey = "SuperBoplBattle.choosing";
     private const int firstSlot = 2;
     private const int slotCount = 3;
     private const float bubbleShare = 0.4f;
@@ -24,6 +26,15 @@ public static class Loadouts {
     private static readonly Color backFill = new Color(0.04f, 0.18f, 0.42f, 0.55f);
 
     private static string published;
+    private static string choosing;
+    private static ulong choosingLobby;
+
+    private static readonly AccessTools.FieldRef<AbilitySelectController, Player> controllerPlayer = AccessTools.FieldRefAccess<AbilitySelectController, Player>("player");
+    private static readonly AccessTools.FieldRef<AbilitySelectController, bool> controllerOpen = AccessTools.FieldRefAccess<AbilitySelectController, bool>("isOpen");
+    private static readonly AccessTools.FieldRef<AbilitySelectController, MidGameAbilitySelect> controllerCircles = AccessTools.FieldRefAccess<AbilitySelectController, MidGameAbilitySelect>("abilityCirclesParent");
+    private static readonly AccessTools.FieldRef<AbilitySelectController, Vector2[]> controllerPositions = AccessTools.FieldRefAccess<AbilitySelectController, Vector2[]>("abilityListOriginalPositions");
+    private static readonly AccessTools.FieldRef<AbilitySelectController, RectTransform> controllerDots = AccessTools.FieldRefAccess<AbilitySelectController, RectTransform>("busyDotsParent");
+    private static readonly HashSet<AbilitySelectController> previewing = new HashSet<AbilitySelectController>();
 
     private static bool hiding {
         get {
@@ -143,5 +154,90 @@ public static class Loadouts {
         }
         bubbles.shown = null;
         return bubbles;
+    }
+
+    private static void publishChoice(Steamworks.Data.Lobby lobby, Player player, bool open) {
+        var names = new List<string>();
+        if (open && !hiding) {
+            foreach (var ability in player.Abilities) {
+                if (ability != null) names.Add(ability.name);
+            }
+        }
+        var text = string.Join("|", names);
+        if (text == choosing && lobby.Id.Value == choosingLobby) return;
+        choosing = text;
+        choosingLobby = lobby.Id.Value;
+        lobby.SetMemberData(choosingKey, text);
+    }
+
+    private static string choiceOf(Steamworks.Data.Lobby lobby, Player player) {
+        foreach (var connection in SteamManager.instance.connectedPlayers) {
+            if (connection.id.Value != player.steamId.Value) continue;
+            if (connection.lobby_isReady || !connection.Connected) return "";
+            return lobby.GetMemberData(new Friend(connection.id), choosingKey);
+        }
+        return "";
+    }
+
+    private static void preview(AbilitySelectController controller, string text) {
+        var circles = controllerCircles(controller);
+        if (circles == null || circles.CircleImages == null || circles.AbilityIcons == null) return;
+        var parts = text.Split('|');
+        var count = circles.CircleImages.Length;
+        for (var i = 0; i < count; i++) {
+            var index = count == 3 && i == 1 ? 2 : count == 3 && i == 2 ? 1 : i;
+            if (index >= parts.Length || circles.CircleImages[i] == null) continue;
+            var icon = circles.AbilityIcons.IndexOf(parts[index]);
+            if (icon >= 0) circles.CircleImages[i].sprite = circles.AbilityIcons.GetSprite(icon);
+        }
+        var dots = controllerDots(controller);
+        if (dots != null && dots.gameObject.activeSelf) dots.gameObject.SetActive(false);
+        if (previewing.Contains(controller) && circles.gameObject.activeSelf) return;
+        previewing.Add(controller);
+        var positions = controllerPositions(controller);
+        for (var i = 0; i < circles.Circles.Length; i++) {
+            if (positions != null && i < positions.Length) circles.Circles[i].anchoredPosition = positions[i];
+            circles.Circles[i].localScale = Vector3.one;
+        }
+        circles.enabled = false;
+        circles.ArrowL.gameObject.SetActive(false);
+        circles.ArrowR.gameObject.SetActive(false);
+        circles.gameObject.SetActive(true);
+    }
+
+    private static void release(AbilitySelectController controller, bool hide) {
+        if (!previewing.Remove(controller)) return;
+        var circles = controllerCircles(controller);
+        if (circles == null) return;
+        if (hide) circles.gameObject.SetActive(false);
+        circles.ArrowL.gameObject.SetActive(true);
+        circles.ArrowR.gameObject.SetActive(true);
+    }
+
+    [HarmonyPatch(typeof(AbilitySelectController), "Update")]
+    public static class Choice {
+        [HarmonyPostfix]
+        private static void postfix(AbilitySelectController __instance) {
+            var manager = SteamManager.instance;
+            var player = controllerPlayer(__instance);
+            if (player == null || !GameLobby.isOnlineGame || GameLobby.isPlayingAReplay || manager == null || !SteamClient.IsValid || !manager.currentLobby.Id.IsValid) return;
+            if (player.IsLocalPlayer) {
+                release(__instance, false);
+                publishChoice(manager.currentLobby, player, controllerOpen(__instance));
+                return;
+            }
+            var text = choiceOf(manager.currentLobby, player);
+            if (string.IsNullOrEmpty(text)) release(__instance, true);
+            else preview(__instance, text);
+        }
+    }
+
+    [HarmonyPatch(typeof(AbilitySelectController), nameof(AbilitySelectController.SetPlayer))]
+    public static class Reassign {
+        [HarmonyPostfix]
+        private static void postfix(AbilitySelectController __instance) {
+            previewing.RemoveWhere(item => item == null);
+            release(__instance, false);
+        }
     }
 }

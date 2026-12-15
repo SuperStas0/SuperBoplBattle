@@ -318,6 +318,21 @@ public class PauseMenu : MonoBehaviour {
         }
     }
 
+    [HarmonyPatch(typeof(CharacterStatsList), "TryReturnToAbilitySelect_online")]
+    public static class Blocked {
+        [HarmonyPrefix]
+        private static bool prefix(bool __0) {
+            if (__0 || !onlineOn) return true;
+            var pressed = false;
+            foreach (var player in PlayerHandler.Get().PlayerList()) {
+                if (!player.IsLocalPlayer) continue;
+                if (player.HasAbilitySelectOpenend) return true;
+                if (ScoreInput.leaveDown(player)) pressed = true;
+            }
+            return !pressed || !show(PauseMode.score);
+        }
+    }
+
     [HarmonyPatch(typeof(GameSessionHandler), "Update")]
     public static class AnyTime {
         [HarmonyPostfix]
