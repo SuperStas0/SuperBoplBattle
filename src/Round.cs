@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SuperBoplBattle;
 
@@ -42,6 +43,16 @@ public static class Round {
 
     public static int rollCount;
 
+    private const string tutorialScene = "Tutorial";
+    private static bool tutorial;
+
+    static Round() {
+        tutorial = SceneManager.GetActiveScene().name == tutorialScene;
+        SceneManager.sceneLoaded += (scene, mode) => {
+            if (mode == LoadSceneMode.Single) tutorial = scene.name == tutorialScene;
+        };
+    }
+
     public static bool local {
         get {
             return !GameLobby.isOnlineGame && !GameLobby.isPlayingAReplay;
@@ -50,7 +61,7 @@ public static class Round {
 
     public static bool modded {
         get {
-            return GameLobby.isPlayingAReplay || !GameLobby.isOnlineGame || synced;
+            return !tutorial && (GameLobby.isPlayingAReplay || !GameLobby.isOnlineGame || synced);
         }
     }
 
