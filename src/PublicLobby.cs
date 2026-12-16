@@ -11,6 +11,7 @@ namespace SuperBoplBattle;
 public static class PublicLobby {
     public const string versionKey = "SuperBoplBattle.public";
     public const string hostKey = "SuperBoplBattle.host";
+    public const string hostIdKey = "SuperBoplBattle.hostId";
     public const string codeKey = "SuperBoplBattle.code";
     public const string pingKey = "SuperBoplBattle.ping";
     public const string gameVersionKey = "version";
@@ -105,6 +106,7 @@ public static class PublicLobby {
         if (lobby.GetData(gameVersionKey) != ownVersion) lobby.SetData(gameVersionKey, ownVersion);
         if (string.IsNullOrEmpty(lobby.GetData(codeKey))) lobby.SetData(codeKey, newCode());
         lobby.SetData(hostKey, SteamClient.Name);
+        lobby.SetData(hostIdKey, SteamClient.SteamId.Value.ToString());
         if (state == unlisted) {
             lobby.DeleteData(versionKey);
             lobby.SetInvisible();

@@ -12,6 +12,8 @@ public static class Features {
     public static ConfigEntry<bool> autoContinue;
     public static ConfigEntry<bool> playerMemory;
     public static ConfigEntry<bool> keyboardAim;
+    public static ConfigEntry<bool> aimAssist;
+    public static ConfigEntry<bool> displayTrajectories;
     public static ConfigEntry<bool> mouseColoring;
     public static ConfigEntry<bool> fairDraw;
     public static ConfigEntry<bool> displayTimers;
@@ -41,6 +43,8 @@ public static class Features {
         autoContinue = config.Bind("Features", "AutoContinue", true, "The score screen continues to the next level as soon as its animations end. Online it presses continue for this player once every player is ready. It waits while the settings or the leave menu are open.");
         playerMemory = config.Bind("Features", "PlayerMemory", true, "Local games: remembers the color, team and loadout of every input device on match start and applies them when the device joins character select. Online: remembers the own color and loadout when ready and applies them when joining a lobby. The loadout is not applied while Auto random is on.");
         keyboardAim = config.Bind("Features", "KeyboardEightDirectionAim", true, "Pressing movement keys while holding an ability button aims in one of 8 directions, like a gamepad. Moving the mouse with no movement key held aims at the cursor again.");
+        aimAssist = config.Bind("Features", "AimAssist", true, "Growth ray, Shrink ray, Blink gun and Grappling hook aim at a player when the cursor is near them, or when the stick or keyboard aim points within 25 degrees of them. Includes teammates.");
+        displayTrajectories = config.Bind("Features", "DisplayTrajectories", true, "Shows the path of Bow, Grenade and Smoke throws while they are charged, for every player, up to the first platform hit.");
         mouseColoring = config.Bind("Features", "MouseColoring", true, "The mouse cursor takes the color of the player on keyboard and mouse in character select and during matches. Without a player, for example in the main menu, it keeps the last color it had.");
         fairDraw = config.Bind("Match", "FairDraw", false, "If the winning team dies before the score screen appears, the round is a draw. Every team eliminated within the win sequence length (2 seconds by default) before the last death also wins. Online only in modded lobbies.");
         displayRandomizations = config.Bind("Features", "DisplayRandomizations", true, "Shows the rolled multipliers in the bottom left corner at the start of every round, and the rolled ability values next to the players.");

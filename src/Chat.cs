@@ -58,6 +58,7 @@ public class Chat : MonoBehaviour {
         public RectTransform rect;
         public TextMeshProUGUI label;
         public float height;
+        public ulong sender;
     }
 
     private static Chat instance;
@@ -250,6 +251,7 @@ public class Chat : MonoBehaviour {
     private void add(ulong sender, string name, string text) {
         if (!ready()) return;
         var line = new Line();
+        line.sender = sender;
         line.rect = UiKit.rect("Line", box);
         line.rect.anchorMin = line.rect.anchorMax = line.rect.pivot = Vector2.zero;
         Material material = null;
@@ -287,6 +289,17 @@ public class Chat : MonoBehaviour {
             lines.RemoveAt(0);
         }
         lastActive = Time.unscaledTime;
+    }
+
+    private void clickProfile() {
+        var mouse = Mouse.current;
+        if (mouse == null || !mouse.leftButton.wasPressedThisFrame && !mouse.rightButton.wasPressedThisFrame) return;
+        var point = mouse.position.ReadValue();
+        foreach (var line in lines) {
+            if (line.sender == noticeSender || !RectTransformUtility.RectangleContainsScreenPoint(line.rect, point, null)) continue;
+            SteamProfiles.open(line.sender);
+            return;
+        }
     }
 
     private static Sprite characterSprite() {
@@ -457,6 +470,7 @@ public class Chat : MonoBehaviour {
     }
 
     private void tick() {
+        if (typingNow) clickProfile();
         if (SteamClient.IsValid && Time.unscaledTime - lookClock >= lookInterval) {
             lookClock = Time.unscaledTime;
             Material material;

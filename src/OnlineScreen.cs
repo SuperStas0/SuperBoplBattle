@@ -442,6 +442,9 @@ public class OnlineScreen : MonoBehaviour {
             UiKit.deselect();
         });
         rect.gameObject.AddComponent<PressEffect>();
+        rect.gameObject.AddComponent<RightClick>().press = () => {
+            if (row.entry != null) SteamProfiles.open(row.entry.owner);
+        };
         var texts = columns((RectTransform)fill.transform, "", "", "", "", Color.white, 26f);
         row.host = texts[0];
         row.tag = texts[1];
@@ -871,6 +874,8 @@ public class OnlineScreen : MonoBehaviour {
         item.players = lobby.MemberCount;
         item.ping = vanilla ? -1 : PublicLobby.ping(lobby);
         uint account;
+        ulong hostId;
+        if (!vanilla && ulong.TryParse(lobby.GetData(PublicLobby.hostIdKey), out hostId)) item.owner = hostId;
         if (vanilla && uint.TryParse(lobby.GetData(PublicLobby.vanillaOwnerKey), out account) && account != 0) {
             item.owner = accountBase + account;
             SteamFriends.RequestUserInformation(item.owner, true);

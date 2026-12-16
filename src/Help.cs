@@ -78,6 +78,8 @@ public static class Help {
         add("Display ping and FPS", "Shows FPS and the highest ping in the corner, and the ping of other players below their character online", "fps.png", 200f);
         add("Fair draw", "Winners dying before the score screen appears make the round a draw with every player who died shortly before", null);
         add("8-directional keyboard aiming", "Movement keys pressed while aiming snap the aim to 8 directions, like on a gamepad", null);
+        add("Aim assist", "Growth ray, Shrink ray, Blink gun and Grappling hook aim at a player near the cursor or within 25 degrees of the stick direction", null);
+        add("Display trajectories", "Shows the path of Bow, Grenade and Smoke throws while charging, up to the first platform hit", null);
         add("Mouse coloring", "Colors the cursor with the color of the player on keyboard, and keeps the last color in menus without players", null);
         add("Player memory", "Remembers the color, team and loadout of each controller and keyboard", null);
         add("Banned", "Banned abilities do not appear in random rolls and bubbles", null);

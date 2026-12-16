@@ -39,6 +39,7 @@ Online:
 - In SuperBoplBattle lobbies a desync sends every player back to the lobby.
 - `Enter` opens the chat in SuperBoplBattle lobbies, `Enter` sends the message and `Escape` closes it.
 - When someone joins your lobby, the game window comes to the foreground.
+- Invisible players stay faintly visible, the same as your own player when invisible.
 
 Features:
 - Match settings, each fixed or randomized every round: abilities amount, sudden death, hidden abilities, cooldown and cast time, jumps, player and projectile scale, projectile speed, fair draw and more
@@ -49,6 +50,8 @@ Features:
 - Timer bars for ability durations and a sudden death timer
 - Enhanced pause menu where every player confirms leaving
 - Player memory, 8-directional keyboard aiming, mouse coloring, display of randomized values and auto continue
+- Aim assist for Growth ray, Shrink ray, Blink gun and Grappling hook
+- Trajectory display for Bow, Grenade and Smoke while charging
 - Ping and FPS display
 - Game optimization that removes stutters and lowers CPU load without changing gameplay or visuals
 - Online lobby list with ping, chat and the abilities of other players
@@ -62,6 +65,9 @@ Features:
 | Right click or `X` on an ability | Ban it |
 | Left click or `A` on a map | Ban it |
 | `L` or `Y` | Switch between the lobby list and character select on the online lobby screen |
+| Left click a player avatar in the top left corner | Open their Steam profile (the host kicks with left click) |
+| Right click a player avatar or a lobby in the list | Open the Steam profile of the player or the host |
+| Click a chat message while the chat is open | Open the Steam profile of its sender |
 
 # Building
 Requirements:

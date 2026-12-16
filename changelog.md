@@ -1,3 +1,9 @@
+## 2.3.0
+- Open Steam profiles from avatars, lobby list and chat
+- Invisible players are faintly visible online
+- Trajectory display for Bow, Grenade and Smoke
+- Aim assist for Growth ray, Shrink ray, Blink gun and Grappling hook
+
 ## 2.2.4
 - Fixed pause menu with bots
 - Fixed loadout preview during online match

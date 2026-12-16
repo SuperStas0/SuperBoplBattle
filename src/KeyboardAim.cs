@@ -25,9 +25,9 @@ public static class KeyboardAim {
 
     public static InputUpdater updating;
 
-    public static void apply(InputUpdater updater, bool ability0, bool ability1, bool ability2, bool up, bool left, bool down, bool right, ref byte angle) {
+    public static bool apply(InputUpdater updater, bool ability0, bool ability1, bool ability2, bool up, bool left, bool down, bool right, ref byte angle) {
         var player = linkedPlayer(updater);
-        if (!Features.keyboardAim.Value || player == null || !player.UsesKeyboardAndMouse) return;
+        if (!Features.keyboardAim.Value || player == null || !player.UsesKeyboardAndMouse) return false;
         var state = states.GetOrCreateValue(updater);
         var mouse = mousePos(updater);
         var moved = (mouse - state.mouse).sqrMagnitude > mouseMoved;
@@ -43,11 +43,12 @@ public static class KeyboardAim {
         state.aiming = anyAbility;
         if (pressed != 0 && anyAbility) state.keys = true;
         else if (state.keys && state.fresh == 0 && (moved || started)) state.keys = false;
-        if (!state.keys) return;
+        if (!state.keys) return false;
         var x = ((state.fresh & 8) != 0 ? 1f : 0f) - ((state.fresh & 2) != 0 ? 1f : 0f);
         var y = ((state.fresh & 1) != 0 ? 1f : 0f) - ((state.fresh & 4) != 0 ? 1f : 0f);
         if (x != 0f || y != 0f) state.direction = new Vector2(x, y).normalized;
         angle = (byte)angleByte.Invoke(null, new object[] { (Vec2)state.direction });
+        return true;
     }
 }
 
@@ -69,6 +70,7 @@ public static class KeyboardAimProfilePatch {
     [HarmonyPrefix]
     private static void prefix(bool __3, bool __4, bool __5, ref byte __6, bool __7, bool __8, bool __9, bool __10) {
         if (KeyboardAim.updating == null) return;
-        KeyboardAim.apply(KeyboardAim.updating, __3, __4, __5, __7, __8, __9, __10, ref __6);
+        var keys = KeyboardAim.apply(KeyboardAim.updating, __3, __4, __5, __7, __8, __9, __10, ref __6);
+        AimAssist.apply(KeyboardAim.updating, keys, __3, __4, __5, ref __6);
     }
 }
