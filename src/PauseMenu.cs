@@ -200,6 +200,7 @@ public class PauseMenu : MonoBehaviour {
             hide();
             return;
         }
+        clickProfile();
         for (var i = 0; i < players.Count; i++) {
             bool confirm;
             bool cancel;
@@ -228,6 +229,17 @@ public class PauseMenu : MonoBehaviour {
             if (!value) return;
         }
         leave();
+    }
+
+    private void clickProfile() {
+        var mouse = Mouse.current;
+        if (!GameLobby.isOnlineGame || mouse == null || !mouse.leftButton.wasPressedThisFrame && !mouse.rightButton.wasPressedThisFrame) return;
+        var point = mouse.position.ReadValue();
+        for (var i = 0; i < players.Count && i < borders.Count; i++) {
+            if (!RectTransformUtility.RectangleContainsScreenPoint(borders[i].rectTransform, point, null)) continue;
+            SteamProfiles.open(players[i].steamId.Value);
+            return;
+        }
     }
 
     private static void read(Player player, out bool confirm, out bool cancel, out bool start) {

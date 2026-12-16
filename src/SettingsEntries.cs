@@ -526,7 +526,6 @@ public static class SettingsEntries {
         return new SettingsEntry[] {
             toggle("Overwrite settings menu", 0.68f, () => Features.overwriteSettings.Value, value => Features.overwriteSettings.Value = value),
             toggle("Overwrite pause menu", 0.68f, () => Features.overwritePause.Value, value => Features.overwritePause.Value = value),
-            toggle("Sudden death timer", 0.68f, () => Features.suddenTimer.Value, value => Features.suddenTimer.Value = value),
             toggle("Auto continue", 0.68f, () => Features.autoContinue.Value, value => Features.autoContinue.Value = value),
             toggle("Fix held leave button", 0.68f, () => Features.fixHeldLeave.Value, value => Features.fixHeldLeave.Value = value),
             toggle("Player memory", 0.68f, () => Features.playerMemory.Value, value => Features.playerMemory.Value = value),
@@ -534,12 +533,13 @@ public static class SettingsEntries {
             shared(toggle("Prevent ability swap", 0.68f, () => Features.preventSwap.Value, value => Features.preventSwap.Value = value)),
             toggle("8-directional keyboard aiming", 0.68f, () => Features.keyboardAim.Value, value => Features.keyboardAim.Value = value),
             toggle("Aim assist", 0.68f, () => Features.aimAssist.Value, value => Features.aimAssist.Value = value),
-            toggle("Display trajectories", 0.68f, () => Features.displayTrajectories.Value, value => Features.displayTrajectories.Value = value),
+            toggle("Optimize game", 0.68f, () => Features.optimizeGame.Value, value => Features.optimizeGame.Value = value),
             toggle("Mouse coloring", 0.68f, () => Features.mouseColoring.Value, value => Features.mouseColoring.Value = value),
+            toggle("Display sudden death timer", 0.68f, () => Features.suddenTimer.Value, value => Features.suddenTimer.Value = value),
             toggle("Display randomizations", 0.68f, () => Features.displayRandomizations.Value, value => Features.displayRandomizations.Value = value),
             toggle("Display timers", 0.68f, () => Features.displayTimers.Value, value => Features.displayTimers.Value = value),
             toggle("Display ping and FPS", 0.68f, () => Features.displayStats.Value, value => Features.displayStats.Value = value),
-            toggle("Optimize game", 0.68f, () => Features.optimizeGame.Value, value => Features.optimizeGame.Value = value)
+            toggle("Display trajectories", 0.68f, () => Features.displayTrajectories.Value, value => Features.displayTrajectories.Value = value)
         };
     }
 

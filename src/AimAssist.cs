@@ -10,8 +10,8 @@ public static class AimAssist {
         public int held;
     }
 
-    private const float mouseRadius = 2f;
-    private const float stickAngle = 25f;
+    private const float mouseRadius = 4f;
+    private const float stickAngle = 75f;
 
     private static readonly ConditionalWeakTable<InputUpdater, State> states = new ConditionalWeakTable<InputUpdater, State>();
     private static readonly AccessTools.FieldRef<InputUpdater, Player> linkedPlayer = AccessTools.FieldRefAccess<InputUpdater, Player>("linkedPlayer");
@@ -71,7 +71,7 @@ public static class AimAssist {
             if (!valid(player, other)) continue;
             var position = (Vector2)other.Position;
             var distance = (position - cursor).magnitude;
-            if (distance > mouseRadius + (float)other.Scale || distance >= best) continue;
+            if (distance > mouseRadius + 2f * (float)other.Scale || distance >= best) continue;
             best = distance;
             target = position;
         }
