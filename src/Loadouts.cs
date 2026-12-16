@@ -13,6 +13,14 @@ public class LoadoutBubbles : MonoBehaviour {
     public string shown;
 }
 
+public class ChoiceBubbles : MonoBehaviour {
+    public RectTransform row;
+    public Image back;
+    public Image[] icons;
+    public float size;
+    public string shown;
+}
+
 public static class Loadouts {
     private const string key = "SuperBoplBattle.loadout";
     private const string choosingKey = "SuperBoplBattle.choosing";
@@ -23,6 +31,7 @@ public static class Loadouts {
     private const float centerShare = 0.27f;
     private const float backPad = 0.12f;
     private const int backRadius = 32;
+    private const float choiceShare = 0.3f;
     private static readonly Color backFill = new Color(0.04f, 0.18f, 0.42f, 0.55f);
 
     private static string published;
@@ -32,9 +41,7 @@ public static class Loadouts {
     private static readonly AccessTools.FieldRef<AbilitySelectController, Player> controllerPlayer = AccessTools.FieldRefAccess<AbilitySelectController, Player>("player");
     private static readonly AccessTools.FieldRef<AbilitySelectController, bool> controllerOpen = AccessTools.FieldRefAccess<AbilitySelectController, bool>("isOpen");
     private static readonly AccessTools.FieldRef<AbilitySelectController, MidGameAbilitySelect> controllerCircles = AccessTools.FieldRefAccess<AbilitySelectController, MidGameAbilitySelect>("abilityCirclesParent");
-    private static readonly AccessTools.FieldRef<AbilitySelectController, Vector2[]> controllerPositions = AccessTools.FieldRefAccess<AbilitySelectController, Vector2[]>("abilityListOriginalPositions");
-    private static readonly AccessTools.FieldRef<AbilitySelectController, RectTransform> controllerDots = AccessTools.FieldRefAccess<AbilitySelectController, RectTransform>("busyDotsParent");
-    private static readonly HashSet<AbilitySelectController> previewing = new HashSet<AbilitySelectController>();
+    private static readonly AccessTools.FieldRef<AbilitySelectController, RectTransform> controllerCharacter = AccessTools.FieldRefAccess<AbilitySelectController, RectTransform>("character");
 
     private static bool hiding {
         get {
@@ -158,7 +165,7 @@ public static class Loadouts {
 
     private static void publishChoice(Steamworks.Data.Lobby lobby, Player player, bool open) {
         var names = new List<string>();
-        if (open && !hiding) {
+        if (open) {
             foreach (var ability in player.Abilities) {
                 if (ability != null) names.Add(ability.name);
             }
@@ -173,45 +180,79 @@ public static class Loadouts {
     private static string choiceOf(Steamworks.Data.Lobby lobby, Player player) {
         foreach (var connection in SteamManager.instance.connectedPlayers) {
             if (connection.id.Value != player.steamId.Value) continue;
-            if (connection.lobby_isReady || !connection.Connected) return "";
+            if (connection.lobby_isReady) return "";
             return lobby.GetMemberData(new Friend(connection.id), choosingKey);
         }
         return "";
     }
 
-    private static void preview(AbilitySelectController controller, string text) {
+    private static void showChoice(AbilitySelectController controller, string text) {
+        var bubbles = controller.GetComponent<ChoiceBubbles>();
+        if (string.IsNullOrEmpty(text)) {
+            if (bubbles != null && bubbles.row.gameObject.activeSelf) bubbles.row.gameObject.SetActive(false);
+            return;
+        }
         var circles = controllerCircles(controller);
-        if (circles == null || circles.CircleImages == null || circles.AbilityIcons == null) return;
+        if (circles == null || circles.AbilityIcons == null) return;
+        if (bubbles == null) bubbles = buildChoice(controller, circles);
+        if (bubbles == null) return;
+        if (!bubbles.row.gameObject.activeSelf) bubbles.row.gameObject.SetActive(true);
+        var key = text + (hiding ? "?" : "");
+        if (key == bubbles.shown) return;
+        bubbles.shown = key;
+        var list = circles.AbilityIcons;
+        var random = JoinRandomizer.indexIn(list);
         var parts = text.Split('|');
-        var count = circles.CircleImages.Length;
-        for (var i = 0; i < count; i++) {
+        var count = Mathf.Min(parts.Length, slotCount);
+        var step = bubbles.size * stepShare;
+        for (var i = 0; i < bubbles.icons.Length; i++) {
+            var bubble = bubbles.icons[i].transform.parent.gameObject;
             var index = count == 3 && i == 1 ? 2 : count == 3 && i == 2 ? 1 : i;
-            if (index >= parts.Length || circles.CircleImages[i] == null) continue;
-            var icon = circles.AbilityIcons.IndexOf(parts[index]);
-            if (icon >= 0) circles.CircleImages[i].sprite = circles.AbilityIcons.GetSprite(icon);
+            var icon = i < count ? list.IndexOf(parts[index]) : -1;
+            if (hiding && icon >= 0 && random >= 0) icon = random;
+            var used = icon >= 0;
+            if (bubble.activeSelf != used) bubble.SetActive(used);
+            if (!used) continue;
+            bubbles.icons[i].sprite = list.GetSprite(icon);
+            ((RectTransform)bubble.transform).anchoredPosition = new Vector2((i - (count - 1) * 0.5f) * step, 0f);
         }
-        var dots = controllerDots(controller);
-        if (dots != null && dots.gameObject.activeSelf) dots.gameObject.SetActive(false);
-        if (previewing.Contains(controller) && circles.gameObject.activeSelf) return;
-        previewing.Add(controller);
-        var positions = controllerPositions(controller);
-        for (var i = 0; i < circles.Circles.Length; i++) {
-            if (positions != null && i < positions.Length) circles.Circles[i].anchoredPosition = positions[i];
-            circles.Circles[i].localScale = Vector3.one;
-        }
-        circles.enabled = false;
-        circles.ArrowL.gameObject.SetActive(false);
-        circles.ArrowR.gameObject.SetActive(false);
-        circles.gameObject.SetActive(true);
+        var height = bubbles.size * (1f + backPad * 2f);
+        bubbles.back.rectTransform.sizeDelta = new Vector2((count - 1) * step + height, height);
+        bubbles.back.pixelsPerUnitMultiplier = backRadius * 2f / height;
+        bubbles.row.anchoredPosition = new Vector2(0f, -height * 0.5f);
     }
 
-    private static void release(AbilitySelectController controller, bool hide) {
-        if (!previewing.Remove(controller)) return;
-        var circles = controllerCircles(controller);
-        if (circles == null) return;
-        if (hide) circles.gameObject.SetActive(false);
-        circles.ArrowL.gameObject.SetActive(true);
-        circles.ArrowR.gameObject.SetActive(true);
+    private static ChoiceBubbles buildChoice(AbilitySelectController controller, MidGameAbilitySelect circles) {
+        var character = controllerCharacter(controller);
+        if (character == null || circles.Circles == null || circles.Circles.Length == 0) return null;
+        var source = circles.Circles[0];
+        var bubbles = controller.gameObject.AddComponent<ChoiceBubbles>();
+        bubbles.row = UiKit.rect("Choice", character);
+        bubbles.row.anchorMin = bubbles.row.anchorMax = new Vector2(0.5f, 0f);
+        bubbles.row.pivot = new Vector2(0.5f, 0.5f);
+        bubbles.row.sizeDelta = Vector2.zero;
+        var back = UiKit.rect("Back", bubbles.row);
+        back.anchorMin = back.anchorMax = back.pivot = new Vector2(0.5f, 0.5f);
+        bubbles.back = UiKit.fill(back, backFill, backRadius);
+        var height = character.rect.height > 0f ? character.rect.height : source.rect.height * 2f;
+        bubbles.size = height * choiceShare;
+        var ratio = source.rect.height > 0f ? bubbles.size / source.rect.height : choiceShare;
+        bubbles.icons = new Image[slotCount];
+        for (var i = 0; i < slotCount; i++) {
+            var copy = Object.Instantiate(source.gameObject, bubbles.row, false);
+            copy.name = "Ability " + i;
+            var rect = (RectTransform)copy.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.localScale = new Vector3(ratio, ratio, 1f);
+            rect.localRotation = Quaternion.identity;
+            foreach (var image in copy.GetComponentsInChildren<Image>(true)) {
+                image.raycastTarget = false;
+            }
+            bubbles.icons[i] = copy.transform.GetChild(0).GetComponent<Image>();
+            copy.SetActive(false);
+        }
+        bubbles.shown = null;
+        return bubbles;
     }
 
     [HarmonyPatch(typeof(AbilitySelectController), "Update")]
@@ -222,22 +263,11 @@ public static class Loadouts {
             var player = controllerPlayer(__instance);
             if (player == null || !GameLobby.isOnlineGame || GameLobby.isPlayingAReplay || manager == null || !SteamClient.IsValid || !manager.currentLobby.Id.IsValid) return;
             if (player.IsLocalPlayer) {
-                release(__instance, false);
+                showChoice(__instance, "");
                 publishChoice(manager.currentLobby, player, controllerOpen(__instance));
                 return;
             }
-            var text = choiceOf(manager.currentLobby, player);
-            if (string.IsNullOrEmpty(text)) release(__instance, true);
-            else preview(__instance, text);
-        }
-    }
-
-    [HarmonyPatch(typeof(AbilitySelectController), nameof(AbilitySelectController.SetPlayer))]
-    public static class Reassign {
-        [HarmonyPostfix]
-        private static void postfix(AbilitySelectController __instance) {
-            previewing.RemoveWhere(item => item == null);
-            release(__instance, false);
+            showChoice(__instance, choiceOf(manager.currentLobby, player));
         }
     }
 }

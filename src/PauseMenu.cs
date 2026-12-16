@@ -253,6 +253,12 @@ public class PauseMenu : MonoBehaviour {
         return pad != null && pad.IsUsable_() && pad.startButton.wasPressedThisFrame;
     }
 
+    public static bool scorePausePressed(Player player) {
+        if (pausePressed(player)) return true;
+        var pad = player.inputDevice as Gamepad;
+        return !player.UsesKeyboardAndMouse && pad != null && pad.IsUsable_() && pad.buttonEast.wasPressedThisFrame;
+    }
+
     private static bool buttonsHeld() {
         var keyboard = Keyboard.current;
         if (keyboard != null && (keyboard.spaceKey.isPressed || keyboard.enterKey.isPressed || keyboard.escapeKey.isPressed)) return true;
@@ -329,7 +335,7 @@ public class PauseMenu : MonoBehaviour {
                 if (player.HasAbilitySelectOpenend) return true;
                 if (ScoreInput.leaveDown(player)) pressed = true;
             }
-            return !pressed || !show(PauseMode.score);
+            return !pressed;
         }
     }
 

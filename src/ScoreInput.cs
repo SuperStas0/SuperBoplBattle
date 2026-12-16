@@ -111,6 +111,14 @@ public static class ScoreInput {
                 }
             }
         }
+        if (waiting(players)) {
+            foreach (var player in players) {
+                if (player.IsLocalPlayer && PauseMenu.scorePausePressed(player)) {
+                    PauseMenu.show(PauseMode.score);
+                    break;
+                }
+            }
+        }
         forceStart = ready(players);
         if (forceStart && GameLobby.isOnlineGame) pressed = Time.unscaledTime;
         active = true;
@@ -125,6 +133,14 @@ public static class ScoreInput {
             if ((!online || player.IsLocalPlayer) && player.HasAbilitySelectOpenend) return false;
         }
         return !online || Time.unscaledTime - pressed >= pressGap && othersReady(players);
+    }
+
+    private static bool waiting(List<Player> players) {
+        if (!GameLobby.isOnlineGame || !PauseMenu.onlineOn || loading || stale || PauseMenu.open || PauseMenu.closedNow || SettingsMenu.blocking || !GameSession.IsInitialized()) return false;
+        foreach (var player in players) {
+            if (player.IsLocalPlayer && player.HasAbilitySelectOpenend) return false;
+        }
+        return !othersReady(players);
     }
 
     private static bool othersReady(List<Player> players) {
