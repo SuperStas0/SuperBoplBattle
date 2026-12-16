@@ -48,7 +48,6 @@ public static class BlackHoles {
             }
             else shrinkInverse = ray.blackHoleGrowthInverse01;
         }
-        if (found || attempts >= 3) Plugin.log.LogInfo("Black hole ray inverses: grow " + (float)growInverse + ", shrink " + (float)shrinkInverse);
     }
 
     [HarmonyPatch(typeof(BlackHole), "Awake")]
