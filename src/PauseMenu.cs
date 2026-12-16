@@ -70,8 +70,9 @@ public class PauseMenu : MonoBehaviour {
     private bool begin(PauseMode value) {
         if (Settings.Get() == null || LocalizedText.localizationTable == null) return false;
         mode = value;
-        players = new List<Player>(PlayerHandler.Get().PlayerList());
-        if (GameLobby.isOnlineGame) players.RemoveAll(player => !player.IsLocalPlayer);
+        var held = new List<Player>(PlayerHandler.Get().PlayerList());
+        if (GameLobby.isOnlineGame) held.RemoveAll(player => !player.IsLocalPlayer);
+        players = held.FindAll(player => player.UsesKeyboardAndMouse || player.inputDevice is Gamepad);
         if (players.Count == 0) return false;
         confirmed = new bool[players.Count];
         try {
@@ -88,7 +89,7 @@ public class PauseMenu : MonoBehaviour {
         if (mode == PauseMode.match) {
             if (!holding) {
                 ignored.Clear();
-                foreach (var player in players) {
+                foreach (var player in held) {
                     ignored[player] = player.ignoreAllInputs;
                     player.ignoreAllInputs = true;
                 }
