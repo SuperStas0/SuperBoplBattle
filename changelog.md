@@ -1,3 +1,10 @@
+## 2.2.4
+- Fixed pause menu with bots
+- Fixed loadout preview during online match
+- Fixed pause menu during changing loadout in online match
+- Fixed tutorial interaction
+- Leaving online match goes to online menu
+
 ## 2.2.3
 - Small fixes
 
