@@ -20,7 +20,10 @@ public static class Features {
     public static ConfigEntry<bool> displayStats;
     public static ConfigEntry<bool> displayRandomizations;
     public static ConfigEntry<bool> optimizeGame;
-    public static ConfigEntry<bool> naturalSpawns;
+    public static ConfigEntry<double> spawnInterval;
+    public static ConfigEntry<double> spawnAmount;
+    public static ConfigEntry<bool> bypassScaleCap;
+    public static ConfigEntry<bool> bypassCloneCap;
     public static ConfigEntry<bool> randomMirror;
     public static ConfigEntry<bool> help;
     public static ConfigEntry<bool> hideAbilities;
@@ -49,13 +52,16 @@ public static class Features {
         fairDraw = config.Bind("Match", "FairDraw", false, "If the winning team dies before the score screen appears, the round is a draw. Every team eliminated within the win sequence length (2 seconds by default) before the last death also wins. Online only in modded lobbies.");
         displayRandomizations = config.Bind("Features", "DisplayRandomizations", true, "Shows the rolled multipliers in the bottom left corner at the start of every round, and the rolled ability values next to the players.");
         displayStats = config.Bind("Features", "DisplayPingAndFps", true, "Shows FPS in the bottom right corner, online also the highest ping to the other players. Online matches show the ping of other players below their character on the score screen and after they die.");
-        optimizeGame = config.Bind("Features", "OptimizeGame", true, "Runs parts of the game more efficiently without changing the simulation: rope physics and rope meshes run on the main thread instead of the thread pool, which stalls on CPUs with few cores, and platform slime trail cameras skip frames where they have nothing to draw. Safe in every online lobby.");
+        optimizeGame = config.Bind("Features", "OptimizeGame", true, "Runs parts of the game more efficiently without changing the simulation: rope physics and rope meshes run on the main thread instead of the thread pool, which stalls on CPUs with few cores, platform slime trail cameras skip frames where they have nothing to draw, and online the hidden debug text and unused packet log strings are no longer built every frame. Safe in every online lobby.");
         displayTimers = config.Bind("Features", "DisplayTimers", true, "Shows bars below players that shrink to the middle while a timed ability runs: rock duration, time stop wind-up, time stop duration, beam duration and magnet duration. Red at the start, cyan at the end.");
         help = config.Bind("Features", "HelpPopups", true, "Settings menu: shows a popup with an explanation next to the hovered or selected setting.");
         preventSwap = config.Bind("Match", "PreventAbilitySwap", true, "Removes the option to edit the ability loadout when dead and on the score screen.");
         hideAbilities = config.Bind("Match", "HideAbilities", false, "Shows the random ability icon above players instead of their abilities. Cooldown display and fading still work.");
         guaranteeOffense = config.Bind("Match", "GuaranteeOffensiveWeapon", false, "If a player starts with at least one random slot and none of the starting abilities is offensive, the last random slot is rerolled until it is offensive. Uses the game's offensive ability flag. Banned abilities are not rolled.");
-        naturalSpawns = config.Bind("Match", "NaturalAbilitySpawning", true, "Abilities drop from the sky during a match. Off removes them.");
+        spawnInterval = config.Bind("Match", "NaturalSpawnInterval", 40.0, new ConfigDescription("Seconds between abilities dropping from the sky.", new AcceptableValueRange<double>(1.0, 120.0)));
+        spawnAmount = config.Bind("Match", "NaturalSpawnAmount", 3.0, new ConfigDescription("Number of abilities dropping from the sky per round. 0 removes them.", new AcceptableValueRange<double>(0.0, 20.0)));
+        bypassScaleCap = config.Bind("Match", "BypassScaleCap", false, "Removes the smallest and largest player scale. Below the vanilla smallest scale, growth and shrink rays change the scale relatively, so a shrink hit halves a small player.");
+        bypassCloneCap = config.Bind("Match", "BypassCloneCap", false, "Removes the limit of 16 clones.");
         randomMirror = config.Bind("Match", "RandomMirroring", false, "Random ability slots are rolled once per slot position at round start, so every player with a random slot in that position gets the same ability. Randomize abilities after use rolls from a shared seed, so mirrored players get the same abilities after use.");
         rerollAfterUse = config.Bind("Match", "RerollAfterUse", false, "A used ability turns into another random ability and starts its cooldown. Teleport and Tesla coil change after 2 uses. Banned abilities are not rolled.");
         cooldownTenths = config.Bind("Match", "AbilityCooldownTenths", 10.0, new ConfigDescription("Cooldown multiplier in tenths. 10 is 1x, 0 is no cooldown.", new AtLeast<double>(0.0)));
@@ -68,7 +74,7 @@ public static class Features {
     }
 
     public static ConfigEntryBase[] matchEntries() {
-        return new ConfigEntryBase[] { fairDraw, hideAbilities, guaranteeOffense, naturalSpawns, randomMirror, rerollAfterUse, cooldownTenths, castTenths, jumpTenths, jumps, playerScale, projScaleTenths, projSpeedTenths, SuddenDeath.timeEntry };
+        return new ConfigEntryBase[] { fairDraw, hideAbilities, guaranteeOffense, spawnInterval, spawnAmount, bypassScaleCap, bypassCloneCap, randomMirror, rerollAfterUse, cooldownTenths, castTenths, jumpTenths, jumps, playerScale, projScaleTenths, projSpeedTenths, SuddenDeath.timeEntry };
     }
 
     public static void resetMatch() {

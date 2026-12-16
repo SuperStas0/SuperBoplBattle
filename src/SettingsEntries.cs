@@ -121,6 +121,8 @@ public static class SettingsEntries {
     private static readonly Scale playerScaleTenths = new Scale { origin = -20.0, unit = 10.0, signed = true };
     private static readonly Scale jumpSteps = new Scale { origin = 1.0, whole = true, floor = 1.0, ceiling = 3.0 };
     private static readonly string[] jumpNames = new string[] { "1", "2", "3" };
+    private static readonly Scale spawnSeconds = new Scale { origin = 1.0, suffix = "s", whole = true, floor = 1.0, ceiling = 120.0 };
+    private static readonly Scale spawnCount = new Scale { whole = true, floor = 0.0, ceiling = 20.0 };
 
     public static SettingsEntry[] general() {
         var settings = Settings.Get();
@@ -165,6 +167,20 @@ public static class SettingsEntries {
         return toggle(label, 0.4f, () => state, value => state = value);
     }
 
+    private static string[] spawnIntervalNames() {
+        var names = new string[120];
+        for (var i = 0; i < names.Length; i++) {
+            names[i] = i + 1 + "s";
+        }
+        return names;
+    }
+
+    private static string[] spawnAmountNames() {
+        var names = numbered(21, "");
+        names[0] = "OFF";
+        return names;
+    }
+
     private static string[] numbered(int count, string suffix) {
         var names = new string[count];
         for (var i = 0; i < count; i++) {
@@ -202,8 +218,19 @@ public static class SettingsEntries {
         var amount = card("Abilities amount", Rando.amountOn, new SettingsEntry[] { amountFixed }, new SettingsEntry[] { amountOne, amountTwo }, null,
             () => "3 abilities: " + Numbers.text(Math.Max(0.0, 100.0 - Rando.amountTwo.Value - Rando.amountOne.Value), 1.0) + "%");
         amount.wide = true;
+        var interval = defaults(slider("", spawnIntervalNames(), 39, spawnSeconds, () => Features.spawnInterval.Value, value => Features.spawnInterval.Value = value), Features.spawnInterval, null);
+        interval.prefix = "Every: ";
+        var drops = defaults(slider("", spawnAmountNames(), 3, spawnCount, () => Features.spawnAmount.Value, value => Features.spawnAmount.Value = value), Features.spawnAmount, null);
+        drops.prefix = "Drops: ";
+        var intervalRange = rangeOf(spawnIntervalNames(), new int[] { 19, 59 }, Rando.spawnIntervalMin, Rando.spawnIntervalMax, spawnSeconds);
+        intervalRange.prefix = "Every: ";
+        var dropsRange = rangeOf(spawnAmountNames(), new int[] { 0, 5 }, Rando.spawnAmountMin, Rando.spawnAmountMax, spawnCount);
+        dropsRange.prefix = "Drops: ";
+        var spawning = card("Natural ability spawning", Rando.spawnOn, new SettingsEntry[] { interval, drops }, new SettingsEntry[] { intervalRange, dropsRange }, null, null);
+        spawning.wide = true;
         return new SettingCard[] {
             amount,
+            spawning,
             card("Hide abilities", Rando.hideOn, new SettingsEntry[] {
                 toggle("Hide abilities", 0f, () => Features.hideAbilities.Value, value => Features.hideAbilities.Value = value)
             }, new SettingsEntry[] { chance("Chance: ", -1, Rando.hideChance) }, toggle("Unique hide", 0f, () => Rando.hideUnique.Value, value => Rando.hideUnique.Value = value), null),
@@ -235,10 +262,11 @@ public static class SettingsEntries {
 
     public static SettingsEntry[] matchBand() {
         return new SettingsEntry[] {
-            shared(toggle("Natural ability spawning", 0f, () => Features.naturalSpawns.Value, value => Features.naturalSpawns.Value = value)),
             shared(toggle("Guarantee offensive weapon", 0f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value)),
             shared(toggle("Random mirroring", 0f, () => Features.randomMirror.Value, value => Features.randomMirror.Value = value)),
-            moddedOnly(shared(toggle("Fair draw", 0f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value)))
+            moddedOnly(shared(toggle("Fair draw", 0f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value))),
+            shared(toggle("Bypass scale cap", 0f, () => Features.bypassScaleCap.Value, value => Features.bypassScaleCap.Value = value)),
+            shared(toggle("Bypass clone cap", 0f, () => Features.bypassCloneCap.Value, value => Features.bypassCloneCap.Value = value))
         };
     }
 

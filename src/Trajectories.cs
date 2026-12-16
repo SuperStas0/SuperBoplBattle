@@ -41,7 +41,7 @@ public class TrajectoryLine : MonoBehaviour {
     private LineRenderer line;
 
     public static void attach(MonoBehaviour owner, BowTransform bowPart, ThrowItem2 throwPart, Missile missilePart) {
-        if (owner.GetComponent<TrajectoryLine>() != null) return;
+        if (owner.GetComponentInParent<TrajectoryLine>(true) != null || owner.GetComponentInChildren<TrajectoryLine>(true) != null) return;
         var item = owner.gameObject.AddComponent<TrajectoryLine>();
         item.bow = bowPart;
         item.thrower = throwPart;
@@ -82,6 +82,8 @@ public class TrajectoryLine : MonoBehaviour {
 
     private void create() {
         if (material == null) material = new Material(Shader.Find("Sprites/Default"));
+        var copied = transform.Find("Trajectory");
+        if (copied != null) Destroy(copied.gameObject);
         var holder = new GameObject("Trajectory");
         holder.transform.SetParent(transform, false);
         line = holder.AddComponent<LineRenderer>();

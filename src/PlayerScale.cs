@@ -45,7 +45,8 @@ public static class PlayerScale {
             if (!found && attempts < 3) look();
             var change = tenths > 0.0 ? growHit : shrinkHit;
             var scale = Fix.One + change * (Fix)(System.Math.Abs(tenths) / 10.0);
-            player.Scale = scale < smallest ? smallest : scale;
+            if (ScaleCap.active) player.Scale = ScaleCap.actual(scale);
+            else player.Scale = scale < smallest ? smallest : scale;
         }
     }
 }

@@ -39,6 +39,11 @@ public static class Rando {
     public static ConfigEntry<double> playerScaleMin;
     public static ConfigEntry<double> playerScaleMax;
     public static ConfigEntry<bool> playerScaleUnique;
+    public static ConfigEntry<bool> spawnOn;
+    public static ConfigEntry<double> spawnIntervalMin;
+    public static ConfigEntry<double> spawnIntervalMax;
+    public static ConfigEntry<double> spawnAmountMin;
+    public static ConfigEntry<double> spawnAmountMax;
 
     private static readonly List<ConfigEntryBase> entries = new List<ConfigEntryBase>();
 
@@ -96,6 +101,11 @@ public static class Rando {
         playerScaleMin = bind(config, "PlayerScaleMinTenths", -10.0, null, "Lowest rolled initial player size in tenths of ray hits.");
         playerScaleMax = bind(config, "PlayerScaleMaxTenths", 10.0, null, "Highest rolled initial player size in tenths of ray hits.");
         playerScaleUnique = bind(config, "PlayerScaleUnique", false, "Off rolls one size per round for all players. On rolls a size for every player.");
+        spawnOn = bind(config, "NaturalSpawnOn", false, "Rolls the natural ability spawning interval and amount every round.");
+        spawnIntervalMin = bind(config, "NaturalSpawnIntervalMin", 20.0, new AcceptableValueRange<double>(1.0, 120.0), "Lowest rolled seconds between natural ability spawns.");
+        spawnIntervalMax = bind(config, "NaturalSpawnIntervalMax", 60.0, new AcceptableValueRange<double>(1.0, 120.0), "Highest rolled seconds between natural ability spawns.");
+        spawnAmountMin = bind(config, "NaturalSpawnAmountMin", 0.0, new AcceptableValueRange<double>(0.0, 20.0), "Lowest rolled number of natural ability spawns.");
+        spawnAmountMax = bind(config, "NaturalSpawnAmountMax", 5.0, new AcceptableValueRange<double>(0.0, 20.0), "Highest rolled number of natural ability spawns.");
     }
 
     public static void reset() {

@@ -30,12 +30,14 @@ public static class OldKeys {
         new string[] { "Randomizer.UniqueAbilityProperties", "Abilities.UniqueProperties" },
         new string[] { "Randomizer.RerollAfterUseOn", "Match.RerollAfterUse" },
         new string[] { "Randomizer.DisplayRandomizations", "Features.DisplayRandomizations" },
-        new string[] { "Features.FairDraw", "Match.FairDraw" }
+        new string[] { "Features.FairDraw", "Match.FairDraw" },
+        new string[] { "Match.NaturalAbilitySpawning", "Match.NaturalSpawnAmount" }
     };
 
     private static readonly HashSet<string> oldUses = new HashSet<string> { "Match.BlackHoleUses", "Randomizer.BlackHoleUsesMin", "Randomizer.BlackHoleUsesMax" };
 
     private static string convert(string key, string value) {
+        if (key == "Match.NaturalAbilitySpawning") return value.Trim().ToLowerInvariant() == "false" ? "0" : "3";
         return oldUses.Contains(key) && value.Trim() == oldUnlimited ? Round.unlimited.ToString() : value;
     }
 

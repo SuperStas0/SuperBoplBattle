@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace SuperBoplBattle;
 
@@ -65,6 +66,8 @@ public class PadNav {
     }
 
     private static bool under(Focus item, Vector2 point) {
+        var clip = item.rect.GetComponentInParent<RectMask2D>();
+        if (clip != null && !RectTransformUtility.RectangleContainsScreenPoint(clip.rectTransform, point, null)) return false;
         return RectTransformUtility.RectangleContainsScreenPoint(item.hover != null ? item.hover : item.rect, point, null);
     }
 

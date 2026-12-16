@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using BoplFixedMath;
 using HarmonyLib;
+using Steamworks;
+using Steamworks.Data;
 using UnityEngine;
 
 namespace SuperBoplBattle;
@@ -96,6 +98,28 @@ public static class GameOptimizations {
             for (var i = 0; i < bodies.Length; i++) {
                 if (bodies[i].enabled) bodies[i].ropeMesh.UpdateMesh(bodies[i], type);
             }
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(Host), "renderDebugText")]
+    public static class DebugText {
+        [HarmonyPrefix]
+        private static bool prefix(Host __instance) {
+            if (!Features.optimizeGame.Value) return true;
+            var text = __instance.DebugTextRenderer;
+            return text != null && text.enabled && text.gameObject.activeInHierarchy;
+        }
+    }
+
+    [HarmonyPatch(typeof(Client), nameof(Client.SendPacket))]
+    public static class SendPacket {
+        private static readonly AccessTools.FieldRef<Client, Connection> connection = AccessTools.FieldRefAccess<Client, Connection>("connection");
+
+        [HarmonyPrefix]
+        private static bool prefix(Client __instance, byte[] data, int ExtraInputDelayMillis, int ExtraRandomInputDelay, SendType sendType) {
+            if (!Features.optimizeGame.Value || ExtraInputDelayMillis > 0 || ExtraRandomInputDelay > 0) return true;
+            connection(__instance).SendMessage(data, sendType);
             return false;
         }
     }

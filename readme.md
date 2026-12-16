@@ -100,3 +100,5 @@ Build output: `bin\Release\netstandard2.1\SuperBoplBattle.dll`
   - [NoAbilitySpawn](https://thunderstore.io/c/bopl-battle/p/000Diggity000/NoAbilitySpawn/) by 000Diggity000
   - [DoubleJump](https://thunderstore.io/c/bopl-battle/p/thepro/DoubleJump/) by thepro
   - [MapSelector](https://thunderstore.io/c/bopl-battle/p/MapMakerTeam/MapSelector/) by MapMakerTeam
+  - [NoSizeCaps](https://thunderstore.io/c/bopl-battle/p/WackyModer/NoSizeCaps/) by WackyModer
+  - [NoCloneLimit](https://thunderstore.io/c/bopl-battle/p/DavidLovesJellyCarWorlds/NoCloneLimit/) by DavidLovesJellyCarWorlds

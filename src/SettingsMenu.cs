@@ -11,20 +11,8 @@ using UnityEngine.UI;
 
 namespace SuperBoplBattle;
 
-public class PageFit : MonoBehaviour {
-    public float needed;
-
-    private void LateUpdate() {
-        var rect = (RectTransform)transform;
-        var height = rect.rect.height;
-        if (height <= 0f) return;
-        var scale = Mathf.Min(1f, height / needed);
-        if (rect.localScale.x != scale) rect.localScale = new Vector3(scale, scale, 1f);
-    }
-}
-
 public class SettingsMenu : MonoBehaviour {
-    private const float cardGap = 14f;
+    private const float cardGap = 20f;
     private const float cardColumnGap = 24f;
     private const float holdLimit = 3f;
     private const float tabWidth = 240f;
@@ -66,6 +54,7 @@ public class SettingsMenu : MonoBehaviour {
     private GameObject matchPage;
     private AbilitiesPage abilities;
     private MapsPage maps;
+    private ScrollArea matchScroll;
     private Cards cards;
     private PresetsPopup presets;
     private ContactPopup contact;
@@ -228,6 +217,7 @@ public class SettingsMenu : MonoBehaviour {
         help.update(target, Features.help.Value, pointerMode);
         if (page == 2 && !vanillaLobby) abilities.update(target);
         if (page == 3 && !vanillaLobby) maps.update();
+        if (page == 1 && !vanillaLobby) matchScroll.update();
     }
 
     private Focus headerAt(Vector2 point) {
@@ -439,15 +429,25 @@ public class SettingsMenu : MonoBehaviour {
         matchPage = match.gameObject;
         var list = SettingsEntries.matchCards();
         var step = Cards.gridHeight + cardGap;
-        var first = Cards.height + cardGap;
-        var perColumn = list.Length / 2;
-        matchCell(cards.band(match, "Match options", SettingsEntries.matchBand()), 0f, 1f, 0f, Cards.height);
-        matchCell(cards.card(match, list[0], true), 0f, 1f, first, Cards.gridHeight);
-        for (var i = 1; i < list.Length; i++) {
-            var side = (i - 1) / perColumn * 0.5f;
-            matchCell(cards.card(match, list[i], true), side, side + 0.5f, first + (1 + (i - 1) % perColumn) * step, Cards.gridHeight);
+        matchScroll = new ScrollArea(match, nav, step);
+        var area = matchScroll.content;
+        matchCell(cards.band(area, "Match options", SettingsEntries.matchBand()), 0f, 1f, 0f, Cards.height);
+        var top = Cards.height + cardGap;
+        var narrow = new List<SettingCard>();
+        foreach (var item in list) {
+            if (!item.wide) {
+                narrow.Add(item);
+                continue;
+            }
+            matchCell(cards.card(area, item, true), 0f, 1f, top, Cards.gridHeight);
+            top += step;
         }
-        match.gameObject.AddComponent<PageFit>().needed = first + (perColumn + 1) * step - cardGap;
+        var perColumn = (narrow.Count + 1) / 2;
+        for (var i = 0; i < narrow.Count; i++) {
+            var side = i / perColumn * 0.5f;
+            matchCell(cards.card(area, narrow[i], true), side, side + 0.5f, top + i % perColumn * step, Cards.gridHeight);
+        }
+        matchScroll.resize(top + perColumn * step - cardGap);
         abilities = new AbilitiesPage(inner, nav, cards);
         maps = new MapsPage(inner, nav, cards);
         var resetAction = new System.Action(() => {
@@ -773,6 +773,7 @@ public class SettingsMenu : MonoBehaviour {
         }
         if (index == 2 && !blocked) abilities.update(null);
         if (index == 3 && !blocked) maps.update();
+        if (index == 1 && !blocked) matchScroll.update();
         refresh();
     }
 

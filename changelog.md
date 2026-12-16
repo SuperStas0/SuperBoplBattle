@@ -2,6 +2,11 @@
 - Open Steam profiles from avatars, lobby list, chat and pause menu
 - Trajectory display for Bow, Grenade, Smoke and Missile
 - Aim assist for Growth ray, Shrink ray, Blink gun and Grappling hook
+- Bypass scale cap and bypass clone cap match options
+- Natural ability spawning interval and amount, with randomization
+- Scrollable match page
+- More optimizations
+- Shorter help popups
 
 ## 2.2.4
 - Fixed pause menu with bots

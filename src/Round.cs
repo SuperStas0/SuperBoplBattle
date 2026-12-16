@@ -38,6 +38,9 @@ public static class Round {
     private static int scale;
     private static bool playerScaleOn;
     private static bool playerScaleUnique;
+    private static bool spawnOn;
+    private static int spawnEvery = 40;
+    private static int spawnCount = 3;
     private static double playerScaleShared;
     private static readonly Dictionary<int, double> playerScales = new Dictionary<int, double>();
 
@@ -192,6 +195,29 @@ public static class Round {
                 hidden[i] = Rando.hideUnique.Value ? chance(Rando.hideChance.Value) : shared;
             }
         }
+        spawnOn = enabled && Rando.spawnOn.Value;
+        if (spawnOn) {
+            spawnEvery = next(whole(Rando.spawnIntervalMin.Value), whole(Rando.spawnIntervalMax.Value));
+            spawnCount = next(whole(Rando.spawnAmountMin.Value), whole(Rando.spawnAmountMax.Value));
+        }
+    }
+
+    private static int whole(double value) {
+        return (int)System.Math.Round(value, System.MidpointRounding.AwayFromZero);
+    }
+
+    public static int spawnInterval {
+        get {
+            if (live && spawnOn) return spawnEvery;
+            return modded ? whole(Features.spawnInterval.Value) : 40;
+        }
+    }
+
+    public static int spawnAmount {
+        get {
+            if (live && spawnOn) return spawnCount;
+            return modded ? whole(Features.spawnAmount.Value) : 3;
+        }
     }
 
     public static void end() {
@@ -306,6 +332,12 @@ public static class Round {
         if (castOn) rows.Add(row("Cast time", Rando.castMin.Value / 10.0, Rando.castMax.Value / 10.0, false, cast));
         if (projScaleOn) rows.Add(row("Projectile scale", Rando.projScaleMin.Value / 10.0, Rando.projScaleMax.Value / 10.0, true, projScale));
         if (projSpeedOn) rows.Add(row("Projectile speed", Rando.projSpeedMin.Value / 10.0, Rando.projSpeedMax.Value / 10.0, true, projSpeed));
+        if (spawnOn) {
+            var item = new RollRow();
+            item.label = "Ability drops";
+            item.add(spawnCount + " every " + spawnEvery + "s", RollColors.hex(spawnCount / (double)System.Math.Max(spawnEvery, 1), whole(Rando.spawnAmountMin.Value) / Rando.spawnIntervalMax.Value, whole(Rando.spawnAmountMax.Value) / Rando.spawnIntervalMin.Value, true));
+            rows.Add(item);
+        }
         if (playerScaleOn) {
             var item = new RollRow();
             var players = PlayerHandler.Get().PlayerList();
