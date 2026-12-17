@@ -36,6 +36,11 @@ public static class PlayerScale {
         if (found || attempts >= 3) Plugin.log.LogInfo("Player ray hits: grow " + (float)growHit + ", shrink " + (float)shrinkHit);
     }
 
+    public static Fix shrinkSize(Fix fallback) {
+        if (!found && attempts < 3) look();
+        return shrinkHit < Fix.Zero ? -shrinkHit : fallback;
+    }
+
     [HarmonyPostfix]
     private static void postfix() {
         if (!Round.modded) return;

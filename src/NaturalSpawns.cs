@@ -13,8 +13,9 @@ public static class NaturalSpawns {
     private static bool prefix(AbilitySpawner __instance) {
         if (!Round.modded) return true;
         var amount = Round.spawnAmount;
-        if (amount <= 0 || spawns(__instance) >= amount) return false;
-        delay(__instance) = (Fix)(long)Round.spawnInterval;
+        var interval = Round.spawnInterval;
+        if (amount <= 0 || interval <= 0 || spawns(__instance) >= amount) return false;
+        delay(__instance) = (Fix)(long)interval;
         limit(__instance) = amount;
         return true;
     }

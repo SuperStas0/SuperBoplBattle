@@ -53,7 +53,7 @@ public static class Help {
         add("Unique scales", "Rolls a separate scale for each player", "scales.png", 470f);
         add("Display randomizations", "Displays randomized values on round start", "display.png", 480f);
         add("Natural ability spawning", "How often and how many abilities drop from the sky", null);
-        add("Bypass scale cap", "Removes the player scale limits. Small players change size relatively", null);
+        add("Bypass scale cap", "Removes the player scale limits. Below the vanilla minimum, a shrink hit halves the player", null);
         add("Bypass clone cap", "Removes the limit of 16 clones", null);
         add("Random mirroring", "Random abilities are the same for every player", "mirror.png", 340f);
         add("Help", "Shows help popups for all settings on hover", null);

@@ -32,20 +32,29 @@ public class TrajectoryLine : MonoBehaviour {
     private static readonly AccessTools.FieldRef<ThrowItem2, BoplBody> throwGrenadeBody = AccessTools.FieldRefAccess<ThrowItem2, BoplBody>("grenadeBody");
     private static readonly AccessTools.FieldRef<Missile, BoplBody> missileBody = AccessTools.FieldRefAccess<Missile, BoplBody>("body");
     private static readonly AccessTools.FieldRef<Missile, FixTransform> missileTransform = AccessTools.FieldRefAccess<Missile, FixTransform>("fixTrans");
+    private static readonly AccessTools.FieldRef<MachoThrow2, Boulder> boulderHeld = AccessTools.FieldRefAccess<MachoThrow2, Boulder>("heldBoulder");
+    private static readonly AccessTools.FieldRef<MachoThrow2, MachoThrow2.ThrowState> boulderState = AccessTools.FieldRefAccess<MachoThrow2, MachoThrow2.ThrowState>("state");
+    private static readonly AccessTools.FieldRef<MachoThrow2, bool> boulderFacing = AccessTools.FieldRefAccess<MachoThrow2, bool>("facingRight");
+    private static readonly AccessTools.FieldRef<MachoThrow2, DPhysicsBox> boulderHurtbox = AccessTools.FieldRefAccess<MachoThrow2, DPhysicsBox>("hurtbox");
+    private static readonly AccessTools.FieldRef<MachoThrow2, PlayerBody> boulderBody = AccessTools.FieldRefAccess<MachoThrow2, PlayerBody>("body");
+    private static readonly AccessTools.FieldRef<MachoThrow2, Player> boulderPlayer = AccessTools.FieldRefAccess<MachoThrow2, Player>("player");
     private static readonly Vector3[] points = new Vector3[maxSteps + 1];
     private static Material material;
+    private static int skipped;
 
     public BowTransform bow;
     public ThrowItem2 thrower;
     public Missile missile;
+    public MachoThrow2 boulder;
     private LineRenderer line;
 
-    public static void attach(MonoBehaviour owner, BowTransform bowPart, ThrowItem2 throwPart, Missile missilePart) {
+    public static void attach(MonoBehaviour owner, BowTransform bowPart, ThrowItem2 throwPart, Missile missilePart, MachoThrow2 boulderPart = null) {
         if (owner.GetComponentInParent<TrajectoryLine>(true) != null || owner.GetComponentInChildren<TrajectoryLine>(true) != null) return;
         var item = owner.gameObject.AddComponent<TrajectoryLine>();
         item.bow = bowPart;
         item.thrower = throwPart;
         item.missile = missilePart;
+        item.boulder = boulderPart;
     }
 
     private void LateUpdate() {
@@ -55,6 +64,7 @@ public class TrajectoryLine : MonoBehaviour {
             if (bow != null) count = bowPath(out player);
             else if (thrower != null) count = throwPath(out player);
             else if (missile != null) count = missilePath(out player);
+            else if (boulder != null) count = boulderPath(out player);
         }
         if (count < 2) {
             if (line != null && line.enabled) line.enabled = false;
@@ -150,6 +160,31 @@ public class TrajectoryLine : MonoBehaviour {
         return simulate(body.position, velocity, Fix.Zero, Fix.One, colliderRadius(missile.gameObject));
     }
 
+    private int boulderPath(out Player player) {
+        player = boulderPlayer(boulder);
+        var body = boulderBody(boulder);
+        var held = boulderHeld(boulder);
+        var hurtbox = boulderHurtbox(boulder);
+        var state = boulderState(boulder);
+        if (body == null || player == null || hurtbox == null || held == null || held.IsDestroyed || !held.isActiveAndEnabled || held.HasBeenDropped()) return 0;
+        if (state != MachoThrow2.ThrowState.idle && state != MachoThrow2.ThrowState.walk && state != MachoThrow2.ThrowState.turn && state != MachoThrow2.ThrowState.throwAnticipation) return 0;
+        var hitbox = held.hitbox;
+        if (hitbox == null || hitbox.IsDestroyed) return 0;
+        var least = Vec2.NormalizedSafe(boulder.minThrowVector);
+        var direction = player.AimVector();
+        if (direction == Vec2.zero) direction = body.right * (boulderFacing(boulder) ? Fix.One : -Fix.One);
+        if (Vec2.Dot(body.up, direction) < Vec2.Dot(least, Vec2.up)) {
+            if (Vec2.Dot(body.right, direction) < Fix.Zero) least.x *= -Fix.One;
+            direction = Vec2.ComplexMul(least, body.right);
+        }
+        var strength = (hurtbox.Scale + (boulder.proportionOfExtraStrFromScale - Fix.One)) / boulder.proportionOfExtraStrFromScale;
+        var velocity = direction * boulder.throwSpeed * (Fix)Round.projectileSpeed * strength * hitbox.inverseMass;
+        skipped = hitbox.GetPhysicsParent().instanceId;
+        var count = simulate(hitbox.position, velocity, Fix.One, hitbox.GetBody().airDrag, hitbox.radius);
+        skipped = 0;
+        return count;
+    }
+
     private static Fix colliderRadius(GameObject item) {
         var circle = item.GetComponent<DPhysicsCircle>();
         if (circle != null) return circle.radius;
@@ -223,15 +258,15 @@ public class TrajectoryLine : MonoBehaviour {
         shape.layer = wall;
         var rects = physics.roundedRects;
         for (var i = 0; i < rects.Length; i++) {
-            if (rects.colliders[i].layer == wall && DetPhysics.IsActive(rects.physicsParents[i]) && PhysTools.CollisionTest(shape, rects.colliders[i])) return true;
+            if (rects.colliders[i].layer == wall && rects.physicsParents[i].instanceId != skipped && DetPhysics.IsActive(rects.physicsParents[i]) && PhysTools.CollisionTest(shape, rects.colliders[i])) return true;
         }
         var circles = physics.circles;
         for (var i = 0; i < circles.Length; i++) {
-            if (circles.colliders[i].layer == wall && DetPhysics.IsActive(circles.physicsParents[i]) && PhysTools.CollisionTest(shape, circles.colliders[i])) return true;
+            if (circles.colliders[i].layer == wall && circles.physicsParents[i].instanceId != skipped && DetPhysics.IsActive(circles.physicsParents[i]) && PhysTools.CollisionTest(shape, circles.colliders[i])) return true;
         }
         var boxes = physics.boxes;
         for (var i = 0; i < boxes.Length; i++) {
-            if (boxes.colliders[i].layer == wall && DetPhysics.IsActive(boxes.physicsParents[i]) && PhysTools.CollisionTest(shape, boxes.colliders[i])) return true;
+            if (boxes.colliders[i].layer == wall && boxes.physicsParents[i].instanceId != skipped && DetPhysics.IsActive(boxes.physicsParents[i]) && PhysTools.CollisionTest(shape, boxes.colliders[i])) return true;
         }
         return false;
     }
@@ -243,21 +278,21 @@ public class TrajectoryLine : MonoBehaviour {
         distance = length;
         var rects = physics.roundedRects;
         for (var i = 0; i < rects.Length; i++) {
-            if (rects.colliders[i].layer != wall || !DetPhysics.IsActive(rects.physicsParents[i])) continue;
+            if (rects.colliders[i].layer != wall || rects.physicsParents[i].instanceId == skipped || !DetPhysics.IsActive(rects.physicsParents[i])) continue;
             Fix near;
             Fix far;
             if (Raycast.RayCastRoundedRect(origin, direction, rects.colliders[i], out near, out far)) found |= closer(near, ref distance);
         }
         var circles = physics.circles;
         for (var i = 0; i < circles.Length; i++) {
-            if (circles.colliders[i].layer != wall || !DetPhysics.IsActive(circles.physicsParents[i])) continue;
+            if (circles.colliders[i].layer != wall || circles.physicsParents[i].instanceId == skipped || !DetPhysics.IsActive(circles.physicsParents[i])) continue;
             var near = (Fix)1000000L;
             var far = (Fix)2000000L;
             if (Raycast.RayCastCircle(origin, direction, circles.colliders[i], ref near, ref far)) found |= closer(near, ref distance);
         }
         var boxes = physics.boxes;
         for (var i = 0; i < boxes.Length; i++) {
-            if (boxes.colliders[i].layer != wall || !DetPhysics.IsActive(boxes.physicsParents[i])) continue;
+            if (boxes.colliders[i].layer != wall || boxes.physicsParents[i].instanceId == skipped || !DetPhysics.IsActive(boxes.physicsParents[i])) continue;
             var near = (Fix)1000000L;
             var far = (Fix)2000000L;
             if (Raycast.RayCastBox(origin, direction, boxes.colliders[i], ref near, ref far)) found |= closer(near, ref distance);
@@ -285,6 +320,14 @@ public static class ThrowTrajectoryPatch {
     [HarmonyPostfix]
     private static void postfix(ThrowItem2 __instance) {
         TrajectoryLine.attach(__instance, null, __instance, null);
+    }
+}
+
+[HarmonyPatch(typeof(MachoThrow2), nameof(MachoThrow2.OnEnterAbility))]
+public static class BoulderTrajectoryPatch {
+    [HarmonyPostfix]
+    private static void postfix(MachoThrow2 __instance) {
+        TrajectoryLine.attach(__instance, null, null, null, __instance);
     }
 }
 

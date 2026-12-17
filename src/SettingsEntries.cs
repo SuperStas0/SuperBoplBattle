@@ -24,6 +24,7 @@ public class SettingCard {
     public SettingsEntry[] fixedEntries;
     public SettingsEntry[] randomEntries;
     public SettingsEntry sub;
+    public SettingsEntry extra;
     public Func<string> info;
     public bool wide;
 }
@@ -121,7 +122,7 @@ public static class SettingsEntries {
     private static readonly Scale playerScaleTenths = new Scale { origin = -20.0, unit = 10.0, signed = true };
     private static readonly Scale jumpSteps = new Scale { origin = 1.0, whole = true, floor = 1.0, ceiling = 3.0 };
     private static readonly string[] jumpNames = new string[] { "1", "2", "3" };
-    private static readonly Scale spawnSeconds = new Scale { origin = 1.0, suffix = "s", whole = true, floor = 1.0, ceiling = 120.0 };
+    private static readonly Scale spawnSeconds = new Scale { suffix = "s", whole = true, floor = 0.0, ceiling = 120.0 };
     private static readonly Scale spawnCount = new Scale { whole = true, floor = 0.0, ceiling = 20.0 };
 
     public static SettingsEntry[] general() {
@@ -168,10 +169,8 @@ public static class SettingsEntries {
     }
 
     private static string[] spawnIntervalNames() {
-        var names = new string[120];
-        for (var i = 0; i < names.Length; i++) {
-            names[i] = i + 1 + "s";
-        }
+        var names = numbered(121, "s");
+        names[0] = "OFF";
         return names;
     }
 
@@ -218,11 +217,11 @@ public static class SettingsEntries {
         var amount = card("Abilities amount", Rando.amountOn, new SettingsEntry[] { amountFixed }, new SettingsEntry[] { amountOne, amountTwo }, null,
             () => "3 abilities: " + Numbers.text(Math.Max(0.0, 100.0 - Rando.amountTwo.Value - Rando.amountOne.Value), 1.0) + "%");
         amount.wide = true;
-        var interval = defaults(slider("", spawnIntervalNames(), 39, spawnSeconds, () => Features.spawnInterval.Value, value => Features.spawnInterval.Value = value), Features.spawnInterval, null);
+        var interval = defaults(slider("", spawnIntervalNames(), 40, spawnSeconds, () => Features.spawnInterval.Value, value => Features.spawnInterval.Value = value), Features.spawnInterval, null);
         interval.prefix = "Every: ";
         var drops = defaults(slider("", spawnAmountNames(), 3, spawnCount, () => Features.spawnAmount.Value, value => Features.spawnAmount.Value = value), Features.spawnAmount, null);
         drops.prefix = "Drops: ";
-        var intervalRange = rangeOf(spawnIntervalNames(), new int[] { 19, 59 }, Rando.spawnIntervalMin, Rando.spawnIntervalMax, spawnSeconds);
+        var intervalRange = rangeOf(spawnIntervalNames(), new int[] { 20, 60 }, Rando.spawnIntervalMin, Rando.spawnIntervalMax, spawnSeconds);
         intervalRange.prefix = "Every: ";
         var dropsRange = rangeOf(spawnAmountNames(), new int[] { 0, 5 }, Rando.spawnAmountMin, Rando.spawnAmountMax, spawnCount);
         dropsRange.prefix = "Drops: ";
@@ -252,12 +251,20 @@ public static class SettingsEntries {
             }, new SettingsEntry[] {
                 rangeOf(jumpNames, new int[] { 0, 1 }, Rando.jumpsMin, Rando.jumpsMax, jumpSteps)
             }, null, null),
-            card("Player scale", Rando.playerScaleOn, new SettingsEntry[] { playerScale() }, new SettingsEntry[] {
-                rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, playerScaleTenths)
-            }, toggle("Unique scales", 0f, () => Rando.playerScaleUnique.Value, value => Rando.playerScaleUnique.Value = value), null),
+            scaleCard(),
             multiplierCard("Projectile scale", Features.projScaleTenths, Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
             multiplierCard("Projectile speed", Features.projSpeedTenths, Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax)
         };
+    }
+
+    private static SettingCard scaleCard() {
+        var item = card("Player scale", Rando.playerScaleOn, new SettingsEntry[] { playerScale() }, new SettingsEntry[] {
+            rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, playerScaleTenths)
+        }, toggle("Unique scales", 0f, () => Rando.playerScaleUnique.Value, value => Rando.playerScaleUnique.Value = value), null);
+        item.extra = shared(toggle("No cap", 0f, () => Features.bypassScaleCap.Value, value => Features.bypassScaleCap.Value = value));
+        item.extra.helpKey = "Bypass scale cap";
+        item.extra.helpTitle = "Bypass scale cap";
+        return item;
     }
 
     public static SettingsEntry[] matchBand() {
@@ -265,7 +272,6 @@ public static class SettingsEntries {
             shared(toggle("Guarantee offensive weapon", 0f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value)),
             shared(toggle("Random mirroring", 0f, () => Features.randomMirror.Value, value => Features.randomMirror.Value = value)),
             moddedOnly(shared(toggle("Fair draw", 0f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value))),
-            shared(toggle("Bypass scale cap", 0f, () => Features.bypassScaleCap.Value, value => Features.bypassScaleCap.Value = value)),
             shared(toggle("Bypass clone cap", 0f, () => Features.bypassCloneCap.Value, value => Features.bypassCloneCap.Value = value))
         };
     }

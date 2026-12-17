@@ -102,8 +102,8 @@ public static class Rando {
         playerScaleMax = bind(config, "PlayerScaleMaxTenths", 10.0, null, "Highest rolled initial player size in tenths of ray hits.");
         playerScaleUnique = bind(config, "PlayerScaleUnique", false, "Off rolls one size per round for all players. On rolls a size for every player.");
         spawnOn = bind(config, "NaturalSpawnOn", false, "Rolls the natural ability spawning interval and amount every round.");
-        spawnIntervalMin = bind(config, "NaturalSpawnIntervalMin", 20.0, new AcceptableValueRange<double>(1.0, 120.0), "Lowest rolled seconds between natural ability spawns.");
-        spawnIntervalMax = bind(config, "NaturalSpawnIntervalMax", 60.0, new AcceptableValueRange<double>(1.0, 120.0), "Highest rolled seconds between natural ability spawns.");
+        spawnIntervalMin = bind(config, "NaturalSpawnIntervalMin", 20.0, new AcceptableValueRange<double>(0.0, 120.0), "Lowest rolled seconds between natural ability spawns.");
+        spawnIntervalMax = bind(config, "NaturalSpawnIntervalMax", 60.0, new AcceptableValueRange<double>(0.0, 120.0), "Highest rolled seconds between natural ability spawns.");
         spawnAmountMin = bind(config, "NaturalSpawnAmountMin", 0.0, new AcceptableValueRange<double>(0.0, 20.0), "Lowest rolled number of natural ability spawns.");
         spawnAmountMax = bind(config, "NaturalSpawnAmountMax", 5.0, new AcceptableValueRange<double>(0.0, 20.0), "Highest rolled number of natural ability spawns.");
     }

@@ -1,9 +1,10 @@
 ## 2.3.0
 - Open Steam profiles from avatars, lobby list, chat and pause menu
-- Trajectory display for Bow, Grenade, Smoke and Missile
+- Trajectory display for Bow, Grenade, Smoke, Missile and Throw
 - Aim assist for Growth ray, Shrink ray, Blink gun and Grappling hook
 - Bypass scale cap and bypass clone cap match options
 - Natural ability spawning interval and amount, with randomization
+- Cancelled meteor does not recast until the button is released
 - Scrollable match page
 - More optimizations
 - Shorter help popups

@@ -123,4 +123,29 @@ public static class GameOptimizations {
             return false;
         }
     }
+
+    [HarmonyPatch(typeof(AbilityReadyIndicator), nameof(AbilityReadyIndicator.Update))]
+    public static class ReadyIndicator {
+        private static readonly AccessTools.FieldRef<AbilityReadyIndicator, float> seconds = AccessTools.FieldRefAccess<AbilityReadyIndicator, float>("SecondsSinceReset");
+        private static readonly AccessTools.FieldRef<AbilityReadyIndicator, SpriteRenderer> sprite = AccessTools.FieldRefAccess<AbilityReadyIndicator, SpriteRenderer>("spriteRen");
+
+        [HarmonyPrefix]
+        private static bool prefix(AbilityReadyIndicator __instance) {
+            if (!Features.optimizeGame.Value || seconds(__instance) < 10f) return true;
+            var size = 0.7f + __instance.extraScale;
+            var transform = __instance.transform;
+            var scale = transform.localScale;
+            if (scale.x != size || scale.y != size || scale.z != 1f) transform.localScale = new Vector3(size, size, 1f);
+            var renderer = sprite(__instance);
+            var color = renderer.color;
+            if (color.r != 1f || color.g != 1f || color.b != 1f) {
+                color.r = 1f;
+                color.g = 1f;
+                color.b = 1f;
+                renderer.color = color;
+            }
+            seconds(__instance) += Time.deltaTime;
+            return false;
+        }
+    }
 }

@@ -7,7 +7,8 @@ namespace SuperBoplBattle;
 public static class ScaleCap {
     private static readonly Fix threshold = (Fix)0.3;
     private static readonly Fix smallest = (Fix)0.01;
-    private static readonly Fix euler = (Fix)2.718281828;
+    private static readonly Fix two = (Fix)2L;
+    private static readonly Fix ln2 = Fix.Ln((Fix)2L);
     private static readonly Fix widest = (Fix)10000L;
     private static readonly Fix narrowest = (Fix)0.001;
     private static bool relative;
@@ -18,12 +19,12 @@ public static class ScaleCap {
 
     public static Fix linear(Fix scale) {
         if (scale >= threshold) return scale;
-        return threshold + threshold * Fix.Ln(scale / threshold);
+        return threshold + PlayerScale.shrinkSize(threshold) * Fix.Ln(scale / threshold) / ln2;
     }
 
     public static Fix actual(Fix value) {
         if (value >= threshold) return value;
-        return Fix.Max(threshold * Fix.Pow(euler, (value - threshold) / threshold), smallest);
+        return Fix.Max(threshold * Fix.Pow(two, (value - threshold) / PlayerScale.shrinkSize(threshold)), smallest);
     }
 
     private static bool widen(Component item, Fix value, Fix low, Fix high) {

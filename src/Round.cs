@@ -335,7 +335,10 @@ public static class Round {
         if (spawnOn) {
             var item = new RollRow();
             item.label = "Ability drops";
-            item.add(spawnCount + " every " + spawnEvery + "s", RollColors.hex(spawnCount / (double)System.Math.Max(spawnEvery, 1), whole(Rando.spawnAmountMin.Value) / Rando.spawnIntervalMax.Value, whole(Rando.spawnAmountMax.Value) / Rando.spawnIntervalMin.Value, true));
+            var off = spawnCount <= 0 || spawnEvery <= 0;
+            var rate = off ? 0.0 : spawnCount / (double)spawnEvery;
+            var most = whole(Rando.spawnAmountMax.Value) / System.Math.Max(Rando.spawnIntervalMin.Value, 1.0);
+            item.add(off ? "OFF" : spawnCount + " every " + spawnEvery + "s", RollColors.hex(rate, 0.0, most, true));
             rows.Add(item);
         }
         if (playerScaleOn) {

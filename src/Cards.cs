@@ -89,7 +89,7 @@ public class Cards {
         row.offsetMax = new Vector2(-right, 0f);
         var head = holder(row, "Title", 0f, grid ? 0f : titleShare);
         if (grid) head.offsetMax = new Vector2(titleWidth, 0f);
-        var under = grid && item.sub != null;
+        var under = grid && (item.sub != null || item.extra != null);
         var title = UiKit.label(head, item.title, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
         UiKit.stretch(title.rectTransform, Vector2.zero, Vector2.one);
         title.rectTransform.offsetMax = new Vector2(-8f, 0f);
@@ -141,20 +141,13 @@ public class Cards {
         }
         var randomHolder = holder(controls, "Randomized", 0f, 1f);
         RectTransform subHolder = null;
+        RectTransform extraHolder = null;
         place(fixedHolder, item.fixedEntries, item.helpKey, item.helpTitle);
         if (grid) {
             if (item.randomEntries.Length > 1) Controls.alignCaptions(randomHolder, item.randomEntries);
             place(randomHolder, item.randomEntries, item.randomKey, item.helpTitle);
-            if (under) {
-                subHolder = UiKit.rect("Option", head);
-                subHolder.anchorMin = subHolder.anchorMax = subHolder.pivot = Vector2.zero;
-                subHolder.anchoredPosition = new Vector2(0f, titlePad);
-                var label = pill(subHolder, item.sub);
-                label.enableAutoSizing = false;
-                label.fontSize = subFont;
-                label.margin = Vector4.zero;
-                subHolder.sizeDelta = new Vector2(Mathf.Min(titleWidth - 8f, label.GetPreferredValues(label.text).x + 24f), subHeight);
-            }
+            if (item.sub != null) subHolder = option(head, item.sub);
+            if (item.extra != null) extraHolder = option(head, item.extra);
         }
         else {
             if (item.sub != null) {
@@ -175,6 +168,7 @@ public class Cards {
             fixedHolder.gameObject.SetActive(value == 0);
             randomHolder.gameObject.SetActive(value == 1);
             if (subHolder != null) subHolder.gameObject.SetActive(value == 1);
+            if (extraHolder != null) extraHolder.anchoredPosition = new Vector2(value == 1 && subHolder != null ? subHolder.sizeDelta.x + subGap : 0f, extraHolder.anchoredPosition.y);
             if (info != null) info.gameObject.SetActive(value == 1);
             if (!grid && info != null) title.rectTransform.anchorMin = new Vector2(0f, value == 1 ? infoShare : 0f);
         });
@@ -184,13 +178,25 @@ public class Cards {
                 var state = (on() ? 1 : 0) + (titlesSized ? 2 : 0);
                 if (state == laid) return;
                 laid = state;
-                stackTitle(title, info, subHolder, on());
+                stackTitle(title, info, subHolder, extraHolder, on() || extraHolder != null);
             });
         }
         return rect;
     }
 
-    private static void stackTitle(TextMeshProUGUI title, TextMeshProUGUI info, RectTransform option, bool shown) {
+    private RectTransform option(RectTransform head, SettingsEntry entry) {
+        var holder = UiKit.rect("Option", head);
+        holder.anchorMin = holder.anchorMax = holder.pivot = Vector2.zero;
+        holder.anchoredPosition = new Vector2(0f, titlePad);
+        var label = pill(holder, entry);
+        label.enableAutoSizing = false;
+        label.fontSize = subFont;
+        label.margin = Vector4.zero;
+        holder.sizeDelta = new Vector2(Mathf.Min(titleWidth - 8f, label.GetPreferredValues(label.text).x + 24f), subHeight);
+        return holder;
+    }
+
+    private static void stackTitle(TextMeshProUGUI title, TextMeshProUGUI info, RectTransform option, RectTransform extra, bool shown) {
         var rect = title.rectTransform;
         if (!shown) {
             rect.offsetMin = new Vector2(0f, titlePad);
@@ -204,6 +210,7 @@ public class Cards {
         rect.offsetMin = new Vector2(0f, bottom + subHeight + subGap);
         rect.offsetMax = new Vector2(-8f, -bottom);
         if (option != null) option.anchoredPosition = new Vector2(0f, bottom);
+        if (extra != null) extra.anchoredPosition = new Vector2(extra.anchoredPosition.x, bottom);
         if (info == null) return;
         info.rectTransform.offsetMin = new Vector2(0f, bottom);
         info.rectTransform.offsetMax = new Vector2(-8f, bottom + subHeight);
