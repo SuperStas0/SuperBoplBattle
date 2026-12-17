@@ -88,7 +88,7 @@ public static class ValueLabels {
         for (var i = 0; i < values.Length; i++) {
             if (text.Length > 0) text += " ";
             var setting = AbilitySettings.specific[(int)first + i];
-            text += "<color=#" + RollColors.hex(values[i], setting.min.Value / 10.0, setting.max.Value / 10.0, setting.higherBetter) + ">" + BaseValues.text((AbilityProperty)((int)first + i), values[i]) + "</color>";
+            text += "<color=#" + RollColors.hex(values[i], setting.min.Value / 10.0, setting.max.Value / 10.0, setting.higherBetter) + ">" + Numbers.text(System.Math.Round(values[i], 2), 1.0) + "x</color>";
         }
         var holder = new GameObject("Label", typeof(RectTransform), typeof(CanvasGroup), typeof(ValueLabel));
         holder.transform.SetParent(root.transform, false);
