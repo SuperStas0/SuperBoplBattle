@@ -46,6 +46,8 @@ public class TrajectoryLine : MonoBehaviour {
     public ThrowItem2 thrower;
     public Missile missile;
     public MachoThrow2 boulder;
+    public Player steering;
+    public int steeredTick = -10;
     private LineRenderer line;
 
     public static void attach(MonoBehaviour owner, BowTransform bowPart, ThrowItem2 throwPart, Missile missilePart, MachoThrow2 boulderPart = null) {
@@ -156,7 +158,12 @@ public class TrajectoryLine : MonoBehaviour {
         if (body == null || heading == null || body.IsBeingHeld()) return 0;
         var owner = missile.GetComponent<Item>();
         if (owner != null) player = PlayerHandler.Get().GetPlayer(owner.OwnerId);
-        var velocity = Vec2.Normalized(heading.up) * (Fix)(long)missileSpeed;
+        var direction = heading.up;
+        if (steering != null && steeredTick >= Updater.SimulationTicks - 1) {
+            var aim = steering.AimVector();
+            if (Vec2.SqrMagnitude(aim) >= Constants.DEADZONE * Constants.DEADZONE) direction = aim;
+        }
+        var velocity = Vec2.Normalized(direction) * (Fix)(long)missileSpeed;
         return simulate(body.position, velocity, Fix.Zero, Fix.One, colliderRadius(missile.gameObject));
     }
 
@@ -328,6 +335,18 @@ public static class BoulderTrajectoryPatch {
     [HarmonyPostfix]
     private static void postfix(MachoThrow2 __instance) {
         TrajectoryLine.attach(__instance, null, null, null, __instance);
+    }
+}
+
+[HarmonyPatch(typeof(SparkShot), nameof(SparkShot.UpdateSim))]
+public static class SteeredMissilePatch {
+    [HarmonyPostfix]
+    private static void postfix(Missile ___missile, BoplBody ___sparkBody, Player ___player, SparkShot.State ___state) {
+        if (___missile == null || ___player == null || ___sparkBody == null || ___sparkBody.IsDestroyed || ___state == SparkShot.State.Exit) return;
+        var line = ___missile.GetComponent<TrajectoryLine>();
+        if (line == null) return;
+        line.steering = ___player;
+        line.steeredTick = Updater.SimulationTicks;
     }
 }
 

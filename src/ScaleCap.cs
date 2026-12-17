@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BoplFixedMath;
 using HarmonyLib;
 using UnityEngine;
@@ -11,25 +12,59 @@ public static class ScaleCap {
     private static readonly Fix ln2 = Fix.Ln((Fix)2L);
     private static readonly Fix widest = (Fix)10000L;
     private static readonly Fix narrowest = (Fix)0.001;
+    private static readonly Dictionary<int, Fix> lows = new Dictionary<int, Fix>();
+    private static readonly Dictionary<AnimationCurveFixed, Fix> curves = new Dictionary<AnimationCurveFixed, Fix>();
     private static bool relative;
+    private static Fix objectUnit;
 
     public static bool active {
         get { return Round.modded && Features.bypassScaleCap.Value; }
     }
 
     public static Fix linear(Fix scale) {
-        if (scale >= threshold) return scale;
-        return threshold + PlayerScale.shrinkSize(threshold) * Fix.Ln(scale / threshold) / ln2;
+        return linear(scale, threshold, PlayerScale.shrinkSize(threshold));
     }
 
     public static Fix actual(Fix value) {
-        if (value >= threshold) return value;
-        return Fix.Max(threshold * Fix.Pow(two, (value - threshold) / PlayerScale.shrinkSize(threshold)), smallest);
+        return Fix.Max(actual(value, threshold, PlayerScale.shrinkSize(threshold)), smallest);
     }
 
-    private static bool widen(Component item, Fix value, Fix low, Fix high) {
-        if (!active || (value >= low && value <= high)) return false;
-        return item.GetComponentInParent<SlimeController>(true) != null || item.GetComponentInParent<Ability>(true) != null;
+    private static Fix linear(Fix scale, Fix low, Fix unit) {
+        if (scale >= low) return scale;
+        return low + unit * Fix.Ln(scale / low) / ln2;
+    }
+
+    private static Fix actual(Fix value, Fix low, Fix unit) {
+        if (value >= low) return value;
+        return low * Fix.Pow(two, (value - low) / unit);
+    }
+
+    private static Fix curveSum(AnimationCurveFixed curve) {
+        Fix total;
+        if (curves.TryGetValue(curve, out total)) return total;
+        total = Fix.Zero;
+        var duration = Tools.Duration(curve);
+        var step = Updater.standardFixedDeltaTime;
+        if (step > Fix.Zero) {
+            for (var time = Fix.Zero; time <= duration; time += step) {
+                total += curve.Evaluate(time);
+            }
+        }
+        curves[curve] = total;
+        return total;
+    }
+
+    private static void bound(Component item, ref Fix value, Fix current, ref Fix min, ref Fix max) {
+        if (!active) return;
+        var id = item.GetInstanceID();
+        Fix low;
+        if (!lows.TryGetValue(id, out low)) low = min;
+        if (objectUnit > Fix.Zero && low > Fix.Zero && current > Fix.Zero && (current < low || value < low)) value = Fix.Max(actual(linear(current, low, objectUnit) + value - current, low, objectUnit), narrowest);
+        if (value >= min && value <= max) return;
+        if (objectUnit <= Fix.Zero && item.GetComponentInParent<SlimeController>(true) == null && item.GetComponentInParent<Ability>(true) == null) return;
+        if (!lows.ContainsKey(id)) lows[id] = min;
+        min = narrowest;
+        max = widest;
     }
 
     [HarmonyPatch(typeof(Player), nameof(Player.Scale), MethodType.Setter)]
@@ -45,13 +80,20 @@ public static class ScaleCap {
     [HarmonyPatch(typeof(ScaleChanger), nameof(ScaleChanger.UpdateSim))]
     public static class RayChange {
         [HarmonyPrefix]
-        private static void prefix() {
+        private static void prefix(ScaleChanger __instance) {
             relative = true;
+            objectUnit = Fix.Zero;
+            if (!active || __instance.player != null || __instance.spell != null || __instance.victim == null || __instance.victim.IsDestroyed || __instance.scaleAnimation == null) return;
+            if (__instance.victim.GetPhysicsParent().fixTrans == null) return;
+            var mass = __instance.victim.GetBody().inverseMass;
+            var big = mass > Fix.Zero && mass * __instance.victim.Scale > __instance.inverseMassBeforeConsideredBig;
+            objectUnit = Fix.Abs(curveSum(__instance.scaleAnimation) * (big ? __instance.smallNonPlayersMultiplier : __instance.multiplier));
         }
 
         [HarmonyFinalizer]
         private static void finalizer() {
             relative = false;
+            objectUnit = Fix.Zero;
         }
     }
 
@@ -71,30 +113,24 @@ public static class ScaleCap {
     [HarmonyPatch(typeof(DPhysicsCircle), nameof(DPhysicsCircle.Scale), MethodType.Setter)]
     public static class CircleSetter {
         [HarmonyPrefix]
-        private static void prefix(DPhysicsCircle __instance, Fix value) {
-            if (!widen(__instance, value, __instance.MinScale, __instance.MaxScale)) return;
-            __instance.MinScale = narrowest;
-            __instance.MaxScale = widest;
+        private static void prefix(DPhysicsCircle __instance, ref Fix value) {
+            bound(__instance, ref value, __instance.Scale, ref __instance.MinScale, ref __instance.MaxScale);
         }
     }
 
     [HarmonyPatch(typeof(DPhysicsBox), nameof(DPhysicsBox.Scale), MethodType.Setter)]
     public static class BoxSetter {
         [HarmonyPrefix]
-        private static void prefix(DPhysicsBox __instance, Fix value) {
-            if (!widen(__instance, value, __instance.MinScale, __instance.MaxScale)) return;
-            __instance.MinScale = narrowest;
-            __instance.MaxScale = widest;
+        private static void prefix(DPhysicsBox __instance, ref Fix value) {
+            bound(__instance, ref value, __instance.Scale, ref __instance.MinScale, ref __instance.MaxScale);
         }
     }
 
     [HarmonyPatch(typeof(DPhysicsRoundedRect), nameof(DPhysicsRoundedRect.Scale), MethodType.Setter)]
     public static class RoundedRectSetter {
         [HarmonyPrefix]
-        private static void prefix(DPhysicsRoundedRect __instance, Fix value) {
-            if (!widen(__instance, value, __instance.MinScale, __instance.MaxScale)) return;
-            __instance.MinScale = narrowest;
-            __instance.MaxScale = widest;
+        private static void prefix(DPhysicsRoundedRect __instance, ref Fix value) {
+            bound(__instance, ref value, __instance.Scale, ref __instance.MinScale, ref __instance.MaxScale);
         }
     }
 }

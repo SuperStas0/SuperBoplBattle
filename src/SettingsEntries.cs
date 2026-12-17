@@ -24,7 +24,6 @@ public class SettingCard {
     public SettingsEntry[] fixedEntries;
     public SettingsEntry[] randomEntries;
     public SettingsEntry sub;
-    public SettingsEntry extra;
     public Func<string> info;
     public bool wide;
 }
@@ -251,20 +250,12 @@ public static class SettingsEntries {
             }, new SettingsEntry[] {
                 rangeOf(jumpNames, new int[] { 0, 1 }, Rando.jumpsMin, Rando.jumpsMax, jumpSteps)
             }, null, null),
-            scaleCard(),
+            card("Player scale", Rando.playerScaleOn, new SettingsEntry[] { playerScale() }, new SettingsEntry[] {
+                rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, playerScaleTenths)
+            }, toggle("Unique scales", 0f, () => Rando.playerScaleUnique.Value, value => Rando.playerScaleUnique.Value = value), null),
             multiplierCard("Projectile scale", Features.projScaleTenths, Rando.projScaleOn, Rando.projScaleMin, Rando.projScaleMax),
             multiplierCard("Projectile speed", Features.projSpeedTenths, Rando.projSpeedOn, Rando.projSpeedMin, Rando.projSpeedMax)
         };
-    }
-
-    private static SettingCard scaleCard() {
-        var item = card("Player scale", Rando.playerScaleOn, new SettingsEntry[] { playerScale() }, new SettingsEntry[] {
-            rangeOf(playerScaleNames(), new int[] { 10, 30 }, Rando.playerScaleMin, Rando.playerScaleMax, playerScaleTenths)
-        }, toggle("Unique scales", 0f, () => Rando.playerScaleUnique.Value, value => Rando.playerScaleUnique.Value = value), null);
-        item.extra = shared(toggle("No cap", 0f, () => Features.bypassScaleCap.Value, value => Features.bypassScaleCap.Value = value));
-        item.extra.helpKey = "Bypass scale cap";
-        item.extra.helpTitle = "Bypass scale cap";
-        return item;
     }
 
     public static SettingsEntry[] matchBand() {
@@ -272,6 +263,7 @@ public static class SettingsEntries {
             shared(toggle("Guarantee offensive weapon", 0f, () => Features.guaranteeOffense.Value, value => Features.guaranteeOffense.Value = value)),
             shared(toggle("Random mirroring", 0f, () => Features.randomMirror.Value, value => Features.randomMirror.Value = value)),
             moddedOnly(shared(toggle("Fair draw", 0f, () => Features.fairDraw.Value, value => Features.fairDraw.Value = value))),
+            shared(toggle("Bypass scale cap", 0f, () => Features.bypassScaleCap.Value, value => Features.bypassScaleCap.Value = value)),
             shared(toggle("Bypass clone cap", 0f, () => Features.bypassCloneCap.Value, value => Features.bypassCloneCap.Value = value))
         };
     }

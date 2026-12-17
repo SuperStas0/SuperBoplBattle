@@ -5,6 +5,7 @@
 - Bypass scale cap and bypass clone cap match options
 - Natural ability spawning interval and amount, with randomization
 - Cancelled meteor does not recast until the button is released
+- Rock can be cancelled with jump (option)
 - Scrollable match page
 - More optimizations
 - Shorter help popups

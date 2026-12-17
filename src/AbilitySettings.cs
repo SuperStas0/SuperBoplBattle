@@ -69,6 +69,7 @@ public static class AbilitySettings {
     public static readonly PropertySetting[] specific = new PropertySetting[Enum.GetValues(typeof(AbilityProperty)).Length];
     public static ConfigEntry<bool> invisibleRecharge;
     public static ConfigEntry<bool> meteorCancel;
+    public static ConfigEntry<bool> rockCancel;
     public static readonly List<PropertySetting> settings = new List<PropertySetting>();
 
     private class Named {
@@ -227,6 +228,7 @@ public static class AbilitySettings {
         define(config, AbilityProperty.SpikeSize, "Spike", "Size", "SpikeSize", true, "spike size");
         invisibleRecharge = toggle(config, "Invisibility", "Recharge while invisible", "InvisibilityRechargeWhileInvisible", "The invisibility cooldown recharges while the player is invisible.");
         meteorCancel = toggle(config, "Meteor", "Cancellable", "MeteorCancellable", "Jump cancels a meteor before it drops. With an air jump left, the player jumps and spends it, otherwise falls.");
+        rockCancel = toggle(config, "Rock", "Cancellable", "RockCancellable", "Jump ends the rock early. Jump still only lets go of a grappling hook rope when attached to one.");
         foreach (var name in pushables) {
             info(name).pushable = bind(config, id(name) + "Pushable", false, null, "Gust and meteor shockwaves push the " + name.ToLowerInvariant() + " back.");
         }
