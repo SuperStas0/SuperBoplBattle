@@ -118,6 +118,16 @@ public static class ScaleCap {
             yield return AccessTools.Method(typeof(GrenadeExplode), nameof(GrenadeExplode.Detonate));
             yield return AccessTools.Method(typeof(FlammableSmoke), nameof(FlammableSmoke.UpdateSim));
             yield return AccessTools.Method(typeof(Missile), nameof(Missile.OnCollide));
+            yield return AccessTools.Method(typeof(SmokeGrenadeExplode2), nameof(SmokeGrenadeExplode2.Detonate), new[] { typeof(Vec2), typeof(bool) });
+            yield return AccessTools.Method(typeof(ThrowItem2), "SpawnGrenade");
+            yield return AccessTools.Method(typeof(ThrowItem), "Fire");
+            yield return AccessTools.Method(typeof(BowTransform), "Shoot");
+            yield return AccessTools.Method(typeof(UseOrb), "SpawnOrb");
+            yield return AccessTools.Method(typeof(SparkShot), "Fire");
+            yield return AccessTools.Method(typeof(MachoThrow2), "SpawnBoulder");
+            yield return AccessTools.Method(typeof(ShootDuplicator), "duplicateBoplBody");
+            yield return AccessTools.Method(typeof(QuickSpell), "Cast");
+            yield return AccessTools.Method(typeof(SpikeAttack), nameof(SpikeAttack.Initialize));
         }
 
         [HarmonyPrefix]
@@ -128,6 +138,31 @@ public static class ScaleCap {
         [HarmonyFinalizer]
         private static void finalizer() {
             inheriting--;
+        }
+    }
+
+    private static void widen(Component item, ref Fix min, ref Fix max) {
+        if (!active || item == null) return;
+        var id = item.GetInstanceID();
+        if (!lows.ContainsKey(id)) lows[id] = min;
+        min = narrowest;
+        max = widest;
+    }
+
+    [HarmonyPatch(typeof(RocketEngine), nameof(RocketEngine.RocketEngineInit))]
+    public static class RocketWiden {
+        [HarmonyPrefix]
+        private static void prefix(RocketEngine __instance) {
+            var hitbox = __instance.GetComponent<DPhysicsBox>();
+            if (hitbox != null) widen(hitbox, ref hitbox.MinScale, ref hitbox.MaxScale);
+        }
+    }
+
+    [HarmonyPatch(typeof(SimpleSparkNode), nameof(SimpleSparkNode.Initialize))]
+    public static class SparkNodeWiden {
+        [HarmonyPrefix]
+        private static void prefix(DPhysicsCircle ___hitbox) {
+            if (___hitbox != null) widen(___hitbox, ref ___hitbox.MinScale, ref ___hitbox.MaxScale);
         }
     }
 

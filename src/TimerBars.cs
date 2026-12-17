@@ -279,7 +279,11 @@ public static class GrenadeTimer {
     public static void attach(Grenade grenade) {
         if (!timed(grenade) || fuse(grenade) <= Fix.Zero) return;
         var sprite = grenade.GetComponentInChildren<SpriteRenderer>();
-        TimerBars.show(grenade, -1, sprite, grenade.transform, () => 1f - TimerBars.fraction(left(grenade), fuse(grenade)), () => grenade.isActiveAndEnabled, () => grenade != null && left(grenade) > Fix.Zero);
+        var total = left(grenade);
+        TimerBars.show(grenade, -1, sprite, grenade.transform, () => {
+            total = Fix.Max(total, left(grenade));
+            return 1f - TimerBars.fraction(left(grenade), total);
+        }, () => grenade.isActiveAndEnabled, () => grenade != null && left(grenade) > Fix.Zero);
     }
 }
 
@@ -335,6 +339,12 @@ public static class MagnetTimer {
 
     [HarmonyPostfix]
     private static void postfix(MagnetGun __instance, SpriteRenderer ___spriteRen, Ability ___ability) {
-        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), __instance.maxPullDuration), () => __instance.isActiveAndEnabled, () => __instance != null && (int)state(__instance) <= locked);
+        TimerBars.show(__instance, ___ability.GetPlayerInfo().playerId, ___spriteRen, () => TimerBars.fraction(elapsed(__instance), total(__instance)), () => __instance.isActiveAndEnabled, () => __instance != null && (int)state(__instance) <= locked);
+    }
+
+    private static Fix total(MagnetGun gun) {
+        MagnetHold.Rolled rolled;
+        if (!MagnetHold.rolls.TryGetValue(gun, out rolled) || rolled.value == 1.0) return gun.maxPullDuration;
+        return AbilityProperties.times(gun.maxPullDuration, rolled.value);
     }
 }

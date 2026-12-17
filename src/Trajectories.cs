@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BoplFixedMath;
 using HarmonyLib;
 using UnityEngine;
@@ -44,6 +45,8 @@ public class TrajectoryLine : MonoBehaviour {
     private static readonly Vector3[] points = new Vector3[maxSteps + 1];
     private static Material material;
     private static int skipped;
+    private static readonly HashSet<int> ignored = new HashSet<int>();
+    private static readonly HashSet<int> touched = new HashSet<int>();
     private static Vec2 steer;
     private static Fix turn;
 
@@ -227,6 +230,8 @@ public class TrajectoryLine : MonoBehaviour {
         var water = SceneBounds.WaterHeight;
         var count = 0;
         points[count++] = (Vector3)position;
+        ignored.Clear();
+        touching(position, radius, ignored);
         for (var i = 0; i < maxSteps; i++) {
             if (turn > Fix.Zero) velocity = steered(velocity);
             velocity = (velocity + gravity) * drag;
@@ -242,6 +247,11 @@ public class TrajectoryLine : MonoBehaviour {
             }
             position = position + move;
             points[count++] = (Vector3)position;
+            if (ignored.Count > 0) {
+                touched.Clear();
+                touching(position, radius, touched);
+                ignored.IntersectWith(touched);
+            }
             if (overlaps(position, radius)) break;
             if (position.y < water || position.y > SceneBounds.BlastZone_YMax || position.x < SceneBounds.BlastZone_XMin || position.x > SceneBounds.BlastZone_XMax) break;
         }
@@ -278,7 +288,16 @@ public class TrajectoryLine : MonoBehaviour {
     }
 
     private static bool overlaps(Vec2 position, Fix radius) {
+        return touching(position, radius, null);
+    }
+
+    private static bool skip(int id) {
+        return id == skipped || ignored.Contains(id);
+    }
+
+    private static bool touching(Vec2 position, Fix radius, HashSet<int> found) {
         if (radius <= Fix.Zero) return false;
+        var any = false;
         var physics = DetPhysics.Get();
         var wall = LayerMask.NameToLayer("wall");
         var shape = new Circle();
@@ -287,17 +306,29 @@ public class TrajectoryLine : MonoBehaviour {
         shape.layer = wall;
         var rects = physics.roundedRects;
         for (var i = 0; i < rects.Length; i++) {
-            if (rects.colliders[i].layer == wall && rects.physicsParents[i].instanceId != skipped && DetPhysics.IsActive(rects.physicsParents[i]) && PhysTools.CollisionTest(shape, rects.colliders[i])) return true;
+            var id = rects.physicsParents[i].instanceId;
+            if (rects.colliders[i].layer != wall || id == skipped || (found == null && ignored.Contains(id)) || !DetPhysics.IsActive(rects.physicsParents[i]) || !PhysTools.CollisionTest(shape, rects.colliders[i])) continue;
+            if (found == null) return true;
+            found.Add(id);
+            any = true;
         }
         var circles = physics.circles;
         for (var i = 0; i < circles.Length; i++) {
-            if (circles.colliders[i].layer == wall && circles.physicsParents[i].instanceId != skipped && DetPhysics.IsActive(circles.physicsParents[i]) && PhysTools.CollisionTest(shape, circles.colliders[i])) return true;
+            var id = circles.physicsParents[i].instanceId;
+            if (circles.colliders[i].layer != wall || id == skipped || (found == null && ignored.Contains(id)) || !DetPhysics.IsActive(circles.physicsParents[i]) || !PhysTools.CollisionTest(shape, circles.colliders[i])) continue;
+            if (found == null) return true;
+            found.Add(id);
+            any = true;
         }
         var boxes = physics.boxes;
         for (var i = 0; i < boxes.Length; i++) {
-            if (boxes.colliders[i].layer == wall && boxes.physicsParents[i].instanceId != skipped && DetPhysics.IsActive(boxes.physicsParents[i]) && PhysTools.CollisionTest(shape, boxes.colliders[i])) return true;
+            var id = boxes.physicsParents[i].instanceId;
+            if (boxes.colliders[i].layer != wall || id == skipped || (found == null && ignored.Contains(id)) || !DetPhysics.IsActive(boxes.physicsParents[i]) || !PhysTools.CollisionTest(shape, boxes.colliders[i])) continue;
+            if (found == null) return true;
+            found.Add(id);
+            any = true;
         }
-        return false;
+        return any;
     }
 
     private static bool wallHit(Vec2 origin, Vec2 direction, Fix length, out Fix distance) {
@@ -307,21 +338,21 @@ public class TrajectoryLine : MonoBehaviour {
         distance = length;
         var rects = physics.roundedRects;
         for (var i = 0; i < rects.Length; i++) {
-            if (rects.colliders[i].layer != wall || rects.physicsParents[i].instanceId == skipped || !DetPhysics.IsActive(rects.physicsParents[i])) continue;
+            if (rects.colliders[i].layer != wall || skip(rects.physicsParents[i].instanceId) || !DetPhysics.IsActive(rects.physicsParents[i])) continue;
             Fix near;
             Fix far;
             if (Raycast.RayCastRoundedRect(origin, direction, rects.colliders[i], out near, out far)) found |= closer(near, ref distance);
         }
         var circles = physics.circles;
         for (var i = 0; i < circles.Length; i++) {
-            if (circles.colliders[i].layer != wall || circles.physicsParents[i].instanceId == skipped || !DetPhysics.IsActive(circles.physicsParents[i])) continue;
+            if (circles.colliders[i].layer != wall || skip(circles.physicsParents[i].instanceId) || !DetPhysics.IsActive(circles.physicsParents[i])) continue;
             var near = (Fix)1000000L;
             var far = (Fix)2000000L;
             if (Raycast.RayCastCircle(origin, direction, circles.colliders[i], ref near, ref far)) found |= closer(near, ref distance);
         }
         var boxes = physics.boxes;
         for (var i = 0; i < boxes.Length; i++) {
-            if (boxes.colliders[i].layer != wall || boxes.physicsParents[i].instanceId == skipped || !DetPhysics.IsActive(boxes.physicsParents[i])) continue;
+            if (boxes.colliders[i].layer != wall || skip(boxes.physicsParents[i].instanceId) || !DetPhysics.IsActive(boxes.physicsParents[i])) continue;
             var near = (Fix)1000000L;
             var far = (Fix)2000000L;
             if (Raycast.RayCastBox(origin, direction, boxes.colliders[i], ref near, ref far)) found |= closer(near, ref distance);
