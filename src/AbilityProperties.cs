@@ -20,6 +20,7 @@ public enum AbilityProperty {
     MeteorPower,
     BeamSpeed,
     BeamDuration,
+    BeamPush,
     GrenadeBlowTime,
     SmokeClouds,
     RollWindUp,
@@ -354,8 +355,10 @@ public static class BeamValues {
         }
         var speed = Round.property(AbilityProperty.BeamSpeed);
         var duration = Round.property(AbilityProperty.BeamDuration);
+        var push = Round.property(AbilityProperty.BeamPush);
+        BeamPush.set(___ability.GetPlayerInfo().playerId, push);
         __instance.angularAimSpeed = AbilityProperties.times(original.first, speed);
-        if (Round.labelled(AbilityProperty.BeamSpeed)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.BeamSpeed, speed, duration);
+        if (Round.labelled(AbilityProperty.BeamSpeed)) ValueLabels.show(___ability.GetPlayerInfo().playerId, AbilityProperty.BeamSpeed, speed, duration, push);
         __instance.maxTime = duration == 1.0 ? original.second : original.second * (Fix)duration;
         __instance.maxTimeAir = duration == 1.0 ? original.third : original.third * (Fix)duration;
     }

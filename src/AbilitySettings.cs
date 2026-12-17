@@ -215,6 +215,7 @@ public static class AbilitySettings {
         define(config, AbilityProperty.MeteorPower, "Meteor", "Power", "MeteorPower", true, "meteor power");
         define(config, AbilityProperty.BeamSpeed, "Beam", "Rotation speed", "BeamRotationSpeed", true, "beam rotation speed");
         define(config, AbilityProperty.BeamDuration, "Beam", "Duration", "BeamDuration", true, "beam duration");
+        define(config, AbilityProperty.BeamPush, "Beam", "Push power", "BeamPushPower", true, "beam push power");
         define(config, AbilityProperty.GrenadeBlowTime, "Grenade", "Blow time", "GrenadeBlowTime", false, "grenade blow time");
         define(config, AbilityProperty.SmokeClouds, "Smoke", "Clouds", "SmokeClouds", true, "smoke cloud amount");
         define(config, AbilityProperty.RollWindUp, "Roll", "Wind-up time", "RollWindUpTime", false, "roll wind-up time");

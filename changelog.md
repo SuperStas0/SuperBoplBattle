@@ -1,6 +1,9 @@
 ## 2.3.0
 - Open Steam profiles from avatars, lobby list, chat and pause menu
 - Trajectory display for Bow, Grenade, Smoke, Missile and Throw
+- Trajectories follow black and white hole pull, grenade trajectories bounce and end when the fuse runs out
+- Beam push power ability property
+- Keyboard aim keeps a diagonal direction when its keys are released one after another
 - Aim assist for Growth ray, Shrink ray, Blink gun and Grappling hook
 - Bypass scale cap and bypass clone cap match options
 - Natural ability spawning interval and amount, with randomization

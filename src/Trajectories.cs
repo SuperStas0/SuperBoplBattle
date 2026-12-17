@@ -13,6 +13,21 @@ public class TrajectoryLine : MonoBehaviour {
     private const float brightness = 0.85f;
     private const int missileSpeed = 60;
     private const string shadow = "_ShadowColor";
+    private const float boundMargin = 0.1f;
+    private const float unbounded = 10000f;
+    private const int rectShape = 0;
+    private const int circleShape = 1;
+    private const int boxShape = 2;
+
+    private struct Wall {
+        public int shape;
+        public int index;
+        public int id;
+        public float minX;
+        public float maxX;
+        public float minY;
+        public float maxY;
+    }
 
     private static readonly AccessTools.FieldRef<BowTransform, Vec2> bowInput = AccessTools.FieldRefAccess<BowTransform, Vec2>("inputVector");
     private static readonly AccessTools.FieldRef<BowTransform, bool> bowFired = AccessTools.FieldRefAccess<BowTransform, bool>("hasFired");
@@ -49,6 +64,23 @@ public class TrajectoryLine : MonoBehaviour {
     private static readonly HashSet<int> touched = new HashSet<int>();
     private static Vec2 steer;
     private static Fix turn;
+    private static readonly List<Wall> walls = new List<Wall>();
+    private static readonly List<BlackHole> known = new List<BlackHole>();
+    private static readonly List<BlackHole> holes = new List<BlackHole>();
+    private static readonly Fix backOff = (Fix)0.02f;
+    private static int wallLayer = -1;
+    private static bool bounces;
+    private static Fix bounciness;
+    private static Fix staticFriction;
+    private static Fix dynamicFriction;
+    private static int stepLimit = maxSteps;
+    private static bool fullPull;
+    private static int hitShape;
+    private static int hitIndex;
+    private static float segmentMinX;
+    private static float segmentMaxX;
+    private static float segmentMinY;
+    private static float segmentMaxY;
 
     public BowTransform bow;
     public ThrowItem2 thrower;
@@ -155,6 +187,11 @@ public class TrajectoryLine : MonoBehaviour {
         var velocity = item.StartVelocity + impulse * item.InverseMass;
         var circle = item.GetComponent<DPhysicsCircle>();
         var radius = circle != null ? circle.radius * ratio : Fix.Zero;
+        bounces = true;
+        bounciness = item.bounciness;
+        staticFriction = item.friction;
+        dynamicFriction = item.dynamicFriction;
+        if (grenade.selfDestructDelay > Fix.Zero) stepLimit = Mathf.CeilToInt((float)(grenade.selfDestructDelay / GameTime.FixedTimeStep));
         return simulate(start, velocity, item.gravityScale, item.airFriction01, radius);
     }
 
@@ -202,6 +239,7 @@ public class TrajectoryLine : MonoBehaviour {
         var strength = (hurtbox.Scale + (boulder.proportionOfExtraStrFromScale - Fix.One)) / boulder.proportionOfExtraStrFromScale;
         var velocity = direction * boulder.throwSpeed * (Fix)Round.projectileSpeed * strength * hitbox.inverseMass;
         skipped = hitbox.GetPhysicsParent().instanceId;
+        fullPull = true;
         var count = simulate(hitbox.position, velocity, Fix.One, hitbox.GetBody().airDrag, hitbox.radius);
         skipped = 0;
         return count;
@@ -228,21 +266,33 @@ public class TrajectoryLine : MonoBehaviour {
         var step = GameTime.FixedTimeStep;
         var gravity = new Vec2(Fix.Zero, step * DetPhysics.Get().gravityAccel * gravityScale);
         var water = SceneBounds.WaterHeight;
+        var limit = Mathf.Min(stepLimit, maxSteps);
         var count = 0;
         points[count++] = (Vector3)position;
+        collect();
         ignored.Clear();
+        bound(position, position, radius);
         touching(position, radius, ignored);
-        for (var i = 0; i < maxSteps; i++) {
+        for (var i = 0; i < limit; i++) {
             if (turn > Fix.Zero) velocity = steered(velocity);
-            velocity = (velocity + gravity) * drag;
+            var eaten = false;
+            var attraction = holes.Count > 0 ? pull(position, radius, out eaten) : Vec2.zero;
+            if (eaten) break;
+            velocity = (velocity + gravity + step * attraction) * drag;
             var move = step * velocity;
             var length = Vec2.Magnitude(move);
+            bound(position, position + move, radius);
             if (length > Fix.Zero) {
                 Fix distance;
                 var direction = move / length;
                 if (sweep(position, direction, length, radius, out distance)) {
-                    points[count++] = (Vector3)(position + distance * direction);
-                    break;
+                    position = position + distance * direction;
+                    points[count++] = (Vector3)position;
+                    if (!bounces) break;
+                    var surface = normal(position);
+                    velocity = bounced(velocity, surface);
+                    position = position + surface * backOff;
+                    continue;
                 }
             }
             position = position + move;
@@ -255,7 +305,118 @@ public class TrajectoryLine : MonoBehaviour {
             if (overlaps(position, radius)) break;
             if (position.y < water || position.y > SceneBounds.BlastZone_YMax || position.x < SceneBounds.BlastZone_XMin || position.x > SceneBounds.BlastZone_XMax) break;
         }
+        bounces = false;
+        fullPull = false;
+        stepLimit = maxSteps;
         return count;
+    }
+
+    public static void track(BlackHole hole) {
+        known.RemoveAll(item => item == null || item.IsDestroyed);
+        if (!known.Contains(hole)) known.Add(hole);
+    }
+
+    private static void collect() {
+        var physics = DetPhysics.Get();
+        if (wallLayer < 0) wallLayer = LayerMask.NameToLayer("wall");
+        walls.Clear();
+        var rects = physics.roundedRects;
+        for (var i = 0; i < rects.Length; i++) {
+            if (rects.colliders[i].layer != wallLayer || rects.physicsParents[i].instanceId == skipped || !DetPhysics.IsActive(rects.physicsParents[i])) continue;
+            var box = rects.colliders[i].box;
+            add(rectShape, i, rects.physicsParents[i].instanceId, box.center, box.right, box.up, box.inverseExtents, (float)rects.colliders[i].radius);
+        }
+        var circles = physics.circles;
+        for (var i = 0; i < circles.Length; i++) {
+            if (circles.colliders[i].layer != wallLayer || circles.physicsParents[i].instanceId == skipped || !DetPhysics.IsActive(circles.physicsParents[i])) continue;
+            var size = (float)circles.colliders[i].radius;
+            add(circleShape, i, circles.physicsParents[i].instanceId, circles.colliders[i].center, size, size);
+        }
+        var boxes = physics.boxes;
+        for (var i = 0; i < boxes.Length; i++) {
+            if (boxes.colliders[i].layer != wallLayer || boxes.physicsParents[i].instanceId == skipped || !DetPhysics.IsActive(boxes.physicsParents[i])) continue;
+            var box = boxes.colliders[i];
+            add(boxShape, i, boxes.physicsParents[i].instanceId, box.center, box.right, box.up, box.inverseExtents, 0f);
+        }
+        holes.Clear();
+        foreach (var hole in known) {
+            if (hole != null && !hole.IsDestroyed && hole.isActiveAndEnabled && hole.dCircle != null) holes.Add(hole);
+        }
+    }
+
+    private static void add(int shape, int index, int id, Vec2 center, Vec2 right, Vec2 up, Vec2 inverse, float rounding) {
+        var width = (float)inverse.x > 0f ? 1f / (float)inverse.x : unbounded;
+        var height = (float)inverse.y > 0f ? 1f / (float)inverse.y : unbounded;
+        var halfX = Mathf.Abs((float)right.x) * width + Mathf.Abs((float)up.x) * height + rounding;
+        var halfY = Mathf.Abs((float)right.y) * width + Mathf.Abs((float)up.y) * height + rounding;
+        add(shape, index, id, center, halfX, halfY);
+    }
+
+    private static void add(int shape, int index, int id, Vec2 center, float halfX, float halfY) {
+        var item = new Wall();
+        item.shape = shape;
+        item.index = index;
+        item.id = id;
+        item.minX = (float)center.x - halfX - boundMargin;
+        item.maxX = (float)center.x + halfX + boundMargin;
+        item.minY = (float)center.y - halfY - boundMargin;
+        item.maxY = (float)center.y + halfY + boundMargin;
+        walls.Add(item);
+    }
+
+    private static void bound(Vec2 from, Vec2 to, Fix radius) {
+        var pad = (float)radius + boundMargin;
+        segmentMinX = Mathf.Min((float)from.x, (float)to.x) - pad;
+        segmentMaxX = Mathf.Max((float)from.x, (float)to.x) + pad;
+        segmentMinY = Mathf.Min((float)from.y, (float)to.y) - pad;
+        segmentMaxY = Mathf.Max((float)from.y, (float)to.y) + pad;
+    }
+
+    private static bool inBounds(Wall item) {
+        return item.maxX >= segmentMinX && item.minX <= segmentMaxX && item.maxY >= segmentMinY && item.minY <= segmentMaxY;
+    }
+
+    private static Vec2 pull(Vec2 position, Fix radius, out bool eaten) {
+        var total = Vec2.zero;
+        eaten = false;
+        foreach (var hole in holes) {
+            var circle = hole.dCircle;
+            var offset = circle.position - position;
+            var distance = Vec2.Magnitude(offset);
+            if (distance == Fix.Zero) continue;
+            if (distance < circle.radius + radius) eaten = true;
+            if (!fullPull && distance >= circle.radius * hole.influenceRadiusMultiplier) continue;
+            var cube = distance * distance * distance;
+            if (cube == Fix.Zero) continue;
+            total = total + offset * (hole.G * hole.GetMass()) / cube;
+        }
+        return total;
+    }
+
+    private static Vec2 normal(Vec2 position) {
+        var physics = DetPhysics.Get();
+        if (hitShape == rectShape) return PhysTools.NormalAtPoint(position, physics.roundedRects.colliders[hitIndex]);
+        if (hitShape == circleShape) return PhysTools.NormalAtPoint(position, physics.circles.colliders[hitIndex]);
+        return PhysTools.NormalAtPoint(position, physics.boxes.colliders[hitIndex]);
+    }
+
+    private static PhysicsBody wallBody() {
+        var physics = DetPhysics.Get();
+        if (hitShape == rectShape) return physics.roundedRects.physicsBodies[hitIndex];
+        if (hitShape == circleShape) return physics.circles.physicsBodies[hitIndex];
+        return physics.boxes.physicsBodies[hitIndex];
+    }
+
+    private static Vec2 bounced(Vec2 velocity, Vec2 surface) {
+        var into = Vec2.Dot(velocity, surface);
+        if (into >= Fix.Zero) return velocity;
+        var wall = wallBody();
+        var impulse = -(Fix.One + Fix.Max(bounciness, wall.bounciness)) * into;
+        velocity = velocity + surface * impulse;
+        var tangent = new Vec2(-surface.y, surface.x);
+        var slide = Vec2.Dot(velocity, tangent);
+        if (Fix.Abs(slide) < impulse * Fix.Max(staticFriction, wall.staticFriction)) return velocity - tangent * slide;
+        return velocity - tangent * ((Fix)Fix.Sign(slide) * impulse * Fix.Max(dynamicFriction, wall.dynamicFriction));
     }
 
     private static Vec2 steered(Vec2 velocity) {
@@ -280,9 +441,15 @@ public class TrajectoryLine : MonoBehaviour {
             found = true;
             distance = other;
         }
+        var shape = hitShape;
+        var index = hitIndex;
         if (wallHit(origin, direction, distance + radius, out other) && other > radius) {
             found = true;
             distance = other - radius;
+        }
+        else {
+            hitShape = shape;
+            hitIndex = index;
         }
         return found;
     }
@@ -291,73 +458,51 @@ public class TrajectoryLine : MonoBehaviour {
         return touching(position, radius, null);
     }
 
-    private static bool skip(int id) {
-        return id == skipped || ignored.Contains(id);
-    }
-
     private static bool touching(Vec2 position, Fix radius, HashSet<int> found) {
         if (radius <= Fix.Zero) return false;
         var any = false;
         var physics = DetPhysics.Get();
-        var wall = LayerMask.NameToLayer("wall");
         var shape = new Circle();
         shape.center = position;
         shape.radius = radius;
-        shape.layer = wall;
-        var rects = physics.roundedRects;
-        for (var i = 0; i < rects.Length; i++) {
-            var id = rects.physicsParents[i].instanceId;
-            if (rects.colliders[i].layer != wall || id == skipped || (found == null && ignored.Contains(id)) || !DetPhysics.IsActive(rects.physicsParents[i]) || !PhysTools.CollisionTest(shape, rects.colliders[i])) continue;
+        shape.layer = wallLayer;
+        foreach (var item in walls) {
+            if (!inBounds(item) || (found == null && ignored.Contains(item.id)) || !overlap(item, shape, physics)) continue;
             if (found == null) return true;
-            found.Add(id);
-            any = true;
-        }
-        var circles = physics.circles;
-        for (var i = 0; i < circles.Length; i++) {
-            var id = circles.physicsParents[i].instanceId;
-            if (circles.colliders[i].layer != wall || id == skipped || (found == null && ignored.Contains(id)) || !DetPhysics.IsActive(circles.physicsParents[i]) || !PhysTools.CollisionTest(shape, circles.colliders[i])) continue;
-            if (found == null) return true;
-            found.Add(id);
-            any = true;
-        }
-        var boxes = physics.boxes;
-        for (var i = 0; i < boxes.Length; i++) {
-            var id = boxes.physicsParents[i].instanceId;
-            if (boxes.colliders[i].layer != wall || id == skipped || (found == null && ignored.Contains(id)) || !DetPhysics.IsActive(boxes.physicsParents[i]) || !PhysTools.CollisionTest(shape, boxes.colliders[i])) continue;
-            if (found == null) return true;
-            found.Add(id);
+            found.Add(item.id);
             any = true;
         }
         return any;
     }
 
+    private static bool overlap(Wall item, Circle shape, DetPhysics physics) {
+        if (item.shape == rectShape) return PhysTools.CollisionTest(shape, physics.roundedRects.colliders[item.index]);
+        if (item.shape == circleShape) return PhysTools.CollisionTest(shape, physics.circles.colliders[item.index]);
+        return PhysTools.CollisionTest(shape, physics.boxes.colliders[item.index]);
+    }
+
     private static bool wallHit(Vec2 origin, Vec2 direction, Fix length, out Fix distance) {
         var physics = DetPhysics.Get();
-        var wall = LayerMask.NameToLayer("wall");
         var found = false;
         distance = length;
-        var rects = physics.roundedRects;
-        for (var i = 0; i < rects.Length; i++) {
-            if (rects.colliders[i].layer != wall || skip(rects.physicsParents[i].instanceId) || !DetPhysics.IsActive(rects.physicsParents[i])) continue;
+        foreach (var item in walls) {
+            if (!inBounds(item) || ignored.Contains(item.id)) continue;
             Fix near;
-            Fix far;
-            if (Raycast.RayCastRoundedRect(origin, direction, rects.colliders[i], out near, out far)) found |= closer(near, ref distance);
-        }
-        var circles = physics.circles;
-        for (var i = 0; i < circles.Length; i++) {
-            if (circles.colliders[i].layer != wall || skip(circles.physicsParents[i].instanceId) || !DetPhysics.IsActive(circles.physicsParents[i])) continue;
-            var near = (Fix)1000000L;
-            var far = (Fix)2000000L;
-            if (Raycast.RayCastCircle(origin, direction, circles.colliders[i], ref near, ref far)) found |= closer(near, ref distance);
-        }
-        var boxes = physics.boxes;
-        for (var i = 0; i < boxes.Length; i++) {
-            if (boxes.colliders[i].layer != wall || skip(boxes.physicsParents[i].instanceId) || !DetPhysics.IsActive(boxes.physicsParents[i])) continue;
-            var near = (Fix)1000000L;
-            var far = (Fix)2000000L;
-            if (Raycast.RayCastBox(origin, direction, boxes.colliders[i], ref near, ref far)) found |= closer(near, ref distance);
+            if (!cast(item, origin, direction, physics, out near) || !closer(near, ref distance)) continue;
+            found = true;
+            hitShape = item.shape;
+            hitIndex = item.index;
         }
         return found;
+    }
+
+    private static bool cast(Wall item, Vec2 origin, Vec2 direction, DetPhysics physics, out Fix near) {
+        Fix far;
+        if (item.shape == rectShape) return Raycast.RayCastRoundedRect(origin, direction, physics.roundedRects.colliders[item.index], out near, out far);
+        near = (Fix)1000000L;
+        far = (Fix)2000000L;
+        if (item.shape == circleShape) return Raycast.RayCastCircle(origin, direction, physics.circles.colliders[item.index], ref near, ref far);
+        return Raycast.RayCastBox(origin, direction, physics.boxes.colliders[item.index], ref near, ref far);
     }
 
     private static bool closer(Fix near, ref Fix distance) {
@@ -406,5 +551,13 @@ public static class MissileTrajectoryPatch {
     [HarmonyPostfix]
     private static void postfix(Missile __instance) {
         TrajectoryLine.attach(__instance, null, null, __instance);
+    }
+}
+
+[HarmonyPatch(typeof(BlackHole), nameof(BlackHole.Init))]
+public static class TrajectoryHolePatch {
+    [HarmonyPostfix]
+    private static void postfix(BlackHole __instance) {
+        TrajectoryLine.track(__instance);
     }
 }

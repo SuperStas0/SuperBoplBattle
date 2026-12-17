@@ -50,7 +50,7 @@ Features:
 - Enhanced pause menu where every player confirms leaving
 - Player memory, 8-directional keyboard aiming, mouse coloring, display of randomized values and auto continue
 - Aim assist for Growth ray, Shrink ray, Blink gun and Grappling hook
-- Trajectory display for Bow, Grenade and Smoke while charging, for Throw while holding a boulder and for flying missiles
+- Trajectory display for Bow, Grenade and Smoke while charging, for Throw while holding a boulder and for flying missiles, with black and white hole pull and grenade bounces
 - Ping and FPS display
 - Game optimization that removes stutters and lowers CPU load without changing gameplay or visuals
 - Online lobby list with ping, chat and the abilities of other players

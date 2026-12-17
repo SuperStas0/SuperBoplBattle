@@ -14,9 +14,11 @@ public static class KeyboardAim {
         public bool aiming;
         public Vector2 mouse;
         public Vector2 direction = Vector2.right;
+        public float released = -1f;
     }
 
     private const float mouseMoved = 0.25f;
+    private const float releaseGrace = 0.1f;
 
     private static readonly ConditionalWeakTable<InputUpdater, State> states = new ConditionalWeakTable<InputUpdater, State>();
     private static readonly AccessTools.FieldRef<InputUpdater, Vector2> mousePos = AccessTools.FieldRefAccess<InputUpdater, Vector2>("mousePos");
@@ -38,7 +40,10 @@ public static class KeyboardAim {
         var started = anyAbility && !state.aiming;
         if (started) state.fresh = 0;
         if (anyAbility) state.fresh |= pressed;
+        var before = state.fresh;
         state.fresh &= mask;
+        if (pressed != 0 || started) state.released = -1f;
+        else if (state.fresh != before) state.released = Time.unscaledTime;
         state.held = mask;
         state.aiming = anyAbility;
         if (pressed != 0 && anyAbility) state.keys = true;
@@ -46,7 +51,8 @@ public static class KeyboardAim {
         if (!state.keys) return false;
         var x = ((state.fresh & 8) != 0 ? 1f : 0f) - ((state.fresh & 2) != 0 ? 1f : 0f);
         var y = ((state.fresh & 1) != 0 ? 1f : 0f) - ((state.fresh & 4) != 0 ? 1f : 0f);
-        if (x != 0f || y != 0f) state.direction = new Vector2(x, y).normalized;
+        var settled = state.released < 0f || Time.unscaledTime - state.released >= releaseGrace;
+        if ((x != 0f || y != 0f) && settled) state.direction = new Vector2(x, y).normalized;
         angle = (byte)angleByte.Invoke(null, new object[] { (Vec2)state.direction });
         return true;
     }

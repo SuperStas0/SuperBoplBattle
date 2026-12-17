@@ -102,6 +102,7 @@ public static class Help {
         add("Meteor power", "Pushback of the meteor landing", null);
         add("Beam rotation speed", "Rotation speed of beam", null);
         add("Beam duration", "How long beam lasts, in seconds", null);
+        add("Beam push power", "How hard beam pushes players, platforms and black holes", null);
         add("Grenade blow time", "Time before grenade explodes, in seconds", null);
         add("Smoke clouds", "Number of smoke clouds spawned", null);
         add("Roll wind-up time", "How long roll charges, in seconds", null);
