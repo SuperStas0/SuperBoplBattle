@@ -38,16 +38,20 @@ public class TrajectoryLine : MonoBehaviour {
     private static readonly AccessTools.FieldRef<MachoThrow2, DPhysicsBox> boulderHurtbox = AccessTools.FieldRefAccess<MachoThrow2, DPhysicsBox>("hurtbox");
     private static readonly AccessTools.FieldRef<MachoThrow2, PlayerBody> boulderBody = AccessTools.FieldRefAccess<MachoThrow2, PlayerBody>("body");
     private static readonly AccessTools.FieldRef<MachoThrow2, Player> boulderPlayer = AccessTools.FieldRefAccess<MachoThrow2, Player>("player");
+    private static readonly AccessTools.FieldRef<SparkShot, Missile> sparkMissile = AccessTools.FieldRefAccess<SparkShot, Missile>("missile");
+    private static readonly AccessTools.FieldRef<SparkShot, Player> sparkPlayer = AccessTools.FieldRefAccess<SparkShot, Player>("player");
+    private static readonly AccessTools.FieldRef<SparkShot, SparkShot.State> sparkState = AccessTools.FieldRefAccess<SparkShot, SparkShot.State>("state");
     private static readonly Vector3[] points = new Vector3[maxSteps + 1];
     private static Material material;
     private static int skipped;
+    private static Vec2 steer;
+    private static Fix turn;
 
     public BowTransform bow;
     public ThrowItem2 thrower;
     public Missile missile;
     public MachoThrow2 boulder;
-    public Player steering;
-    public int steeredTick = -10;
+    public SparkShot spark;
     private LineRenderer line;
 
     public static void attach(MonoBehaviour owner, BowTransform bowPart, ThrowItem2 throwPart, Missile missilePart, MachoThrow2 boulderPart = null) {
@@ -158,13 +162,21 @@ public class TrajectoryLine : MonoBehaviour {
         if (body == null || heading == null || body.IsBeingHeld()) return 0;
         var owner = missile.GetComponent<Item>();
         if (owner != null) player = PlayerHandler.Get().GetPlayer(owner.OwnerId);
-        var direction = heading.up;
-        if (steering != null && steeredTick >= Updater.SimulationTicks - 1) {
-            var aim = steering.AimVector();
-            if (Vec2.SqrMagnitude(aim) >= Constants.DEADZONE * Constants.DEADZONE) direction = aim;
+        var speed = (Fix)(long)missileSpeed;
+        var pilot = spark != null && spark.isActiveAndEnabled && sparkMissile(spark) == missile && sparkState(spark) != SparkShot.State.Exit ? sparkPlayer(spark) : null;
+        if (pilot != null && pilot.InSparkShot) {
+            var aim = pilot.AimVector();
+            if (Vec2.SqrMagnitude(aim) >= Constants.DEADZONE * Constants.DEADZONE) {
+                steer = Vec2.Normalized(aim);
+                turn = spark.SparkRotationSpeed * GameTime.FixedTimeStep;
+            }
+            var moving = Vec2.Magnitude(body.velocity);
+            if (moving > Fix.Zero) speed = moving;
         }
-        var velocity = Vec2.Normalized(direction) * (Fix)(long)missileSpeed;
-        return simulate(body.position, velocity, Fix.Zero, Fix.One, colliderRadius(missile.gameObject));
+        var velocity = Vec2.Normalized(heading.up) * speed;
+        var count = simulate(body.position, velocity, Fix.Zero, Fix.One, colliderRadius(missile.gameObject));
+        turn = Fix.Zero;
+        return count;
     }
 
     private int boulderPath(out Player player) {
@@ -216,6 +228,7 @@ public class TrajectoryLine : MonoBehaviour {
         var count = 0;
         points[count++] = (Vector3)position;
         for (var i = 0; i < maxSteps; i++) {
+            if (turn > Fix.Zero) velocity = steered(velocity);
             velocity = (velocity + gravity) * drag;
             var move = step * velocity;
             var length = Vec2.Magnitude(move);
@@ -233,6 +246,15 @@ public class TrajectoryLine : MonoBehaviour {
             if (position.y < water || position.y > SceneBounds.BlastZone_YMax || position.x < SceneBounds.BlastZone_XMin || position.x > SceneBounds.BlastZone_XMax) break;
         }
         return count;
+    }
+
+    private static Vec2 steered(Vec2 velocity) {
+        var speed = Vec2.Magnitude(velocity);
+        if (speed <= Fix.Zero) return velocity;
+        var direction = velocity / speed;
+        if (Vec2.Dot(direction, steer) >= Fix.Cos(turn)) return steer * speed;
+        var rotation = new Vec2(Vec2.Cross(direction, steer) > Fix.Zero ? turn : -turn);
+        return Vec2.ComplexMul(rotation, direction) * speed;
     }
 
     private static bool sweep(Vec2 origin, Vec2 direction, Fix length, Fix radius, out Fix distance) {
@@ -341,12 +363,10 @@ public static class BoulderTrajectoryPatch {
 [HarmonyPatch(typeof(SparkShot), nameof(SparkShot.UpdateSim))]
 public static class SteeredMissilePatch {
     [HarmonyPostfix]
-    private static void postfix(Missile ___missile, BoplBody ___sparkBody, Player ___player, SparkShot.State ___state) {
-        if (___missile == null || ___player == null || ___sparkBody == null || ___sparkBody.IsDestroyed || ___state == SparkShot.State.Exit) return;
+    private static void postfix(SparkShot __instance, Missile ___missile) {
+        if (___missile == null) return;
         var line = ___missile.GetComponent<TrajectoryLine>();
-        if (line == null) return;
-        line.steering = ___player;
-        line.steeredTick = Updater.SimulationTicks;
+        if (line != null && line.spark != __instance) line.spark = __instance;
     }
 }
 

@@ -16,6 +16,7 @@ public static class ScaleCap {
     private static readonly Dictionary<AnimationCurveFixed, Fix> curves = new Dictionary<AnimationCurveFixed, Fix>();
     private static bool relative;
     private static Fix objectUnit;
+    private static int inheriting;
 
     public static bool active {
         get { return Round.modded && Features.bypassScaleCap.Value; }
@@ -61,7 +62,7 @@ public static class ScaleCap {
         if (!lows.TryGetValue(id, out low)) low = min;
         if (objectUnit > Fix.Zero && low > Fix.Zero && current > Fix.Zero && (current < low || value < low)) value = Fix.Max(actual(linear(current, low, objectUnit) + value - current, low, objectUnit), narrowest);
         if (value >= min && value <= max) return;
-        if (objectUnit <= Fix.Zero && item.GetComponentInParent<SlimeController>(true) == null && item.GetComponentInParent<Ability>(true) == null) return;
+        if (objectUnit <= Fix.Zero && inheriting <= 0 && item.GetComponentInParent<SlimeController>(true) == null && item.GetComponentInParent<Ability>(true) == null) return;
         if (!lows.ContainsKey(id)) lows[id] = min;
         min = narrowest;
         max = widest;
@@ -107,6 +108,26 @@ public static class ScaleCap {
         [HarmonyFinalizer]
         private static void finalizer() {
             relative = false;
+        }
+    }
+
+    [HarmonyPatch]
+    public static class Inherit {
+        private static IEnumerable<System.Reflection.MethodBase> TargetMethods() {
+            yield return AccessTools.Method(typeof(Mine), nameof(Mine.Detonate));
+            yield return AccessTools.Method(typeof(GrenadeExplode), nameof(GrenadeExplode.Detonate));
+            yield return AccessTools.Method(typeof(FlammableSmoke), nameof(FlammableSmoke.UpdateSim));
+            yield return AccessTools.Method(typeof(Missile), nameof(Missile.OnCollide));
+        }
+
+        [HarmonyPrefix]
+        private static void prefix() {
+            inheriting++;
+        }
+
+        [HarmonyFinalizer]
+        private static void finalizer() {
+            inheriting--;
         }
     }
 
